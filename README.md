@@ -46,3 +46,8 @@ python3.12 -m venv .venv
 
 Developed with Python 3.12, MuJoCo 4.1.0 and NumPy 2.5 on an Apple Silicon Mac. The Menagerie submodule is the
 whole repository; the sim needs only `universal_robots_ur10e/` (and `universal_robots_ur5e/` for earlier results).
+
+## License
+
+MIT (see `LICENSE`), for this project's own code and documents. MuJoCo Menagerie keeps its own licenses (the UR
+models are BSD-3-Clause).
