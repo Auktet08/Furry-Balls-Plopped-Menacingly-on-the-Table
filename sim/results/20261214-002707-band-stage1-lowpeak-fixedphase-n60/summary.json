@@ -1,0 +1,491 @@
+{
+ "band_ms": [
+  -80.65895791100368,
+  28.84104208899637
+ ],
+ "n": 60,
+ "passed": 31,
+ "period_ms": 451.5276915323847,
+ "rows": [
+  {
+   "offset_ms": -225.76384576619233,
+   "first_timing_err_ms": -202.65895791100343,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 1.517236084567624,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": -218.2383842406526,
+   "first_timing_err_ms": -195.1589579110034,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 1.8822106230420848,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": -210.71292271511285,
+   "first_timing_err_ms": -188.15895791100365,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 3.306185161516545,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": -203.1874611895731,
+   "first_timing_err_ms": -181.65895791100343,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2501064326228755
+  },
+  {
+   "offset_ms": -195.66199966403335,
+   "first_timing_err_ms": -174.65895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 9.999634238465465,
+   "apex_last3s_mean": 0.25364596039118414
+  },
+  {
+   "offset_ms": -188.13653813849365,
+   "first_timing_err_ms": -168.15895791100394,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.25699982137783445
+  },
+  {
+   "offset_ms": -180.61107661295387,
+   "first_timing_err_ms": -161.15895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2536606427965043
+  },
+  {
+   "offset_ms": -173.08561508741414,
+   "first_timing_err_ms": -154.65895791100368,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2504396286649864
+  },
+  {
+   "offset_ms": -165.5601535618744,
+   "first_timing_err_ms": -147.65895791100368,
+   "pass": true,
+   "failure": null,
+   "survival_s": 9.999532392363307,
+   "apex_last3s_mean": 0.2476502875131482
+  },
+  {
+   "offset_ms": -158.03469203633463,
+   "first_timing_err_ms": -141.15895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.25586550085538967
+  },
+  {
+   "offset_ms": -150.50923051079494,
+   "first_timing_err_ms": -134.15895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.24801838894459247
+  },
+  {
+   "offset_ms": -142.98376898525515,
+   "first_timing_err_ms": -127.15895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.249331404894504
+  },
+  {
+   "offset_ms": -135.4583074597154,
+   "first_timing_err_ms": -120.65895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.24751113642953346
+  },
+  {
+   "offset_ms": -127.93284593417567,
+   "first_timing_err_ms": -113.65895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 9.999905084735607,
+   "apex_last3s_mean": 0.2466126828977729
+  },
+  {
+   "offset_ms": -120.40738440863592,
+   "first_timing_err_ms": -107.15895791100365,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.24966845019197495
+  },
+  {
+   "offset_ms": -112.88192288309617,
+   "first_timing_err_ms": -100.65895791100367,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.250497895845993
+  },
+  {
+   "offset_ms": -105.35646135755643,
+   "first_timing_err_ms": -93.65895791100367,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.25121504168264086
+  },
+  {
+   "offset_ms": -97.83099983201669,
+   "first_timing_err_ms": -87.15895791100367,
+   "pass": false,
+   "failure": "apex off-band",
+   "survival_s": 9.999803238633447,
+   "apex_last3s_mean": 0.2531541300614055
+  },
+  {
+   "offset_ms": -90.30553830647693,
+   "first_timing_err_ms": -80.65895791100368,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2506586794794234
+  },
+  {
+   "offset_ms": -82.7800767809372,
+   "first_timing_err_ms": -74.15895791100368,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.24845114534116475
+  },
+  {
+   "offset_ms": -75.25461525539747,
+   "first_timing_err_ms": -67.15895791100368,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2518140772072463
+  },
+  {
+   "offset_ms": -67.7291537298577,
+   "first_timing_err_ms": -60.6589579110037,
+   "pass": true,
+   "failure": null,
+   "survival_s": 9.99970139253129,
+   "apex_last3s_mean": 0.2515055221547826
+  },
+  {
+   "offset_ms": -60.20369220431798,
+   "first_timing_err_ms": -53.65895791100343,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.25011241445208726
+  },
+  {
+   "offset_ms": -52.67823067877823,
+   "first_timing_err_ms": -47.15895791100369,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2500948624848549
+  },
+  {
+   "offset_ms": -45.15276915323847,
+   "first_timing_err_ms": -40.658957911003704,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.24990041957055772
+  },
+  {
+   "offset_ms": -37.62730762769875,
+   "first_timing_err_ms": -34.15895791100371,
+   "pass": true,
+   "failure": null,
+   "survival_s": 9.999599546429131,
+   "apex_last3s_mean": 0.2495626280258781
+  },
+  {
+   "offset_ms": -30.10184610215899,
+   "first_timing_err_ms": -27.158957911003704,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2503204601550046
+  },
+  {
+   "offset_ms": -22.576384576619233,
+   "first_timing_err_ms": -20.65895791100371,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.250738394234225
+  },
+  {
+   "offset_ms": -15.050923051079511,
+   "first_timing_err_ms": -14.158957911003723,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2503184171288225
+  },
+  {
+   "offset_ms": -7.525461525539756,
+   "first_timing_err_ms": -6.658957911003696,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.24969000670387498
+  },
+  {
+   "offset_ms": 0.0,
+   "first_timing_err_ms": -0.15895791100370468,
+   "pass": true,
+   "failure": null,
+   "survival_s": 9.999972238801432,
+   "apex_last3s_mean": 0.24974997105630978
+  },
+  {
+   "offset_ms": 7.525461525539724,
+   "first_timing_err_ms": 6.841042088996559,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.25077198826569574
+  },
+  {
+   "offset_ms": 15.050923051079478,
+   "first_timing_err_ms": 13.841042088996314,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2485922137173253
+  },
+  {
+   "offset_ms": 22.576384576619233,
+   "first_timing_err_ms": 21.341042088996343,
+   "pass": true,
+   "failure": null,
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.2507550195519227
+  },
+  {
+   "offset_ms": 30.101846102158955,
+   "first_timing_err_ms": 28.84104208899637,
+   "pass": true,
+   "failure": null,
+   "survival_s": 9.999870392699272,
+   "apex_last3s_mean": 0.2497462317966268
+  },
+  {
+   "offset_ms": 37.62730762769871,
+   "first_timing_err_ms": 36.84104208899642,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.03092884059320129
+  },
+  {
+   "offset_ms": 45.15276915323847,
+   "first_timing_err_ms": 45.34104208899648,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 3.083319469648193,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 52.67823067877819,
+   "first_timing_err_ms": 53.841042088996296,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 2.565294008122654,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 60.203692204317946,
+   "first_timing_err_ms": 62.341042088996616,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 2.104268546597114,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 67.7291537298577,
+   "first_timing_err_ms": 70.84104208899643,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 2.173743085071574,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 75.25461525539743,
+   "first_timing_err_ms": 79.34104208899649,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 3.9502176235460347,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 82.78007678093715,
+   "first_timing_err_ms": 87.8410420889963,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.030046555514232104
+  },
+  {
+   "offset_ms": 90.30553830647693,
+   "first_timing_err_ms": 96.86873362138085,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.0313652756655902
+  },
+  {
+   "offset_ms": 97.83099983201666,
+   "first_timing_err_ms": 105.36873362138093,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 9.999668930501802,
+   "apex_last3s_mean": 0.03115622377051854
+  },
+  {
+   "offset_ms": 105.35646135755638,
+   "first_timing_err_ms": 113.86873362138098,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 2.1021434689762604,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 112.88192288309617,
+   "first_timing_err_ms": 122.36873362138105,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 3.1441180074507207,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 120.40738440863589,
+   "first_timing_err_ms": 130.86873362138112,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.03141359250258968
+  },
+  {
+   "offset_ms": 127.93284593417562,
+   "first_timing_err_ms": 139.36873362138093,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 2.1075670843996406,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 135.4583074597154,
+   "first_timing_err_ms": 147.86873362138127,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.03139879029041502
+  },
+  {
+   "offset_ms": 142.98376898525513,
+   "first_timing_err_ms": 156.36873362138107,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.031333129870541127
+  },
+  {
+   "offset_ms": 150.50923051079485,
+   "first_timing_err_ms": 165.86873362138115,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.031015915402595934
+  },
+  {
+   "offset_ms": 158.03469203633463,
+   "first_timing_err_ms": 174.36873362138098,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.031311528928719266
+  },
+  {
+   "offset_ms": 165.56015356187436,
+   "first_timing_err_ms": 182.86873362138104,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 3.3639397767719426,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 173.08561508741408,
+   "first_timing_err_ms": 191.3687336213811,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.03120237965747618
+  },
+  {
+   "offset_ms": 180.61107661295387,
+   "first_timing_err_ms": 199.86873362138115,
+   "pass": false,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "apex_last3s_mean": 0.03136220942094694
+  },
+  {
+   "offset_ms": 188.13653813849362,
+   "first_timing_err_ms": 208.36873362138124,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 1.744363392195323,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 195.66199966403332,
+   "first_timing_err_ms": 216.86873362138104,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 3.822837930669783,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 203.1874611895731,
+   "first_timing_err_ms": 224.8687336213811,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 1.1998124691442433,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 210.71292271511282,
+   "first_timing_err_ms": -218.1589579110035,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 1.5862870076187037,
+   "apex_last3s_mean": null
+  },
+  {
+   "offset_ms": 218.23838424065255,
+   "first_timing_err_ms": -210.1589579110037,
+   "pass": false,
+   "failure": "dead ball",
+   "survival_s": 8.463261546093165,
+   "apex_last3s_mean": 0.02607581501884111
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "mode": "handoff",
+ "loop": {
+  "ticks": 32000,
+  "seconds": 64.0,
+  "tick_late_ms": {
+   "p50": 0.07924996316432953,
+   "p99": 0.1720838737674056,
+   "max": 17.89412507787347
+  },
+  "tick_compute_ms": {
+   "p50": 0.28237514197826385,
+   "p99": 0.7851253729313611,
+   "max": 15.115666901692748
+  },
+  "ticks_late_over_1ms": 34,
+  "ticks_late_over_2ms": 28,
+  "transport_delay_ms": {
+   "p50": 15.967187006026506,
+   "p99": 20.49042657017708,
+   "max": 29.48516607284546
+  },
+  "points_read": 6426,
+  "points_lost": 0
+ },
+ "points": 6426,
+ "points_ignored": 5314,
+ "episodes": 3,
+ "face_desk": [
+  0.08307208075437544,
+  0.06642936474446143,
+  0.11437892306251103
+ ],
+ "stamp_latency_ms": 0.0,
+ "z_cmd_range_from_start_mm": [
+  -1.0788390777948902,
+  37.8993861063268
+ ],
+ "envelope": {
+  "peak_qd": [
+   0.5777095658189066,
+   1.8057236794555553,
+   0.970357195043881,
+   1.7404806629350489,
+   0.5903044904716463,
+   0.5639552975355653
+  ],
+  "peak_tcp_speed": 1.5087511292601696,
+  "peak_elbow_speed": 1.1069038654421535,
+  "peak_tcp_acc": 120.89220847530943,
+  "max_jacobian_cond": 6.419621446871908,
+  "tcp_over_speed_probe_share": 0.068125,
+  "min_margin": {
+   "elbow_deg": 47.538491616354165,
+   "wrist2_deg": 51.241168411092794,
+   "reach_m": 0.4096644487109423,
+   "inner_m": 0.5039957521444884,
+   "column_m": 0.07768983369128843
+  },
+  "violation": false
+ },
+ "handoff": {
+  "episodes": 3,
+  "passed": 1,
+  "outcomes": {
+   "survived": 1,
+   "walk-off": 2
+  },
+  "survival_s_median": 1.2659999999999982,
+  "bounces_median": 3.0
+ },
+ "source": "runs/20261213-191657-track3d-paddle-taped"
+}

@@ -1,0 +1,91 @@
+{
+ "mode": "ghost",
+ "loop": {
+  "ticks": 32000,
+  "seconds": 64.0,
+  "tick_late_ms": {
+   "p50": 2.3283064365386963e-07,
+   "p99": 0.0052505172789096164,
+   "max": 13.380125164985657
+  },
+  "tick_compute_ms": {
+   "p50": 0.31837495043873787,
+   "p99": 0.9471777617000026,
+   "max": 13.092499924823642
+  },
+  "ticks_late_over_1ms": 35,
+  "ticks_late_over_2ms": 27,
+  "transport_delay_ms": {
+   "p50": 14.817582909017801,
+   "p99": 17.298625025432557,
+   "max": 22.98629190772772
+  },
+  "points_read": 6426,
+  "points_lost": 0
+ },
+ "points": 6426,
+ "points_ignored": 0,
+ "episodes": 5,
+ "face_desk": [
+  0.08307208075437544,
+  0.06642936474446143,
+  0.11437892306251103
+ ],
+ "stamp_latency_ms": 0.0,
+ "z_cmd_range_from_start_mm": [
+  -1.078883861147805,
+  38.52174605393065
+ ],
+ "envelope": {
+  "peak_qd": [
+   1.0095202638544511,
+   3.052690919083223,
+   1.3930894385345884,
+   3.141592653589793,
+   1.0086861588214007,
+   0.5732874360097062
+  ],
+  "peak_tcp_speed": 2.1848246883257083,
+  "peak_elbow_speed": 1.2985267702493346,
+  "peak_tcp_acc": 511.2145295459213,
+  "max_jacobian_cond": 9.451453293402286,
+  "tcp_over_speed_probe_share": 0.37871875,
+  "min_margin": {
+   "elbow_deg": 34.9075803027145,
+   "wrist2_deg": 43.74078009294789,
+   "reach_m": 0.24479198408600744,
+   "inner_m": 0.19639541172208141,
+   "column_m": 0.07694475253751626
+  },
+  "violation": false
+ },
+ "ghost": {
+  "all": {
+   "crossings": 107,
+   "paddle_crossed": 99,
+   "dt_ms_median": -6.971956594163942,
+   "dt_ms_p10_p90": [
+    -33.1677148076615,
+    28.209329580150218
+   ],
+   "within_10ms": 0.5050505050505051,
+   "xy_mm_median": 42.08488234887984,
+   "speed_ratio_median": 0.9794978616414408,
+   "pred_err_ms_median": 5.615623392872138
+  },
+  "clean (real contact within 20 mm)": {
+   "crossings": 26,
+   "paddle_crossed": 25,
+   "dt_ms_median": -3.9708998156839925,
+   "dt_ms_p10_p90": [
+    -11.784135684033004,
+    9.584140650346761
+   ],
+   "within_10ms": 0.56,
+   "xy_mm_median": 18.86506882457008,
+   "speed_ratio_median": 1.0010186729359072,
+   "pred_err_ms_median": 4.8846058731220054
+  }
+ },
+ "source": "runs/20261213-191657-track3d-paddle-taped"
+}

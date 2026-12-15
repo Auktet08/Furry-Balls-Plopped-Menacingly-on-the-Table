@@ -1,0 +1,31 @@
+{
+ "cell": {
+  "lag": 0.03,
+  "e_n": 0.92,
+  "rc": 2.0
+ },
+ "controller": {
+  "a_impact": -4.905,
+  "commit_delay": 0.0,
+  "tilt_max_deg": 6.0,
+  "timing_band": 0.03
+ },
+ "stages": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "pass_rate": 0.74,
+ "drops": 50,
+ "failures": {
+  "apex off-band": 5,
+  "dead ball": 3,
+  "apex high": 2,
+  "walk-off": 2,
+  "period doubling": 1
+ },
+ "shared_set": true,
+ "source": "/Users/northk/localdev/ur5e-bouncer/sim/results/20261214-002344-grid-dense-n50"
+}

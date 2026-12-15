@@ -1,0 +1,112 @@
+{
+ "n": 50,
+ "rows": [
+  {
+   "n": 50,
+   "pass": 41,
+   "pass_rate": 0.82,
+   "failures": {
+    "walk-off": 7,
+    "dead ball": 2
+   },
+   "survival_s_median": 10.0,
+   "low_energy_share": 0.32,
+   "peak_tcp_speed": 1.2266242910922125,
+   "peak_tcp_acc": 293.5950230966049,
+   "peak_elbow_speed": 1.168906668917537,
+   "envelope_violations": 0,
+   "clamps_runs": 20,
+   "peak_grip_moment_Nm": 1.1355202497774737,
+   "min_column_m": 0.07863654924199223,
+   "slip_deg_per_hit": 0.0,
+   "slip_sd_deg": 0.0,
+   "slip_tilt_end_deg_median": 0.0
+  },
+  {
+   "n": 50,
+   "pass": 41,
+   "pass_rate": 0.82,
+   "failures": {
+    "dead ball": 5,
+    "walk-off": 4
+   },
+   "survival_s_median": 10.0,
+   "low_energy_share": 0.32,
+   "peak_tcp_speed": 1.2266242910922125,
+   "peak_tcp_acc": 244.19193002956433,
+   "peak_elbow_speed": 1.168906668917537,
+   "envelope_violations": 0,
+   "clamps_runs": 17,
+   "peak_grip_moment_Nm": 0.9948161837267203,
+   "min_column_m": 0.07790022974021849,
+   "slip_deg_per_hit": 0.02,
+   "slip_sd_deg": 0.02,
+   "slip_tilt_end_deg_median": 0.44381409100984903
+  },
+  {
+   "n": 50,
+   "pass": 39,
+   "pass_rate": 0.78,
+   "failures": {
+    "walk-off": 6,
+    "dead ball": 5
+   },
+   "survival_s_median": 10.0,
+   "low_energy_share": 0.32,
+   "peak_tcp_speed": 1.2266242910922125,
+   "peak_tcp_acc": 265.52224453700705,
+   "peak_elbow_speed": 1.168906668917537,
+   "envelope_violations": 0,
+   "clamps_runs": 17,
+   "peak_grip_moment_Nm": 0.9608243344652128,
+   "min_column_m": 0.07784309159557826,
+   "slip_deg_per_hit": 0.05,
+   "slip_sd_deg": 0.02,
+   "slip_tilt_end_deg_median": 1.1045599952211602
+  },
+  {
+   "n": 50,
+   "pass": 24,
+   "pass_rate": 0.48,
+   "failures": {
+    "walk-off": 20,
+    "dead ball": 5,
+    "apex off-band": 1
+   },
+   "survival_s_median": 9.680305738650738,
+   "low_energy_share": 0.32,
+   "peak_tcp_speed": 1.2266242910922125,
+   "peak_tcp_acc": 244.19193002956433,
+   "peak_elbow_speed": 1.168906668917537,
+   "envelope_violations": 0,
+   "clamps_runs": 18,
+   "peak_grip_moment_Nm": 0.9269973830852121,
+   "min_column_m": 0.07762895376351381,
+   "slip_deg_per_hit": 0.1,
+   "slip_sd_deg": 0.02,
+   "slip_tilt_end_deg_median": 1.9768388640528902
+  },
+  {
+   "n": 50,
+   "pass": 0,
+   "pass_rate": 0.0,
+   "failures": {
+    "walk-off": 48,
+    "dead ball": 2
+   },
+   "survival_s_median": 5.437169415166326,
+   "low_energy_share": 0.32,
+   "peak_tcp_speed": 1.2266242910922125,
+   "peak_tcp_acc": 351.5492842673015,
+   "peak_elbow_speed": 1.168906668917537,
+   "envelope_violations": 0,
+   "clamps_runs": 20,
+   "peak_grip_moment_Nm": 1.0113192683522636,
+   "min_column_m": 0.0772789517395008,
+   "slip_deg_per_hit": 0.2,
+   "slip_sd_deg": 0.02,
+   "slip_tilt_end_deg_median": 2.357300021629145
+  }
+ ],
+ "wall_s": 40.61748958309181
+}

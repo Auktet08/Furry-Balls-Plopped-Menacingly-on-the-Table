@@ -1,0 +1,29 @@
+{
+ "cell": {
+  "lag": 0.12,
+  "e_n": 0.85,
+  "rc": null
+ },
+ "controller": {
+  "a_impact": -4.905,
+  "commit_delay": 0.0,
+  "tilt_max_deg": 6.0,
+  "timing_band": 0.03
+ },
+ "stages": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "pass_rate": 0.62,
+ "drops": 50,
+ "failures": {
+  "walk-off": 12,
+  "dead ball": 6,
+  "apex off-band": 1
+ },
+ "shared_set": true,
+ "source": "/Users/northk/localdev/ur5e-bouncer/sim/results/20261214-010759-hande-grid-flat-n50-tilt20"
+}

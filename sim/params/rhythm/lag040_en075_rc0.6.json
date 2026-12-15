@@ -1,0 +1,28 @@
+{
+ "cell": {
+  "lag": 0.04,
+  "e_n": 0.75,
+  "rc": 0.6
+ },
+ "controller": {
+  "a_impact": -4.905,
+  "commit_delay": 0.0,
+  "tilt_max_deg": 6.0,
+  "timing_band": 0.03
+ },
+ "stages": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "pass_rate": 0.7,
+ "drops": 20,
+ "failures": {
+  "dead ball": 5,
+  "walk-off": 1
+ },
+ "shared_set": true,
+ "source": "/Users/northk/localdev/ur5e-bouncer/sim/results/20261214-001409-grid-n20"
+}

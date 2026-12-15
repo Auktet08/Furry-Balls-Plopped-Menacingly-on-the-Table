@@ -1,0 +1,92 @@
+{
+ "duration": 10.0,
+ "seed": 575371960,
+ "face": [
+  0.0,
+  0.55,
+  0.3
+ ],
+ "physics": {
+  "dt": 0.0005,
+  "g": 9.81,
+  "ball_r": 0.02,
+  "ball_mass": 0.0027,
+  "cd": 0.5510312554044571,
+  "rho": 1.2,
+  "e_n": 0.85,
+  "e_t": 0.7771011315898125,
+  "paddle_radius": 0.075,
+  "paddle_rc": null
+ },
+ "command": {
+  "lag": 0.04,
+  "dead_share": 0.5694672038110935,
+  "jitter": 0.002,
+  "qd_max": 3.141592653589793,
+  "qdd_max": 40.0,
+  "dt": 0.002
+ },
+ "camera": {
+  "rate": 120.0,
+  "jitter": 0.001,
+  "late_frac": 0.04,
+  "alias_frac": 0.2,
+  "alias_stretch": 0.5,
+  "noise": 0.001401309402612521,
+  "latency": 0.011215321335653039,
+  "dropout_window": 0.168,
+  "calib_offset": [
+   0.0011437324694899664,
+   -0.004716346348864789,
+   0.0021921977282674033
+  ],
+  "calib_rotvec_deg": [
+   0.20985079724397931,
+   -0.14537032950014286,
+   0.38812211154840065
+  ]
+ },
+ "stroke": {
+  "apex": 0.25,
+  "a_impact": -4.905,
+  "e_design": null,
+  "cd_design": 0.47,
+  "amp_comp": true,
+  "ramp": 0.5,
+  "shape": "sine"
+ },
+ "controller": {
+  "stages": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "model_dead_share": 0.5,
+  "commit_delay": 0.0,
+  "timing_band": 0.03,
+  "timing_gain": 0.3,
+  "shift_margin": 0.02,
+  "shift_rate_max": 1.0,
+  "follow_speed": 0.25,
+  "follow_max": 0.05,
+  "tilt_max_deg": 6.0,
+  "tilt_gain": 1.0,
+  "tilt_rate_deg": 100.0,
+  "ki": 0.3,
+  "pred_err_t": 0.0,
+  "pred_err_x": 0.0
+ },
+ "drop": {
+  "dx": 0.00229725085113994,
+  "dy": 0.020657002927675295,
+  "height": 0.4385040920614943,
+  "phase": 1.8967716167257425,
+  "t_settle": 1.0,
+  "tilt_bias_deg": [
+   0.8470603195669391,
+   -0.46773945541541484
+  ]
+ }
+}

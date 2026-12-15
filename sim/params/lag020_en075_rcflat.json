@@ -1,0 +1,26 @@
+{
+ "cell": {
+  "lag": 0.02,
+  "e_n": 0.75,
+  "rc": null
+ },
+ "controller": {
+  "commit_delay": 0.0,
+  "tilt_max_deg": 6.0
+ },
+ "strategy": "mirror",
+ "arm": "ur10e",
+ "stages": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "pass_rate": 0.98,
+ "drops": 50,
+ "failures": {
+  "apex off-band": 1
+ },
+ "shared_set": true,
+ "source": "/Users/northk/localdev/ur5e-bouncer/sim/results/20261214-063216-ur10e-grid-flat-mirror"
+}

@@ -1,0 +1,173 @@
+{
+ "n": 200,
+ "seed": 0,
+ "rows": [
+  {
+   "n": 200,
+   "pass": 197,
+   "pass_rate": 0.985,
+   "failures": {
+    "walk-off": 2,
+    "apex runaway": 1
+   },
+   "survival_s_median": 9.999500000000001,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 1.980216687467373,
+   "peak_tcp_acc": 419.9543854394258,
+   "peak_elbow_speed": 1.081734504769194,
+   "envelope_violations": 0,
+   "clamps_runs": 32,
+   "peak_grip_moment_Nm": 1.0726762913042853,
+   "min_column_m": 0.07748586061711019,
+   "commitments": {
+    "all": {
+     "flights": 4357,
+     "flights_uncommitted": 4357,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 14,
+     "flights_uncommitted": 14,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 0.0
+  },
+  {
+   "n": 200,
+   "pass": 5,
+   "pass_rate": 0.025,
+   "failures": {
+    "walk-off": 194,
+    "dead ball": 1
+   },
+   "survival_s_median": 3.05925,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 1.425893788447538,
+   "peak_tcp_acc": 482.37073339228067,
+   "peak_elbow_speed": 0.9793414895992247,
+   "envelope_violations": 0,
+   "clamps_runs": 26,
+   "peak_grip_moment_Nm": 1.0871482528960585,
+   "min_column_m": 0.07836791726339876,
+   "commitments": {
+    "all": {
+     "flights": 1471,
+     "flights_uncommitted": 1471,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 1360,
+     "flights_uncommitted": 1360,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 0.25
+  },
+  {
+   "n": 200,
+   "pass": 0,
+   "pass_rate": 0.0,
+   "failures": {
+    "walk-off": 199,
+    "apex runaway": 1
+   },
+   "survival_s_median": 2.1365000000000003,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 1.4667648533742441,
+   "peak_tcp_acc": 120.43822648719038,
+   "peak_elbow_speed": 0.9190162696580431,
+   "envelope_violations": 0,
+   "clamps_runs": 25,
+   "peak_grip_moment_Nm": 1.0657709983131427,
+   "min_column_m": 0.07807463591681602,
+   "commitments": {
+    "all": {
+     "flights": 935,
+     "flights_uncommitted": 935,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 935,
+     "flights_uncommitted": 935,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 0.5
+  },
+  {
+   "n": 200,
+   "pass": 0,
+   "pass_rate": 0.0,
+   "failures": {
+    "walk-off": 198,
+    "apex runaway": 2
+   },
+   "survival_s_median": 1.565,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 1.511857632793387,
+   "peak_tcp_acc": 184.9340293456517,
+   "peak_elbow_speed": 0.9113971111697322,
+   "envelope_violations": 0,
+   "clamps_runs": 23,
+   "peak_grip_moment_Nm": 1.0669205862516857,
+   "min_column_m": 0.07775466086928673,
+   "commitments": {
+    "all": {
+     "flights": 596,
+     "flights_uncommitted": 596,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 596,
+     "flights_uncommitted": 596,
+     "commits": 0,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 1.0
+  }
+ ],
+ "threshold_deg": 0.0,
+ "rule": "largest tilt limit whose pass rate (and every smaller limit's) is within 5 points of 0 deg",
+ "wall_s": 109.06540145887993
+}

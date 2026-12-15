@@ -1,0 +1,30 @@
+{
+ "cell": {
+  "lag": 0.01,
+  "e_n": 0.8,
+  "rc": null
+ },
+ "controller": {
+  "commit_delay": 0.03,
+  "tilt_max_deg": 6.0
+ },
+ "strategy": "mirror",
+ "stages": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "pass_rate": 0.62,
+ "drops": 50,
+ "failures": {
+  "apex off-band": 9,
+  "apex runaway": 4,
+  "dead ball": 2,
+  "apex low": 2,
+  "period doubling": 1,
+  "walk-off": 1
+ },
+ "shared_set": false,
+ "source": "/Users/northk/localdev/ur5e-bouncer/sim/results/20261214-042349-hande-grid-flat-mirror"
+}

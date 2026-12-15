@@ -1,0 +1,17 @@
+{
+ "n": 50,
+ "pass": 32,
+ "pass_rate": 0.64,
+ "failures": {
+  "dead ball": 13,
+  "walk-off": 5
+ },
+ "survival_s_median": 9.999937650235891,
+ "low_energy_share": 0.38,
+ "peak_tcp_speed": 0.8135026931787657,
+ "peak_tcp_acc": 175.12271695938566,
+ "peak_elbow_speed": 0.7232481360502104,
+ "envelope_violations": 0,
+ "clamps_runs": 18,
+ "wall_s": 6.496122708078474
+}

@@ -1,0 +1,112 @@
+{
+ "n": 200,
+ "seed": 0,
+ "pass_rate": 0.985,
+ "failures": {
+  "apex off-band": 1,
+  "walk-off": 1,
+  "apex runaway": 1
+ },
+ "factors": [
+  {
+   "factor": "dead-time share",
+   "fail_rate_low_third": 0.0,
+   "fail_rate_high_third": 0.04477611940298507,
+   "difference": 0.04477611940298507,
+   "range": [
+    0.301291781794388,
+    0.797370613515058
+   ]
+  },
+  {
+   "factor": "camera latency (s)",
+   "fail_rate_low_third": 0.0,
+   "fail_rate_high_third": 0.04477611940298507,
+   "difference": 0.04477611940298507,
+   "range": [
+    0.010112860851511139,
+    0.03998671746975484
+   ]
+  },
+  {
+   "factor": "calibration rotation (deg)",
+   "fail_rate_low_third": 0.04477611940298507,
+   "fail_rate_high_third": 0.0,
+   "difference": -0.04477611940298507,
+   "range": [
+    0.003543956101209722,
+    0.4950268076775538
+   ]
+  },
+  {
+   "factor": "TCP tilt bias (deg)",
+   "fail_rate_low_third": 0.0,
+   "fail_rate_high_third": 0.029850746268656716,
+   "difference": 0.029850746268656716,
+   "range": [
+    0.13026331781913922,
+    1.3836328379978287
+   ]
+  },
+  {
+   "factor": "release height (m)",
+   "fail_rate_low_third": 0.029850746268656716,
+   "fail_rate_high_third": 0.014925373134328358,
+   "difference": -0.014925373134328358,
+   "range": [
+    0.15095544253098217,
+    0.44938480504248135
+   ]
+  },
+  {
+   "factor": "e_t",
+   "fail_rate_low_third": 0.0,
+   "fail_rate_high_third": 0.014925373134328358,
+   "difference": 0.014925373134328358,
+   "range": [
+    0.6019706753235642,
+    0.9998005409028108
+   ]
+  },
+  {
+   "factor": "Cd",
+   "fail_rate_low_third": 0.014925373134328358,
+   "fail_rate_high_third": 0.0,
+   "difference": -0.014925373134328358,
+   "range": [
+    0.37611032505052105,
+    0.5595233672970711
+   ]
+  },
+  {
+   "factor": "camera noise (m)",
+   "fail_rate_low_third": 0.014925373134328358,
+   "fail_rate_high_third": 0.0,
+   "difference": -0.014925373134328358,
+   "range": [
+    0.0007663318036968648,
+    0.0016342184728651873
+   ]
+  },
+  {
+   "factor": "calibration offset (m)",
+   "fail_rate_low_third": 0.014925373134328358,
+   "fail_rate_high_third": 0.029850746268656716,
+   "difference": 0.014925373134328358,
+   "range": [
+    0.0010446701524800888,
+    0.0077223509063242286
+   ]
+  },
+  {
+   "factor": "release offset (m)",
+   "fail_rate_low_third": 0.014925373134328358,
+   "fail_rate_high_third": 0.014925373134328358,
+   "difference": 0.0,
+   "range": [
+    0.002181753599434485,
+    0.029880108863980074
+   ]
+  }
+ ]
+}

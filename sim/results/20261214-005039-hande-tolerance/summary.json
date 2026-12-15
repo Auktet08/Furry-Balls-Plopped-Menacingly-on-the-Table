@@ -1,0 +1,208 @@
+{
+ "n": 50,
+ "seed": 0,
+ "table": [
+  {
+   "commit_delay_s": 0.0,
+   "error": "none",
+   "value": 0.0,
+   "pass_rate": 0.7,
+   "commit_frames_median": 17.0,
+   "commit_lead_ms_median": 191.9023589912715
+  },
+  {
+   "commit_delay_s": 0.0,
+   "error": "dt",
+   "value": 0.005,
+   "pass_rate": 0.68,
+   "commit_frames_median": 17.0,
+   "commit_lead_ms_median": 192.50354265009295
+  },
+  {
+   "commit_delay_s": 0.0,
+   "error": "dt",
+   "value": 0.01,
+   "pass_rate": 0.6,
+   "commit_frames_median": 17.0,
+   "commit_lead_ms_median": 187.01143134139375
+  },
+  {
+   "commit_delay_s": 0.0,
+   "error": "dt",
+   "value": 0.02,
+   "pass_rate": 0.28,
+   "commit_frames_median": 16.0,
+   "commit_lead_ms_median": 184.53083934817883
+  },
+  {
+   "commit_delay_s": 0.0,
+   "error": "dt",
+   "value": 0.04,
+   "pass_rate": 0.0,
+   "commit_frames_median": 16.0,
+   "commit_lead_ms_median": 178.83093048579624
+  },
+  {
+   "commit_delay_s": 0.0,
+   "error": "dx",
+   "value": 0.005,
+   "pass_rate": 0.66,
+   "commit_frames_median": 17.0,
+   "commit_lead_ms_median": 191.6279059543986
+  },
+  {
+   "commit_delay_s": 0.0,
+   "error": "dx",
+   "value": 0.01,
+   "pass_rate": 0.66,
+   "commit_frames_median": 17.0,
+   "commit_lead_ms_median": 191.7965254197336
+  },
+  {
+   "commit_delay_s": 0.0,
+   "error": "dx",
+   "value": 0.02,
+   "pass_rate": 0.64,
+   "commit_frames_median": 17.0,
+   "commit_lead_ms_median": 190.66068808539916
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "none",
+   "value": 0.0,
+   "pass_rate": 0.68,
+   "commit_frames_median": 21.0,
+   "commit_lead_ms_median": 152.3678618709112
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "dt",
+   "value": 0.005,
+   "pass_rate": 0.66,
+   "commit_frames_median": 21.0,
+   "commit_lead_ms_median": 150.49750955025033
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "dt",
+   "value": 0.01,
+   "pass_rate": 0.66,
+   "commit_frames_median": 21.0,
+   "commit_lead_ms_median": 150.29668084022285
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "dt",
+   "value": 0.02,
+   "pass_rate": 0.44,
+   "commit_frames_median": 20.25,
+   "commit_lead_ms_median": 150.5123548269831
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "dt",
+   "value": 0.04,
+   "pass_rate": 0.02,
+   "commit_frames_median": 20.0,
+   "commit_lead_ms_median": 141.99811197888766
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "dx",
+   "value": 0.005,
+   "pass_rate": 0.68,
+   "commit_frames_median": 21.0,
+   "commit_lead_ms_median": 150.8354571926247
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "dx",
+   "value": 0.01,
+   "pass_rate": 0.66,
+   "commit_frames_median": 21.0,
+   "commit_lead_ms_median": 152.47595197386175
+  },
+  {
+   "commit_delay_s": 0.04,
+   "error": "dx",
+   "value": 0.02,
+   "pass_rate": 0.66,
+   "commit_frames_median": 21.0,
+   "commit_lead_ms_median": 151.85923251405274
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "none",
+   "value": 0.0,
+   "pass_rate": 0.56,
+   "commit_frames_median": 26.0,
+   "commit_lead_ms_median": 114.54593242550982
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "dt",
+   "value": 0.005,
+   "pass_rate": 0.62,
+   "commit_frames_median": 25.5,
+   "commit_lead_ms_median": 111.7887081511102
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "dt",
+   "value": 0.01,
+   "pass_rate": 0.5,
+   "commit_frames_median": 26.0,
+   "commit_lead_ms_median": 114.06449574440647
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "dt",
+   "value": 0.02,
+   "pass_rate": 0.46,
+   "commit_frames_median": 25.0,
+   "commit_lead_ms_median": 116.41263989703188
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "dt",
+   "value": 0.04,
+   "pass_rate": 0.02,
+   "commit_frames_median": 25.0,
+   "commit_lead_ms_median": 118.56782156971246
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "dx",
+   "value": 0.005,
+   "pass_rate": 0.58,
+   "commit_frames_median": 25.5,
+   "commit_lead_ms_median": 112.57177438398935
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "dx",
+   "value": 0.01,
+   "pass_rate": 0.52,
+   "commit_frames_median": 26.0,
+   "commit_lead_ms_median": 112.37104010748223
+  },
+  {
+   "commit_delay_s": 0.08,
+   "error": "dx",
+   "value": 0.02,
+   "pass_rate": 0.56,
+   "commit_frames_median": 25.5,
+   "commit_lead_ms_median": 113.22015299882304
+  }
+ ],
+ "tolerance": {
+  "0.0:dt": 0.005,
+  "0.0:dx": 0.01,
+  "0.04:dt": 0.01,
+  "0.04:dx": 0.02,
+  "0.08:dt": 0.005,
+  "0.08:dx": 0.02
+ },
+ "rule": "largest error whose pass rate stays within 5 points of the same drops without error",
+ "wall_s": 176.89282858395018
+}

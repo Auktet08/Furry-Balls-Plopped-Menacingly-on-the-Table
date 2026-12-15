@@ -1,0 +1,182 @@
+{
+ "n": 200,
+ "seed": 0,
+ "rows": [
+  {
+   "n": 200,
+   "pass": 166,
+   "pass_rate": 0.83,
+   "failures": {
+    "dead ball": 21,
+    "walk-off": 9,
+    "apex runaway": 2,
+    "apex low": 1,
+    "apex off-band": 1
+   },
+   "survival_s_median": 10.0,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 2.6094112669355596,
+   "peak_tcp_acc": 485.0033907385318,
+   "peak_elbow_speed": 1.3371958208246508,
+   "envelope_violations": 0,
+   "clamps_runs": 84,
+   "peak_grip_moment_Nm": 1.5059159275868002,
+   "min_column_m": 0.07484064817492858,
+   "commitments": {
+    "all": {
+     "flights": 3955,
+     "flights_uncommitted": 193,
+     "commits": 3845,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 1,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 309,
+     "flights_uncommitted": 171,
+     "commits": 145,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 1,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 0.0
+  },
+  {
+   "n": 200,
+   "pass": 165,
+   "pass_rate": 0.825,
+   "failures": {
+    "dead ball": 22,
+    "walk-off": 9,
+    "apex runaway": 3,
+    "apex off-band": 1
+   },
+   "survival_s_median": 10.0,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 2.020552424973283,
+   "peak_tcp_acc": 524.8605000917912,
+   "peak_elbow_speed": 1.3386673555896578,
+   "envelope_violations": 0,
+   "clamps_runs": 82,
+   "peak_grip_moment_Nm": 1.6365734480771024,
+   "min_column_m": 0.07615186746214464,
+   "commitments": {
+    "all": {
+     "flights": 3913,
+     "flights_uncommitted": 194,
+     "commits": 3801,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 1,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 292,
+     "flights_uncommitted": 180,
+     "commits": 118,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 0.25
+  },
+  {
+   "n": 200,
+   "pass": 166,
+   "pass_rate": 0.83,
+   "failures": {
+    "dead ball": 17,
+    "walk-off": 12,
+    "apex runaway": 3,
+    "period doubling": 1,
+    "apex off-band": 1
+   },
+   "survival_s_median": 10.0,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 1.7308324650996945,
+   "peak_tcp_acc": 561.7574391098094,
+   "peak_elbow_speed": 1.3346671540576052,
+   "envelope_violations": 0,
+   "clamps_runs": 85,
+   "peak_grip_moment_Nm": 1.4008297192252674,
+   "min_column_m": 0.07669146374750485,
+   "commitments": {
+    "all": {
+     "flights": 3921,
+     "flights_uncommitted": 166,
+     "commits": 3836,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 1,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 272,
+     "flights_uncommitted": 152,
+     "commits": 129,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 0.5
+  },
+  {
+   "n": 200,
+   "pass": 154,
+   "pass_rate": 0.77,
+   "failures": {
+    "walk-off": 29,
+    "dead ball": 15,
+    "apex runaway": 2
+   },
+   "survival_s_median": 10.0,
+   "low_energy_share": 0.335,
+   "peak_tcp_speed": 1.8127446942880117,
+   "peak_tcp_acc": 525.5608034023037,
+   "peak_elbow_speed": 1.3351062948351982,
+   "envelope_violations": 0,
+   "clamps_runs": 85,
+   "peak_grip_moment_Nm": 1.334349910784699,
+   "min_column_m": 0.07507913315565315,
+   "commitments": {
+    "all": {
+     "flights": 3644,
+     "flights_uncommitted": 159,
+     "commits": 3584,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 1,
+      "no fit": 0
+     }
+    },
+    "failed": {
+     "flights": 263,
+     "flights_uncommitted": 149,
+     "commits": 138,
+     "commits_tilt_clamped": 0,
+     "commit_skips": {
+      "too few frames": 0,
+      "no fit": 0
+     }
+    }
+   },
+   "tilt_limit_deg": 1.0
+  }
+ ],
+ "threshold_deg": 0.5,
+ "rule": "largest tilt limit whose pass rate (and every smaller limit's) is within 5 points of 0 deg",
+ "wall_s": 137.7029956248589
+}

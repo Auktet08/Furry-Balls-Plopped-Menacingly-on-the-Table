@@ -1,0 +1,59 @@
+{
+ "pass": false,
+ "survived": false,
+ "failure": "walk-off",
+ "survival_s": 0.8812188887721077,
+ "bounces": 1,
+ "apex_last3s": {
+  "n": 0,
+  "mean": null,
+  "min": null,
+  "max": null
+ },
+ "first_timing_err_ms": 3.9269276571775174,
+ "timing_err_ms_last3s": [],
+ "stroke": {
+  "freq_hz": 2.2147035912819035,
+  "period_s": 0.4515276915323847,
+  "amp_m": 0.02970664595238752,
+  "amp_cmd_m": 0.030281879990883893,
+  "u_impact": 0.2159523294532797,
+  "v_out": 2.2515601297058856,
+  "v_in": 2.178880376726257,
+  "theta_rad": 1.0211252708835836,
+  "peak_speed": 0.41337965505541985,
+  "peak_acc": 5.752340384963724
+ },
+ "envelope": {
+  "peak_qd": [
+   0.08568349732177247,
+   1.1218249737148644,
+   1.8294587727861182,
+   2.0135255947606483,
+   0.056228225297318774,
+   0.08566639014214894
+  ],
+  "peak_tcp_speed": 0.8160915495007784,
+  "peak_elbow_speed": 0.4776951705860638,
+  "peak_tcp_acc": 28.63896050972989,
+  "max_jacobian_cond": 10.449882994114866,
+  "min_margin": {
+   "elbow_deg": 78.28982226481463,
+   "wrist2_deg": 69.75359083551041,
+   "reach_m": 0.24363622741794178,
+   "inner_m": 0.2349211294170564
+  },
+  "violation": false
+ },
+ "clamps": 0,
+ "ik_worst_m": 9.970571126236803e-07,
+ "camera": {
+  "frames": 193,
+  "hidden": 32,
+  "missing": 10
+ },
+ "t_release": 1.0792811112278922,
+ "commits": 2,
+ "commit_frames_median": 12.5,
+ "commit_lead_ms_median": 229.12563523498054
+}
