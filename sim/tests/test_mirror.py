@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from sim.tests.arms import tuned
 from sim.config import CameraConfig, MirrorConfig, RunConfig
 from sim.mirror import Mirror
 from sim.stroke import design
@@ -145,7 +146,7 @@ def test_the_lag_error_moves_the_look_ahead():
 
 
 def mirror_run(height=0.25, lag=0.0, duration=10.0, camera=PERFECT_CAMERA, record=False, **mirror):
-    c = RunConfig(duration=duration, strategy="mirror")
+    c = tuned(duration=duration, strategy="mirror")
     c.controller.stages = [1]
     c.command.lag, c.command.jitter = lag, 0.0
     c.camera = CameraConfig(**camera)
@@ -200,6 +201,7 @@ def test_the_rhythm_reproduces_the_second_pass_drop_set():
     for d, s, rec in zip(drops, got, stored):
         s = json.loads(json.dumps(s, default=_np))
         s["envelope"].pop("tcp_over_speed_probe_share")         # reported since that run
+        s["envelope"]["min_margin"].pop("limits_deg")             # reported since the Lite 6
         assert d.seed == rec["seed"] and s == rec["summary"]
 
 

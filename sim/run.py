@@ -47,6 +47,8 @@ def _np(x):
 
 def add_config_args(ap):
     ap.add_argument("--config", help="start from this config.json")
+    ap.add_argument("--arm", choices=("lite6", "ur10e", "ur5e"),
+                    help="start from this arm's defaults (working point, mount, joint clamps); default lite6")
     ap.add_argument("--strategy", choices=("mirror", "rhythm"), help="mirror law (default) or the rhythm baseline")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--duration", type=float)
@@ -72,7 +74,9 @@ def add_config_args(ap):
 
 
 def config_from_args(a):
-    c = RunConfig.load(a.config) if a.config else RunConfig()
+    if a.config and a.arm:
+        raise SystemExit("--arm and --config both choose the arm; give one")
+    c = RunConfig.load(a.config) if a.config else RunConfig.for_arm(a.arm or "lite6")
     sets = {"strategy": ("strategy",), "seed": ("seed",), "duration": ("duration",), "lag": ("command", "lag"),
             "dead_share": ("command", "dead_share"), "en": ("physics", "e_n"), "et": ("physics", "e_t"),
             "stages": ("controller", "stages"), "drop_height": ("drop", "height"), "drop_phase": ("drop", "phase"),

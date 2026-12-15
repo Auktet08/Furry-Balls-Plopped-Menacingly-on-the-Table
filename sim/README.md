@@ -1,6 +1,6 @@
 # sim/ — MuJoCo bounce simulation
 
-A simulation of the UR10e bouncing a ping-pong ball on a paddle, built so the lab weekend needs no tuning on the
+A simulation of a robot arm (now the UFACTORY Lite 6; before that the UR10e) bouncing a ping-pong ball on a paddle, built so the lab weekend needs no tuning on the
 arm: Saturday's measured arm lag and paddle restitution pick a stored parameter set that has already been
 tested here against hand-dropped balls.
 
@@ -11,6 +11,12 @@ exact impact law, so restitution is a parameter that can be swept.
 
 Built in one autonomous session on 2026-12-13 from `docs/plans/2026-12-13-2101-feat-mujoco-bounce-sim-plan.md`.
 
+> **Update 2026-12-15: the sim is built around a UFACTORY Lite 6.** It is the default arm, with a light handle
+> clamp instead of the Hand-E. Read [Lite 6](#lite-6-2026-12-15) first. At the Lite 6's datasheet joint
+> acceleration the mirror law as tuned on the UR10e keeps the ball up in 0/200 drops. With a new target shaper
+> and working point it keeps it up in **155/200** (199/200 without the command path's dead-time jitter). The
+> UR10e setup is still there (`--arm ur10e`), and the controller's tests run on it.
+>
 > **Update 2026-12-14: the lab arm is a UR10e.** The sim now runs the UR10e by default. Read
 > [UR10e: the lab arm](#ur10e-2026-12-14-the-lab-arm) first: it has the current numbers. Every section after it
 > was built and run on the UR5e, and its numbers are the UR5e's (those runs still repeat exactly).
@@ -33,7 +39,8 @@ result folder it came from (`sim/results/...`).
 
 ## Contents
 
-0. [UR10e (2026-12-14): the lab arm](#ur10e-2026-12-14-the-lab-arm), then on the UR5e:
+0. [Lite 6 (2026-12-15)](#lite-6-2026-12-15), then
+   [UR10e (2026-12-14): the lab arm](#ur10e-2026-12-14-the-lab-arm), then on the UR5e:
    [Third pass (2026-12-14): mirror law](#third-pass-2026-12-14-mirror-law) and
    [Real flights through the mirror's predictor](#real-flights-through-the-mirrors-predictor-2026-12-14),
    [Live pipeline with the arm simulated](#live-pipeline-with-the-arm-simulated-2026-12-14), then (history: rhythm)
@@ -52,6 +59,165 @@ result folder it came from (`sim/results/...`).
 11. [Results summary](#results-summary)
 12. [Decisions taken while the user was away](#decisions-taken-while-the-user-was-away)
 13. [Not done / open](#not-done--open)
+
+## Lite 6 (2026-12-15)
+
+The sim's arm is now the **UFACTORY Lite 6** (user, 2026-12-15), from the Menagerie model `ufactory_lite6`
+(derived from UFACTORY's `xarm_ros2` URDF). The camera model, command-path model and drops are unchanged. The
+mirror law is unchanged too, but on the Lite 6 its target now passes through a **target shaper** that keeps the
+joints inside the arm's acceleration limit (§4). The UR10e and UR5e stay selectable, and every config saved for
+them still loads and runs as before (shaper off).
+
+**Headline:** at the Lite 6's datasheet joint acceleration (20 rad/s²) the mirror law as tuned on the UR10e keeps
+the ball up in 0 of 200 drops. With the shaper and a new working point it keeps it up in **155 of 200**. The
+UR10e got 162/200 at the same 20 rad/s². Almost all of the rest is the command-path model's dead-time jitter: with
+it off, 199/200.
+
+### 1. What changed in the model
+
+| | Lite 6 (default) | UR10e (before) |
+|---|---|---|
+| Reach | 440 mm, shoulder to wrist centre at full stretch (0.444 m in the model) | 1300 mm |
+| Reach rule | wrist centre (joint 5) ≤ 0.42 m from the shoulder (elbow bent ≥ ~30°) | flange ≤ 1.30 m from the shoulder |
+| Elbow rule | joint 3 at least 10° inside its limits (−3.5°…300°) | ±160° |
+| Wrist-2 rule | joint 5 ≥ 20° from 0 and ≥ 10° inside ±124° | wrist 2 ≥ 20° from 0 and ±180° |
+| Joint limits | new `limits` margin: every joint inside the model's range (J2 ±150°) | (always large) |
+| Inner cylinder | 0.12 m | 0.30 m |
+| Joint speed clamp | 180°/s on all six | 120°/s base and shoulder, 180°/s the rest |
+| Joint acceleration clamp | **20 rad/s²** (UFACTORY's joint-motion limit, 1145°/s²) | 40 rad/s² (placeholder) |
+| Paddle mount | `clamp`: a light handle clamp on the flange (design only, ~80 g) | `hande`: Robotiq Hand-E |
+| Working point | face at (0, 0.40, 0.25) m, handle at 45° | (0, 1.15, 0.30) m, handle at 90° |
+| Target shaper | on: vertical 5 m/s², sideways 0.5 m/s², tilt 1 rad/s², speed 0.5 m/s | off |
+
+Sources: docs.lite6.ufactory.cc, "Preface" (joint ranges, joint speed 180°/s, joint acceleration 0–1145°/s²,
+TCP speed 0–500 mm/s) and "Technical Specifications" (payload 600 g, reach 440 mm, 8 kg).
+
+- **Payload.** The Lite 6 carries 600 g. The Hand-E alone weighs 1.07 kg, so the default mount is a new
+  `clamp`: a 12 mm plate on the flange and two 40 mm jaws holding the handle's last 40 mm, the same layout as
+  the Hand-E but 0.11 m shorter. The clamp (~80 g) plus the paddle (~170 g) is about 250 g, with its centre of
+  mass ~0.12 m from the flange. That clamp is a design made for the sim, not a part that exists. The Lite 6's own
+  gripper can't hold a 24 mm handle.
+- **Elbow.** The Lite 6's joint 3 runs −3.5°…300°, so it doesn't wrap at ±180°. The new `Arm.wrap` turns angles
+  into each joint's range where it can.
+- The UR rules are unchanged: for the UR arms the new per-arm numbers give the same margins as before, and the
+  `limits` margin is never their smallest.
+
+### 2. Working pose
+
+Searched with `scene.search_working_pose` (32 IK seeds per point, every pose checked over the stroke range:
+±6 cm vertical, ±5 cm sideways, ±6° tilt) on 0.25–0.55 m out × 0.10–0.40 m high, for headings 0°, ±45°, ±90°,
+±135° and 180°. Each pose was then ranked by how much joint acceleration a unit of paddle acceleration costs
+there (the largest entry of the inverse Jacobian's column, orientation held). These were scratch scripts, run in
+the session and not stored as a folder.
+
+| Face centre, handle heading | Joint angles (deg) | Worst margins over the stroke range | rad/s² per m/s², vertical / radial / sideways; per rad/s² tilt | Jacobian condition |
+|---|---|---|---|---|
+| **(0, 0.40, 0.25) m, 45°** (chosen) | −50.9, −32.4, 260.1, 87.7, 84.5, 112.6 | elbow 18.5°, wrist 2 20.1°, limits 28.5°, reach 0.08 m, inner 0.13 m, ball column 7.8 cm | 3.5 / 4.6 / 3.7; 1.4 | 13.4 |
+| (0, 0.50, 0.25) m, 90° (first choice) | 90.0, 24.5, 45.7, −180.0, 68.8, 180.0 | elbow 25°, wrist 2 12.7°, limits 22.7°, reach 0.11 m, inner 0.14 m, ball column 7.7 cm | 4.1 / 5.5 / 4.4; 2.0 | 13.2 |
+
+- **Why the first pose was costly.** With the handle pointing straight out, raising the paddle with the shoulder
+  also tips it, and joint 5 must tip it back. Joint 5 sits about halfway out to the face, so the two moves mostly
+  cancel: the lever is about 0.25 m, not 0.5 m.
+- No pose is much better: every pose with positive margins costs 3–4 rad/s² per m/s² vertically. The chosen one
+  costs 13–31% less than the first choice in every direction and has better margins (wrist 2 20.1° instead of
+  12.7°). The 135° heading is its mirror image and scores the same.
+- **The arm looks unusual in this pose:** the base turns to −51°, the upper arm leans back, and the elbow folds
+  over the top (joint 3 at 260°) to reach forward. It is inside every limit. In the lab, check that pose against
+  the camera bar and the table.
+- The workspace is small: the paddle face is 0.19 m along the handle from the flange.
+
+### 3. Without the shaper: 0/200
+
+The mirror law as tuned on the UR10e, at the first pose (standard 200 drops, seed 0):
+
+| `qdd_max` (rad/s²) | Nominal 200 drops | Runs with a clamp acting | Failures | Folder |
+|---|---|---|---|---|
+| 20 (Lite 6 datasheet) | **0/200** | 200 | walk-off 161, apex runaway 37, dead ball 2; median survival 1.3 s | `20261215-142128-lite6-mirror-dropset-n200` |
+| 40 (the UR10e's placeholder) | 103/200 | 138 | walk-off 53, apex runaway 38, off-band 6, dead ball 1, period doubling 1 | `20261215-142317-lite6-mirror-dropset-n200-qdd40` |
+| 40, for comparison: UR10e | 200/200 | 20 | none | `20261214-061332-ur10e-mirror-dropset-n200` |
+
+Single nominal runs over 5 seeds at 25, 30, 35 and 40 rad/s² passed 0, 0, 2 and 5 of 5 (scratch runs, not
+stored). Six other working poses also failed at 20 rad/s².
+
+**Where the acceleration goes.** Nominal run, clamps removed, joint acceleration after the command path
+(scratch measurements). The mirror on its own (stage 1) asks the Lite 6 for peaks of 77 rad/s² on joint 2 and
+70 on joint 5; the UR10e needs 26. The full ladder asks for up to 90. The mirror's own path needs only about
+alpha·g ≈ 1 m/s² plus the turn at a contact. The rest comes from corners in the target: each camera frame refits
+the parabola and moves the command a little, and a new flight's fit is blended in over 50 ms. Before the arm's
+smoothing, those corners reach 80 m/s² (99th percentile) and over 300 m/s² (peak). The arm's smoothing rounds
+most of that off, but 30–40 m/s² is left at the paddle. That is about 30 rad/s² on the UR10e and about 3× more
+on the Lite 6.
+
+### 4. The target shaper (`sim/shaper.py`)
+
+Our own code now shapes the paddle target (face centre x, y, z and the face normal) before the inverse
+kinematics. Each component goes through an acceleration- and speed-limited tracker that never overshoots: it
+follows the target exactly while the target moves within the limits, so it adds no lag and the mirror's
+look-ahead needs no change. At a corner it brakes in time to land on the target. On the arm it would run in the
+sending loop. It is on by default for the Lite 6 (`ControllerConfig.shape_acc`, `shape_acc_xy`, `shape_speed`,
+`shape_tilt_acc`) and off for the UR arms and for every config saved before it.
+
+- **Shaping the joints one by one was tried first and failed** (0/5 at every limit from 8 to 18 rad/s²). It
+  pulls the joints out of step, so the face drifts and tilts, and the TCP still reached 0.7–1.2 m/s. Shaping the
+  Cartesian target keeps the geometry.
+- **Every limit adds up at the joints.** At the first pose: 4.1 rad/s² of joint 2 per m/s² vertically, 5.5 per
+  m/s² radially, 2 per rad/s² of tilt. Vertical 4 / sideways 4 / tilt 20 still failed with the follow stage on,
+  and the stage-1 mirror alone passed 5/5. So the sideways follow and the tilt get small limits, and the vertical
+  stroke, which sets the bounce, gets most of the budget.
+
+Tuning (standard 200 drops at 20 rad/s², seed 0; limits in m/s², m/s², rad/s²):
+
+| Pose | Vertical / sideways / tilt | Pass | Failures | Runs with a clamp acting | Folder |
+|---|---|---|---|---|---|
+| 90°, (0, 0.50, 0.25) | 4 / 1 / 5 | 113/200 | walk-off 62, dead ball 14, apex runaway 10, off-band 1 | 166 | `20261215-144644-lite6-shape-A-z4xy1t5-n200` |
+| 90° | 4 / 0.5 / 1 | 136/200 | walk-off 42, dead ball 14, off-band 5, apex runaway 2, period doubling 1 | 143 | `20261215-144840-lite6-shape-B-z4xy05t1-n200` |
+| 90° | 3.5 / 0.5 / 1 | 93/200 | dead ball 42, off-band 33, walk-off 25, apex runaway 6, period doubling 1 | 137 | `20261215-145017-lite6-shape-C-z35xy05t1-n200` |
+| 45°, (0, 0.40, 0.25) | 4 / 0.5 / 1 | 151/200 | walk-off 21, dead ball 16, off-band 9, apex runaway 2, period doubling 1 | 122 | `20261215-145201-lite6-shape-D-hd45-z4xy05t1-n200` |
+| **45°** | **5 / 0.5 / 1** (default) | **155/200** | walk-off 42, apex runaway 3 | 130 | `20261215-145341-lite6-shape-E-hd45-z5xy05t1-n200` |
+| 45° | 6 / 0.5 / 1 | 129/200 | walk-off 69, apex runaway 2 | 136 | `20261215-145724-lite6-shape-F-hd45-z6xy05t1-n200` |
+| 45°, dead-time jitter 0 | 5 / 0.5 / 1 | **199/200** | walk-off 1 | 16 | `20261215-145557-lite6-shape-E-jitter0-n200` |
+
+- Below 4 m/s² vertically the paddle can't make the turn at a contact in time and the bounce dies (dead ball).
+  Above 5, the corners use up the joint budget again (walk-off).
+- **What's left is the command path's jitter.** With the default settings, pass rate falls with the dead-time
+  share, which the set draws from 0.3–0.8: 64/65 below 0.45, 49/52 at 0.45–0.6, 31/41 at 0.6–0.7, 11/42 at
+  0.7–0.8. The model re-draws the dead time by ±2 ms every tick, which moves each joint by (joint speed × up to
+  2 ms) from tick to tick. With more dead time there is less filtering after it, and that noise reaches the
+  acceleration clamp. The Lite 6's joints turn about 3× faster than the UR10e's for the same paddle motion, with
+  half the acceleration budget, so it feels this several times more. With no jitter, 199/200. Whether a real
+  Lite 6 in servo mode shows anything like this is not known. Its dead time, filtering and timing jitter are the
+  numbers to measure first, along with whether servo mode really limits acceleration to 1145°/s².
+- **TCP speed.** In the 155 passing runs the peak TCP speed has a median of 0.36 m/s, and 5 runs exceed
+  UFACTORY's 0.5 m/s (up to 0.78). Without the shaper, at 40 rad/s², it was 0.43 m/s and 23 of 103. The
+  shaper's own 0.5 m/s is per axis, and the command path's overshoot can still go past it.
+- No envelope violations. Worst margins over the set: elbow 4.7°, wrist 2 16.1°, joint limits 14.7°, reach
+  5.7 cm, inner cylinder 9.9 cm, ball column 7.8 cm. Peak grip moment 1.06 N·m.
+- Not re-run on the Lite 6: the lag × e_n grid and its stored parameter sets (`params/` are all from the UR arms),
+  the tilt, slip, sensitivity and tolerance studies, and the live pipeline (it runs the shaper too, but only its
+  tests ran, on the UR10e).
+
+### 5. Code changed
+
+- `scene.py`: `ARMS` holds per arm the model, joint and body names, flange position and frame, IK seeds, and the
+  envelope numbers (elbow range, wrist-2 limit, reach point and limit, inner radius). New `clamp` mount and
+  `paddle_layout(mount)`. `Arm` reads the arm from the model and gets `wrap`, `qrange` and `seeds`. The envelope
+  has a new `limits` margin (`limits_deg` in summaries).
+- `shaper.py` (new): the per-component tracker and `TargetShaper`. `world.py` and `live.py` run it between the
+  controller's target and the IK. Summaries report `shaper_active` (ticks on which it changed the target), only
+  when it is on.
+- `config.py`: defaults are the Lite 6 (`arm="lite6"`, `mount="clamp"`, 180°/s, 20 rad/s², face
+  (0, 0.40, 0.25), heading 45°, shaper on). New `RunConfig.for_arm(arm)` and `ARM_DEFAULTS` for the UR setups.
+  Configs saved before the shaper load with it off.
+- `run.py` (also `sweep.py`): new `--arm lite6|ur10e|ur5e`.
+- `world.py`: the model cache key includes the arm. The grip moment is reported for the clamp too.
+- Tests: the controller, mirror, live, sweep and world tests run on the UR10e setup (`tests/arms.py`), as the
+  controller was tuned there. The scene tests run on the Lite 6, with new ones for its defaults, joint limits,
+  elbow wrap and wrist rule, plus a UR10e elbow test. New `test_shaper.py`: exact following inside the limits, no
+  overshoot on a step, limits held on a jumping target, off for old configs, and a Lite 6 run that keeps the
+  ball up with the shaper and loses it without. 127 tests. On a Linux machine without the local `runs/` data or
+  OpenCV, 121 pass and 5 fail, the same 5 as before these changes: 3 need `runs/` or `cv2`, and 2 reproduction
+  checks differ in the last digits from results stored on the Mac.
+- Not changed: `ARM.md` and the plans (still the UR10e), and `spike/` (still the UR5e).
 
 ## UR10e (2026-12-14): the lab arm
 
@@ -973,8 +1139,9 @@ All commands from the repository root. Only `pytest` was installed (into `.venv`
 strategy; add `--strategy rhythm` to any command for the rhythm baseline.
 
 ```bash
-.venv/bin/python -m pytest sim/tests                    # 118 tests (one marked as an expected failure), ~45 s
-.venv/bin/python -m sim.run --headless                  # one nominal run -> sim/results/<stamp>-run/
+.venv/bin/python -m pytest sim/tests                    # 127 tests (one marked as an expected failure), ~90 s
+.venv/bin/python -m sim.run --headless                  # one nominal run (Lite 6) -> sim/results/<stamp>-run/
+.venv/bin/python -m sim.run --headless --arm ur10e      # ... on the UR10e setup (working point, Hand-E, clamps)
 .venv/bin/mjpython -m sim.run --view                    # same run, played back in the MuJoCo viewer
 .venv/bin/python -m sim.run --headless --video          # also renders video.mp4 (offscreen) into the result folder
 .venv/bin/python -m sim.run --headless --lag 0.08 --en 0.80 --drop-height 0.15

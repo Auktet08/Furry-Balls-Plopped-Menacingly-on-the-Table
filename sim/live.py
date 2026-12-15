@@ -48,6 +48,7 @@ import numpy as np
 from sim import scene
 from sim.camera import Camera, events
 from sim.command_path import CommandPath
+from sim.shaper import make as make_shaper
 from sim.config import RunConfig
 from sim.controller import ARC_MIN, EDGE_S, Controller, fit_parabola, predict_impact
 from sim.impact import collide, drag_coeff
@@ -133,6 +134,7 @@ class Runner:
         self.q_ik, _, _, _ = self.arm.ik(p0, self.R_bias @ [0.0, 0.0, 1.0], working_q(self.m, qcache, cfg.face, hd),
                                          h_target=self.h_t)
         self.cp = CommandPath(cc, self.q_ik, self.rng)
+        self.shaper = make_shaper(cfg.controller, cc, p0, np.array([0.0, 0.0, 1.0]))   # None when off
         self.env = scene.EnvelopeMonitor(self.arm, self.dt)
         self.target = (p0, np.array([0.0, 0.0, 1.0]))
         self.ease = None                # (t, position, normal) the target eases from after an episode
@@ -170,6 +172,8 @@ class Runner:
         if self.mode == "handoff" and ep.handoff is None and not self.wait_stale:
             self.try_handoff(t)
         p_t, n_t = self.eased(t, *ep.ctrl.target(t))
+        if self.shaper is not None:
+            p_t, n_t = self.shaper.step(p_t, n_t)
         self.target = (p_t, n_t)
         self.z_cmd_range = [min(self.z_cmd_range[0], p_t[2]), max(self.z_cmd_range[1], p_t[2])]
         self.q_ik, _, _, _ = self.arm.ik(p_t, self.R_bias @ n_t, self.q_ik, tol_p=1e-6, tol_r=1e-6, iters=10,

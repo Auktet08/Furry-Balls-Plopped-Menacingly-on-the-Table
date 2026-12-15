@@ -11,6 +11,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 G = 9.81
+LITE6_FACE = [0.0, 0.40, 0.25]       # Lite 6 working point and handle heading (see RunConfig.face)
+LITE6_HEADING = 45.0
+SHAPE = {"shape_acc": 5.0, "shape_acc_xy": 0.5, "shape_tilt_acc": 1.0}   # Lite 6 target shaper (ControllerConfig;
+                                     # sim/README.md, "Lite 6: retuned for 20 rad/s^2")
 
 
 @dataclass
@@ -25,9 +29,11 @@ class PhysicsConfig:
     e_t: float = 0.8                 # tangential restitution, relative to the paddle
     paddle_radius: float = 0.075     # face radius, m
     paddle_rc: float | None = None   # None: flat face; else radius of the concave spherical cap, m
-    mount: str = "hande"             # "hande": standard paddle held by a Robotiq Hand-E; "flange": disc on the flange
-    arm: str = "ur10e"               # "ur10e": the lab arm (user, 2026-12-14); "ur5e": the model of the first three
-                                     # passes, which configs saved before the UR10e load as (scene.ARMS)
+    mount: str = "clamp"             # "clamp": standard paddle held by a light handle clamp on the flange (Lite 6);
+                                     # "hande": held by a Robotiq Hand-E (UR configs); "flange": disc on the flange
+    arm: str = "lite6"               # "lite6": UFACTORY Lite 6 (2026-12-15); "ur10e": the arm of the earlier passes
+                                     # (2026-12-14); "ur5e": the model of the first three passes, which configs saved
+                                     # before the UR10e load as (scene.ARMS)
 
 
 @dataclass
@@ -35,11 +41,12 @@ class CommandPathConfig:
     lag: float = 0.040               # total effective lag (dead time + filter group delay), s
     dead_share: float = 0.5          # share of `lag` that is pure dead time; the rest is the filter's 2*tau
     jitter: float = 0.002            # +/- uniform jitter on the dead time per control tick, s
-    qd_max: list = field(default_factory=lambda: [2 * math.pi / 3] * 2 + [math.pi] * 4)
-                                     # joint speed clamp per joint, rad/s. UR10e: base and shoulder 120 deg/s, elbow
-                                     # and wrists 180 deg/s (datasheet). Configs saved before the UR10e hold one
-                                     # number, pi (UR5e: 180 deg/s on all six), and load as they ran.
-    qdd_max: float = 40.0            # joint acceleration clamp, rad/s^2 (not published for servoJ; a placeholder)
+    qd_max: list = field(default_factory=lambda: [math.pi] * 6)
+                                     # joint speed clamp per joint, rad/s. Lite 6: 180 deg/s on all six (datasheet).
+                                     # UR10e configs hold base and shoulder 120 deg/s, elbow and wrists 180 deg/s;
+                                     # configs saved before the UR10e hold one number, pi (UR5e), and load as they ran.
+    qdd_max: float = 20.0            # joint acceleration clamp, rad/s^2. Lite 6: 1145 deg/s^2 (UFACTORY's joint
+                                     # motion limit). UR configs hold 40, a placeholder (not published for servoJ).
     dt: float = 0.002                # control period (500 Hz)
 
 
@@ -116,6 +123,12 @@ class ControllerConfig:
     ki: float = 0.3                  # stage 4: tilt per summed drift, rad/m (loop gain per bounce ~ki * 1.8 m/rad)
     pred_err_t: float = 0.0          # tolerance study: each committed impact-time prediction off by +/- this, s
     pred_err_x: float = 0.0          # ... and each impact-position prediction off by this, random direction, m
+    shape_acc: float | None = SHAPE["shape_acc"]   # target shaper (sim/shaper.py): vertical paddle acceleration
+                                     # limit, m/s^2 (Lite 6). None: off, the controller's target goes to the IK as it
+                                     # is (the UR arms, and every config saved before the shaper)
+    shape_acc_xy: float | None = SHAPE["shape_acc_xy"]   # ... horizontal limit per axis, m/s^2; None: shape_acc
+    shape_speed: float = 0.5         # ... paddle speed limit per axis, m/s (Lite 6 TCP limit 0.5 m/s)
+    shape_tilt_acc: float = SHAPE["shape_tilt_acc"]      # ... face-normal acceleration limit, rad/s^2
 
 
 @dataclass
@@ -139,11 +152,12 @@ class RunConfig:
     duration: float = 10.0           # bouncing time after the release, s
     seed: int = 0
     strategy: str = "mirror"         # "mirror": the mirror law; "rhythm": the stroke and its trims (kept as a baseline)
-    face: list = field(default_factory=lambda: [0.0, 1.15, 0.30])   # mid-stroke paddle-face centre, robot frame
-                                     # (UR10e working pose, results/20261214-060926-ur10e-working-pose-ext; the
-                                     # UR5e's was (0, 0.85, 0.30), which configs saved before the UR10e carry)
-    handle_heading_deg: float | None = 90.0   # handle direction (face centre away from the gripper), degrees from
-                                              # the robot's +x; None: free (flange mount)
+    face: list = field(default_factory=lambda: list(LITE6_FACE))   # mid-stroke paddle-face centre, robot frame
+                                     # (Lite 6 working pose: good margins and the least joint acceleration per
+                                     # paddle acceleration; the UR10e's was (0, 1.15, 0.30) and the UR5e's
+                                     # (0, 0.85, 0.30), both at heading 90, which their configs carry)
+    handle_heading_deg: float | None = LITE6_HEADING   # handle direction (face centre away from the gripper),
+                                              # degrees from the robot's +x; None: free (flange mount)
     physics: PhysicsConfig = field(default_factory=PhysicsConfig)
     command: CommandPathConfig = field(default_factory=CommandPathConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
@@ -168,6 +182,18 @@ class RunConfig:
         return self.strategy == "mirror"
 
     @classmethod
+    def for_arm(cls, arm):
+        """The default run on `arm`, with that arm's working point, paddle mount and joint clamps (ARM_DEFAULTS)."""
+        c = cls()
+        a = ARM_DEFAULTS[arm]
+        c.physics.arm, c.physics.mount, c.face = arm, a["mount"], list(a["face"])
+        c.handle_heading_deg = a["heading"]
+        c.command.qd_max, c.command.qdd_max = list(a["qd_max"]), a["qdd_max"]
+        if not a["shaper"]:
+            c.controller.shape_acc = None
+        return c
+
+    @classmethod
     def from_dict(cls, d):
         if "arm" not in d.get("physics", {"arm": None}):         # saved before the UR10e: the UR5e
             d = {**d, "physics": {**d["physics"], "arm": "ur5e"}}
@@ -177,6 +203,8 @@ class RunConfig:
             d = {**d, "strategy": "rhythm"}
         if "level_first" not in d.get("controller", {"level_first": None}):   # saved before that switch: the
             d = {**d, "controller": {**d["controller"], "level_first": False}}  # first commitment tilted
+        if "shape_acc" not in d.get("controller", {"shape_acc": None}):       # saved before the target shaper: off
+            d = {**d, "controller": {**d["controller"], "shape_acc": None}}
         if "ease_first" not in d.get("mirror", {"ease_first": None}):         # saved before the eased first fall
             d = {**d, "mirror": {**d["mirror"], "ease_first": False}}
         return _from_dict(cls, d)
@@ -190,6 +218,16 @@ class RunConfig:
 
     def copy(self):
         return RunConfig.from_dict(self.to_dict())
+
+
+# Per arm: what RunConfig.for_arm sets. The Lite 6 values are RunConfig's defaults.
+ARM_DEFAULTS = {
+    "lite6": {"face": LITE6_FACE, "heading": LITE6_HEADING, "mount": "clamp", "qd_max": [math.pi] * 6, "qdd_max": 20.0, "shaper": True},
+    "ur10e": {"face": [0.0, 1.15, 0.30], "heading": 90.0, "mount": "hande", "qd_max": [2 * math.pi / 3] * 2 + [math.pi] * 4,
+              "qdd_max": 40.0, "shaper": False},
+    "ur5e": {"face": [0.0, 0.85, 0.30], "heading": 90.0, "mount": "hande", "qd_max": [math.pi] * 6, "qdd_max": 40.0,
+             "shaper": False},
+}
 
 
 def _from_dict(cls, d):

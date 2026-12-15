@@ -3,6 +3,7 @@ import math
 import numpy as np
 import pytest
 
+from sim.tests.arms import tuned
 from sim.config import CameraConfig, ControllerConfig, RunConfig
 from sim.controller import Controller, predict_impact
 from sim.stroke import Stroke, design
@@ -91,7 +92,7 @@ def test_with_only_stage_1_the_output_is_the_open_loop_stroke():
 
 
 def perfect(stages, tilt_deg=(0.0, 0.0), seconds=8.0, strategy="rhythm"):
-    c = RunConfig(duration=seconds, strategy=strategy)
+    c = tuned(duration=seconds, strategy=strategy)
     c.camera = CameraConfig(jitter=0.0, late_frac=0.0, alias_frac=0.0, noise=0.0)
     c.controller.stages = stages
     c.drop.tilt_bias_deg = list(tilt_deg)

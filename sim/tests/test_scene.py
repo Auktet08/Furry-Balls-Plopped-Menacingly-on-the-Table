@@ -34,19 +34,20 @@ def test_gripper_holds_the_paddle_by_the_handle(arm, working_q):
     p, R = arm.fk(working_q)
     d = arm.d
     Rt = np.zeros(9)
-    mujoco.mju_quat2Mat(Rt, scene.FLANGE_QUAT)
+    mujoco.mju_quat2Mat(Rt, np.array(arm.spec["flange_quat"]))
     tool_z = d.xmat[arm.wrist3].reshape(3, 3) @ Rt.reshape(3, 3)[:, 2]
     flange = d.xpos[arm.wrist3] + d.xmat[arm.wrist3].reshape(3, 3) @ arm.flange_pos
     assert abs(R[:, 2] @ tool_z) < 1e-6                                  # normal across the tool axis
     along = (p - flange) @ tool_z
-    assert along == pytest.approx(scene.PADDLE["face_z"], abs=1e-6)
-    assert along - scene.HANDE["tip"] > 0.12                             # blade well clear of the fingertips
+    layout = scene.paddle_layout(PhysicsConfig().mount)
+    assert along == pytest.approx(layout["face_z"], abs=1e-6)
+    assert along - layout["tip"] > 0.12                                  # blade well clear of the clamp's jaws
 
 
 def test_working_pose_keeps_every_margin_over_the_stroke_range(arm, working_q):
     q0, worst = scene.pose_margins(arm, RunConfig().face, HEADING, q0=working_q)
     assert q0 is not None
-    assert set(worst) == {"elbow", "wrist2", "reach", "inner", "column"}
+    assert set(worst) == {"elbow", "wrist2", "limits", "reach", "inner", "column"}
     assert all(v > 0 for v in worst.values())
 
 
@@ -72,15 +73,40 @@ def test_ik_round_trip_on_random_targets_in_the_stroke_range(arm, working_q):
         assert abs(R[:, 0] @ np.cross(n, h)) < 1e-3                       # handle stays in the n-h plane
 
 
-def test_envelope_flags_elbow_beyond_160_deg(arm, working_q):
-    q = working_q.copy()
-    q[2] = math.radians(165)
-    assert arm.envelope(q)["elbow"] < 0
+def test_envelope_flags_elbow_near_its_joint_limits(arm, working_q):
+    """Lite 6 joint3 runs -3.5..300 deg; the rule keeps it 10 deg inside."""
+    for deg in (2.0, 295.0):
+        q = working_q.copy()
+        q[2] = math.radians(deg)
+        assert arm.envelope(q)["elbow"] < 0
     assert arm.envelope(working_q)["elbow"] > 0
 
 
+def test_envelope_flags_wrist2_near_its_singularity_and_its_limit(arm, working_q):
+    for deg in (10.0, -118.0):
+        q = working_q.copy()
+        q[4] = math.radians(deg)
+        assert arm.envelope(q)["wrist2"] < 0
+    q = working_q.copy()
+    q[1] = math.radians(155)                                             # joint2 limit is +/-150 deg
+    assert arm.envelope(q)["limits"] < 0
+
+
+def test_wrap_keeps_the_lite6_elbow_inside_its_range(arm):
+    q = arm.wrap([0, 0, math.radians(250), 0, 0, 0])
+    assert q[2] == pytest.approx(math.radians(250))
+
+
+def test_ur10e_elbow_rule_is_160_deg():
+    a = scene.Arm(scene.build_model(PhysicsConfig(arm="ur10e", mount="hande"), ball=False))
+    q = scene.best_ik(a, [0.0, 1.15, 0.30], heading_deg=90.0)
+    assert a.envelope(q)["elbow"] > 0
+    q[2] = math.radians(165)
+    assert a.envelope(q)["elbow"] < 0
+
+
 def test_envelope_flags_target_inside_the_inner_cylinder(arm, working_q):
-    q = scene.best_ik(arm, [0.0, 0.20, 0.30])
+    q = scene.best_ik(arm, [0.0, 0.10, 0.45])
     assert q is not None
     assert arm.envelope(q)["inner"] < 0
 
@@ -88,7 +114,7 @@ def test_envelope_flags_target_inside_the_inner_cylinder(arm, working_q):
 def test_envelope_monitor_reports_a_violation(arm, working_q):
     mon = scene.EnvelopeMonitor(arm, 0.002)
     q = working_q.copy()
-    q[2] = math.radians(165)
+    q[2] = math.radians(295)
     mon.update(q, np.zeros(6), every=1)
     assert mon.summary()["violation"]
 
@@ -108,17 +134,32 @@ def test_configs_saved_before_the_ur10e_load_as_the_ur5e():
     d["command"]["qd_max"], d["face"] = math.pi, [0.0, 0.85, 0.30]       # what those configs hold
     c = RunConfig.from_dict(json.loads(json.dumps(d)))
     assert c.physics.arm == "ur5e"
-    assert RunConfig.from_dict(RunConfig().to_dict()).physics.arm == "ur10e"
+    assert RunConfig.from_dict(RunConfig().to_dict()).physics.arm == "lite6"
+    ur10e = RunConfig.for_arm("ur10e")
+    assert RunConfig.from_dict(json.loads(json.dumps(ur10e.to_dict()))).to_dict() == ur10e.to_dict()
+
+
+def test_lite6_is_the_default_with_its_datasheet_clamps_and_a_payload_inside_600_g():
+    c = RunConfig()
+    assert c.physics.arm == "lite6" and c.physics.mount == "clamp"
+    assert c.to_dict() == RunConfig.for_arm("lite6").to_dict()
+    np.testing.assert_allclose(np.degrees(c.command.qd_max), [180] * 6)
+    assert math.degrees(c.command.qdd_max) == pytest.approx(1145.9, abs=1)
+    assert scene.CLAMP["mass"] + scene.PADDLE["mass"] < 0.6
+    a = scene.Arm(scene.build_model(c.physics, ball=False))
+    np.testing.assert_allclose(a.flange_pos, 0)
+    assert a.name == "lite6" and a.reach_max == 0.42
+    np.testing.assert_allclose(np.degrees(a.qrange[[1, 2, 4]]), [[-150, 150], [-3.5, 300], [-124, 124]], atol=0.01)
 
 
 def test_ur10e_flange_is_ur_d6_and_joint_speeds_are_the_datasheet_values():
     """Menagerie's UR10e attachment site is 0.100 m out (the UR5e's d6); UR's UR10e d6 is 0.11655 m. Base and
     shoulder 120 deg/s, elbow and wrists 180 deg/s."""
-    m10 = scene.build_model(PhysicsConfig(arm="ur10e"), ball=False)
-    m5 = scene.build_model(PhysicsConfig(arm="ur5e"), ball=False)
+    m10 = scene.build_model(PhysicsConfig(arm="ur10e", mount="hande"), ball=False)
+    m5 = scene.build_model(PhysicsConfig(arm="ur5e", mount="hande"), ball=False)
     np.testing.assert_allclose(scene.Arm(m10).flange_pos, [0, 0.11655, 0])
     np.testing.assert_allclose(scene.Arm(m5).flange_pos, [0, 0.100, 0])
-    np.testing.assert_allclose(np.degrees(RunConfig().command.qd_max), [120, 120, 180, 180, 180, 180])
+    np.testing.assert_allclose(np.degrees(RunConfig.for_arm("ur10e").command.qd_max), [120, 120, 180, 180, 180, 180])
     assert m10.nbody > 0 and scene.Arm(m10).reach_max == 1.30 and scene.Arm(m5).reach_max == 0.85
 
 
@@ -127,4 +168,4 @@ def test_configs_saved_before_the_gripper_load_as_the_flange_mount():
     del d["physics"]["mount"], d["handle_heading_deg"]
     c = RunConfig.from_dict(json.loads(json.dumps(d)))
     assert c.physics.mount == "flange" and c.handle_heading_deg is None
-    assert RunConfig.from_dict(RunConfig().to_dict()).physics.mount == "hande"
+    assert RunConfig.from_dict(RunConfig().to_dict()).physics.mount == "clamp"

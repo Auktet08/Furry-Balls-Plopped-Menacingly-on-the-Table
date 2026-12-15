@@ -1,0 +1,119 @@
+{
+ "duration": 10.0,
+ "seed": 0,
+ "strategy": "mirror",
+ "face": [
+  0.0,
+  0.4,
+  0.25
+ ],
+ "handle_heading_deg": 45.0,
+ "physics": {
+  "dt": 0.0005,
+  "g": 9.81,
+  "ball_r": 0.02,
+  "ball_mass": 0.0027,
+  "cd": 0.47,
+  "rho": 1.2,
+  "e_n": 0.85,
+  "e_t": 0.8,
+  "paddle_radius": 0.075,
+  "paddle_rc": null,
+  "mount": "clamp",
+  "arm": "lite6"
+ },
+ "command": {
+  "lag": 0.04,
+  "dead_share": 0.5,
+  "jitter": 0.002,
+  "qd_max": [
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793
+  ],
+  "qdd_max": 20.0,
+  "dt": 0.002
+ },
+ "camera": {
+  "rate": 120.0,
+  "jitter": 0.001,
+  "late_frac": 0.04,
+  "alias_frac": 0.2,
+  "alias_stretch": 0.5,
+  "noise": 0.00109,
+  "latency": 0.025,
+  "dropout_window": 0.168,
+  "calib_offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "calib_rotvec_deg": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "stroke": {
+  "apex": 0.25,
+  "a_impact": -4.905,
+  "e_design": null,
+  "cd_design": 0.47,
+  "amp_comp": true,
+  "ramp": 0.5,
+  "shape": "sine"
+ },
+ "controller": {
+  "stages": null,
+  "model_dead_share": 0.5,
+  "commit_delay": 0.0,
+  "timing_band": 0.03,
+  "timing_gain": 0.3,
+  "shift_margin": 0.02,
+  "shift_rate_max": 1.0,
+  "follow_speed": 0.25,
+  "follow_max": 0.05,
+  "tilt_max_deg": 6.0,
+  "tilt_gain": 1.0,
+  "tilt_rate_deg": 20.0,
+  "level_first": null,
+  "ki": 0.3,
+  "pred_err_t": 0.0,
+  "pred_err_x": 0.0,
+  "shape_acc": 5.0,
+  "shape_acc_xy": 0.5,
+  "shape_speed": 0.5,
+  "shape_tilt_acc": 1.0
+ },
+ "mirror": {
+  "alpha0": null,
+  "energy_gain": 0.6,
+  "alpha_min": 0.0,
+  "alpha_max": 0.3,
+  "z_nom": 0.0,
+  "lag_err": 0.0,
+  "e_assumed": null,
+  "blend": 0.05,
+  "hold_share": 0.5,
+  "rejoin_frac": 0.75,
+  "ease_first": true
+ },
+ "drop": {
+  "dx": 0.0,
+  "dy": 0.0,
+  "height": 0.25,
+  "phase": null,
+  "release_err": 0.0,
+  "cue_height": null,
+  "t_settle": 1.0,
+  "tilt_bias_deg": [
+   0.0,
+   0.0
+  ],
+  "slip_deg_per_hit": 0.0,
+  "slip_sd_deg": 0.0
+ }
+}

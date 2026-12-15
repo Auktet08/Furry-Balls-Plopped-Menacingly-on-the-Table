@@ -33,6 +33,7 @@ from sim.command_path import CommandPath, frequency_response, split_lag
 from sim.controller import Controller
 from sim.impact import collide, drag_coeff
 from sim.mirror import Mirror
+from sim.shaper import make as make_shaper
 from sim.stroke import Stroke, design, design_lowpeak, fall_time
 
 APEX_BAND = (0.20, 0.30)
@@ -42,7 +43,8 @@ _cache = {}
 
 
 def model_for(physics):
-    key = (physics.dt, physics.g, physics.ball_r, physics.ball_mass, physics.paddle_radius, physics.mount)
+    key = (physics.arm, physics.dt, physics.g, physics.ball_r, physics.ball_mass, physics.paddle_radius,
+           physics.mount)
     if key not in _cache:
         m = scene.build_model(physics, physics.paddle_radius)
         _cache[key] = (m, {})
@@ -156,6 +158,7 @@ def run_loop(cfg, rng, m, d, arm, face, des, R_bias, h_t, q0, cp, vertical, true
     n_sub = int(round(dt_c / ph.dt))
     res6 = np.zeros(6)
     q_ik = q0.copy()
+    shaper = None                          # made at the first tick, from the controller's first target
     rc = ph.paddle_rc
 
     bounces, apexes = [], []
@@ -166,9 +169,10 @@ def run_loop(cfg, rng, m, d, arm, face, des, R_bias, h_t, q0, cp, vertical, true
     trace = {"t": [], "ball": [], "paddle": [], "q": [], "z_cmd": [], "clamps": []} if record else None
     ticks = [] if mirror is not None else None    # mirror runs: (t, z_cmd, actual TCP vz, clamp count) per tick
     ik_worst = 0.0
-    gripped = ph.mount == "hande"
+    gripped = ph.mount in ("hande", "clamp")
     # lever from the middle of the held part of the handle to the paddle's centre of mass, along the handle (face x)
-    lever = scene.PADDLE["com_z"] - scene.PADDLE["grip_z"]
+    layout = scene.paddle_layout(ph.mount)
+    lever = layout["com_z"] - layout["grip_z"]
     g_vec = np.array([0.0, 0.0, -ph.g])
     grip_peak, R_slip, a_f = 0.0, np.eye(3), np.zeros(3)
 
@@ -182,6 +186,10 @@ def run_loop(cfg, rng, m, d, arm, face, des, R_bias, h_t, q0, cp, vertical, true
             mirror.update(t_k, frames)
         ctrl.update(t_k, frames, evs)
         p_t, n_t = ctrl.target(t_k)
+        if shaper is None and tick == 0:
+            shaper = make_shaper(cfg.controller, cc, p_t, n_t)
+        if shaper is not None:
+            p_t, n_t = shaper.step(p_t, n_t)
         q_ik, ep, _, _ = arm.ik(p_t, R_bias @ n_t, q_ik, tol_p=1e-6, tol_r=1e-6, iters=10, h_target=h_t)
         ik_worst = max(ik_worst, ep)
         q, qd = cp.step(q_ik)
@@ -297,6 +305,8 @@ def run_loop(cfg, rng, m, d, arm, face, des, R_bias, h_t, q0, cp, vertical, true
         if ctrl.commits else None,
     }
     log = {"bounces": bounces, "apexes": apexes, "commits": ctrl.commits, "skips": ctrl.skips}
+    if shaper is not None:                 # only when on, so summaries of runs without it repeat exactly
+        summary["shaper_active"] = shaper.active
     if mirror is not None:
         del summary["stroke"]
         summary["mirror"] = mirror_summary(mirror, bounces, t_rel)

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from sim import run as run_mod
+from sim.tests.arms import tuned
 from sim.config import CameraConfig, RunConfig
 from sim.impact import drag_coeff
 from sim.stroke import fall_time
@@ -15,7 +16,7 @@ PERFECT_CAMERA = dict(jitter=0.0, late_frac=0.0, alias_frac=0.0, noise=0.0, late
 
 
 def still_drop(cd, height=0.30, duration=1.5):
-    c = RunConfig(duration=duration, strategy="rhythm")
+    c = tuned(duration=duration, strategy="rhythm")
     c.stroke.shape = "still"
     c.controller.stages = [1]
     c.physics.e_n, c.physics.cd = 0.85, cd
@@ -49,7 +50,7 @@ def test_sim_flight_follows_recorded_arcs():
     lows = sorted(e["t_low"] for e in evs if e["type"] == "impact")
     errs = []
     for r in rel:
-        tt, pp = fly(RunConfig().physics, r["p"], r["v"], 0.2)
+        tt, pp = fly(tuned().physics, r["p"], r["v"], 0.2)
         nxt = [t for t in lows if t > r["t"] + 0.02]
         for dt in (0.100, 0.125, 0.150, 0.175, 0.200):
             tq = r["t"] + dt
@@ -64,7 +65,7 @@ def test_sim_flight_follows_recorded_arcs():
 
 
 def test_designed_drop_with_no_lag_bounces_at_the_target_apex():
-    c = RunConfig(strategy="rhythm")
+    c = tuned(strategy="rhythm")
     c.command.lag, c.command.jitter = 0.0, 0.0
     c.camera = CameraConfig(**PERFECT_CAMERA)
     s, log = run_episode(c)
@@ -75,7 +76,7 @@ def test_designed_drop_with_no_lag_bounces_at_the_target_apex():
 
 
 def test_drop_beside_the_paddle_is_a_missed_paddle():
-    c = RunConfig(duration=2.0)
+    c = tuned(duration=2.0)
     c.drop.dx = 0.075 + 0.10
     s, _ = run_episode(c)
     assert s["failure"] == "missed paddle" and s["bounces"] == 0
@@ -83,7 +84,7 @@ def test_drop_beside_the_paddle_is_a_missed_paddle():
 
 def test_result_folders_are_new_and_runs_repeat(tmp_path, monkeypatch):
     monkeypatch.setattr(run_mod, "RESULTS", tmp_path)
-    c = RunConfig(duration=2.0, seed=7)
+    c = tuned(duration=2.0, seed=7)
     out1, s1 = run_mod.headless(c.copy(), "t")
     out2, s2 = run_mod.headless(c.copy(), "t")
     assert out1 != out2 and out1.exists() and out2.exists()
@@ -94,7 +95,7 @@ def test_result_folders_are_new_and_runs_repeat(tmp_path, monkeypatch):
 def test_video_has_the_expected_frames(tmp_path, monkeypatch):
     import cv2
     monkeypatch.setattr(run_mod, "RESULTS", tmp_path)
-    c = RunConfig(duration=1.0)
+    c = tuned(duration=1.0)
     out, s = run_mod.headless(c, "v", video=True)
     f = out / "video.mp4"
     assert f.exists() and f.stat().st_size > 10_000
@@ -106,7 +107,7 @@ def test_video_has_the_expected_frames(tmp_path, monkeypatch):
 
 
 def test_grip_slip_tips_the_face_per_hit_and_is_reported():
-    c = RunConfig(duration=3.0, strategy="rhythm")
+    c = tuned(duration=3.0, strategy="rhythm")
     c.command.lag, c.command.jitter = 0.0, 0.0
     c.camera = CameraConfig(**PERFECT_CAMERA)
     c.drop.slip_deg_per_hit = 0.1
@@ -116,7 +117,7 @@ def test_grip_slip_tips_the_face_per_hit_and_is_reported():
 
 
 def test_a_flight_hidden_from_start_to_end_counts_as_uncommitted():
-    c = RunConfig(duration=3.0, strategy="rhythm")
+    c = tuned(duration=3.0, strategy="rhythm")
     c.command.lag, c.command.jitter = 0.0, 0.0
     c.camera = CameraConfig(**PERFECT_CAMERA)
     seen, _ = run_episode(c)
@@ -128,7 +129,7 @@ def test_a_flight_hidden_from_start_to_end_counts_as_uncommitted():
 
 
 def timed_drop(height, release_err, stages, cue_height=None):
-    c = RunConfig(duration=1.0, strategy="rhythm")
+    c = tuned(duration=1.0, strategy="rhythm")
     c.camera = CameraConfig(**PERFECT_CAMERA)
     c.controller.stages = stages
     c.drop.height, c.drop.release_err, c.drop.cue_height = height, release_err, cue_height
@@ -146,14 +147,14 @@ def test_a_late_release_lands_late_by_the_same_time():
 
 def test_a_cue_timed_for_25_cm_lands_a_lower_drop_early():
     from sim.world import stroke_design
-    c = RunConfig()
+    c = tuned()
     des, kd = stroke_design(c), drag_coeff(0.47, 1.2, 0.02) / 0.0027
     early = fall_time(0.22 - des.z_impact, 9.81, kd) - fall_time(0.25 - des.z_impact, 9.81, kd)
     assert timed_drop(0.22, 0.0, [1], cue_height=0.25)["first_timing_err_ms"] == pytest.approx(1000 * early, abs=5)
 
 
 def test_the_first_commitment_is_level_by_default_on_the_mirror_only_and_old_configs_keep_their_tilt():
-    mirror, rhythm = RunConfig(), RunConfig(strategy="rhythm")
+    mirror, rhythm = tuned(), tuned(strategy="rhythm")
     assert mirror.level_first() and not rhythm.level_first()
     old = mirror.to_dict()
     del old["controller"]["level_first"]                       # a config saved before the switch
@@ -161,10 +162,10 @@ def test_the_first_commitment_is_level_by_default_on_the_mirror_only_and_old_con
 
 
 def test_mirror_configs_saved_before_the_eased_first_fall_load_without_it():
-    old = RunConfig().to_dict()
+    old = tuned().to_dict()
     del old["mirror"]["ease_first"]
     assert RunConfig.from_dict(old).mirror.ease_first is False
-    assert RunConfig.from_dict(RunConfig().to_dict()).mirror.ease_first is True
+    assert RunConfig.from_dict(tuned().to_dict()).mirror.ease_first is True
     stored = Path(__file__).resolve().parents[1] / "results"
     assert not RunConfig.load(stored / "20261214-031929-mirror-dropset-n200-stage1/base_config.json").mirror.ease_first
     assert RunConfig.load(stored / "20261214-032147-mirror-dropset-n200-stage1-ease/base_config.json").mirror.ease_first

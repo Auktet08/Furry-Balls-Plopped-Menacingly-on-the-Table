@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from sim.tests.arms import tuned
 from sim.config import CameraConfig, RunConfig
 from sim.live import LiveCamera, Runner, UdpSource, run, summarize
 from sim.live_send import Sender, decode, encode, replay, sending_tracker
@@ -56,7 +57,7 @@ def test_the_live_camera_shifts_desk_points_onto_the_face_and_hands_them_over_wh
 
 
 def test_ghost_scores_a_real_drop_where_it_crosses_the_contact_height():
-    cfg = RunConfig()
+    cfg = tuned()
     r = Runner(cfg, "ghost", [0.0, 0.0, 0.0])
     pts, _ = drop_points(cfg)
     eps = drive(r, pts, 1.6)
@@ -71,7 +72,7 @@ def test_ghost_scores_a_real_drop_where_it_crosses_the_contact_height():
 
 
 def test_handoff_bounces_the_sim_ball_on_from_the_real_drop_and_waits_for_the_track_to_go_stale():
-    cfg = RunConfig()
+    cfg = tuned()
     cfg.duration = 3.0
     r = Runner(cfg, "handoff", [0.0, 0.0, 0.0])
     pts, t_rel = drop_points(cfg)
@@ -86,7 +87,7 @@ def test_handoff_bounces_the_sim_ball_on_from_the_real_drop_and_waits_for_the_tr
 
 
 def test_a_fall_out_of_the_paddles_reach_is_not_handed_off():
-    cfg = RunConfig()
+    cfg = tuned()
     r = Runner(cfg, "handoff", [0.0, 0.0, 0.0])
     pts, _ = drop_points(cfg, xy=(0.20, 0.0))
     eps = drive(r, pts, 1.6)
@@ -120,7 +121,7 @@ class FakeSource:
 
 
 def test_the_loop_keeps_the_tick_clock_and_reports_transport_delay_and_lost_points():
-    cfg = RunConfig()
+    cfg = tuned()
     r = Runner(cfg, "ghost", [0.0, 0.0, 0.0])
     clock = FakeClock()
     pts, _ = drop_points(cfg, t0=0.1)
