@@ -1,0 +1,33 @@
+# Workspace bounds for the UFACTORY Lite 6 bouncer arm. See README.md for frame and units.
+# Fill in the TODOs; delete example entries you don't need.
+
+arm: ufactory_lite6
+frame: lite6_base          # +z up; record +x/+y room directions below
+axes:
+  plus_x: TODO             # e.g. "toward the window"
+  plus_y: TODO
+units: { length: m, angle: deg }
+measured_by: TODO
+measured_on: TODO          # YYYY-MM-DD
+default_margin: 0.05       # added to every obstacle unless it sets its own
+
+# The TCP (paddle face) must stay inside this box.
+keep_in:
+  min: [TODO, TODO, TODO]
+  max: [TODO, TODO, TODO]
+
+# Infinite planes the arm must stay on the positive side of (normal points
+# into the allowed side).
+planes:
+  - name: table_top
+    point: [0.0, 0.0, TODO]
+    normal: [0.0, 0.0, 1.0]
+    notes: ""
+
+# Objects nothing may touch.
+keep_out:
+  - name: example_monitor
+    min: [TODO, TODO, TODO]
+    max: [TODO, TODO, TODO]
+    margin: 0.05
+    notes: ""

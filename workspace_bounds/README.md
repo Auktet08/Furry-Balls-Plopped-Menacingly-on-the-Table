@@ -1,0 +1,20 @@
+# Workspace bounds
+
+Where the UFACTORY Lite 6 arm may and may not move, because of physical objects around it
+(table, walls, monitors, camera rigs, people's space, cables).
+
+Record them in [`bounds.yaml`](bounds.yaml). Photos, sketches and tape-measure
+notes can go in this folder too.
+
+## Conventions
+
+- **Frame:** Lite 6 base frame (the frame the xArm SDK and controller report
+  TCP poses in). Origin at the centre of the base mounting face, +z up. The sim
+  puts the paddle face at (0, 0.40, 0.25) m in this frame. Write down which way +x and +y point in the room the first time you
+  measure.
+- **Units:** metres and degrees.
+- **Shapes:** axis-aligned boxes (`min`/`max` corners) for most things, planes
+  for walls and the table top. Add a margin to each measurement rather than
+  shrinking the robot.
+- **Keep-in vs keep-out:** `keep_in` is the box the TCP must stay inside.
+  `keep_out` is everything the arm, gripper and paddle must never touch.
