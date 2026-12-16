@@ -1,5 +1,9 @@
 # ARM.md: UR10e (Universal Robots e-Series) reference
 
+> **Update 2026-12-16: the arm is now a UFACTORY Lite 6.** Sections 1–13 below still describe the UR10e and have
+> not been rewritten. The Lite 6 facts gathered so far, and the open decision on how the paddle attaches to its
+> flange, are in [§14](#14-ufactory-lite-6-paddle-attachment-open-revisit). The sim's Lite 6 model and results are in `sim/README.md`, "Lite 6".
+
 This is the fixed reference on the arm for the ping-pong bouncer project. The lab arm is a **UR10e**. The goal is a ping-pong ball bounced on a paddle held at the UR10e tool flange for 10+ seconds. Two world-fixed Arducam B0332 global-shutter cameras give the feedback (see `CAMERAS.md`) and a Python control loop drives the arm.
 
 - **What this file is:** facts about the arm, how to command it, how to simulate it, and the arm-side facts that sensing depends on. Each fact cites a local manual. Agents should read it before writing any code that talks to the robot.
@@ -140,6 +144,8 @@ UR does **not publish** the factory-default safety limit numbers in the public m
 ---
 
 ## 5. Tool flange, paddle, payload
+
+> UR10e only. On the Lite 6 the Hand-E is ruled out (over the 600 g payload); see §14 for the paddle attachment.
 
 - **This project (2026-12-14):** the lab arm keeps its two-finger gripper on the flange, and the gripper holds a standard flat paddle by its handle. Nothing of ours bolts to the flange. The payload is gripper + paddle, with the CoG well out from the flange. Grasp and tests: plan R10, R22; gripper questions for the lab owner: R20.
 - **The gripper is a Robotiq Hand-E** (Robotiq, *Hand-E Instruction Manual for Universal Robots*, 2024-04-02 [HANDE]):
@@ -516,3 +522,69 @@ Protective-stop budget: see §6, the 50 stops per joint per type per 8 h limit (
 | What ur_rtde's `FLAG_UPPER_RANGE_REGISTERS` does exactly | Inferred from its name; check the ur_rtde source (§7.1) |
 | Absolute positioning accuracy | Not published; rely on the calibrated kinematics (§4, §11) |
 | Windows sim laptop CPU (x86-64 vs ARM) | Unknown; URSim needs x86-64 to run natively (§10) |
+| Lite 6 paddle attachment | Open; options and decisions so far in §14 |
+| Lite 6 flange dimensions and bolt depth | Estimated from the Menagerie mesh; measure on the arm (§14.3) |
+
+---
+
+## 14. UFACTORY Lite 6: paddle attachment (open, revisit)
+
+**Status (2026-12-16): open. Revisit before anything is made for the flange.** The lab time is about 48 hours, for
+both testing and integrating the setup, so whatever is chosen has to be simple to make and bolt on. What follows is
+what has been decided and ruled out so far, and the options still on the table. Sim numbers are 200 randomized drops
+(`sim.sweep dropset`, seed 0) at the Lite 6's datasheet limits (180°/s, 20 rad/s²) with the target shaper on.
+
+### 14.1 Decided
+
+- **The paddle needs an attachment. Bouncing the ball on the bare flange is ruled out** (user, 2026-12-16). The
+  flange face isn't a usable surface: its centre, where the ball would be aimed, is a bore, and bolt holes sit around
+  it (§14.3). In the sim, even a solid flat disc of the flange's size does poorly: 52/200 at 25 mm radius and 109/200
+  at 35 mm, and those discs have no bore or holes.
+- **The Robotiq Hand-E is ruled out.** It weighs 1.07 kg with its coupling (§5), and the Lite 6's payload is 600 g
+  (docs.lite6.ufactory.cc, "Technical Specifications").
+- **The Lite 6's own gripper is ruled out.** It can't hold the paddle's 24 mm handle (`sim/README.md`, "Lite 6").
+- **Minimum for first tests:** a flat plate bolted to the flange's hole pattern, covering the bore and the holes.
+  This is a simple plate, not a custom end effector. It can be larger than the flange.
+
+### 14.2 Options still open
+
+| Option | What it is | Sim result | Working point | Mass on the flange | Open issues |
+|---|---|---|---|---|---|
+| A. Handle clamp (the sim's default) | A printed plate and two jaws hold the paddle's handle, like the Hand-E but short | 155/200 (e_n 0.85) | face (0, 0.40, 0.25) m, handle at 45°; good margins | ~250 g, CoG ~0.12 m out | Must be designed and made; grip slip and handle flex not checked on the Lite 6 |
+| B. Blade on the flange | Handle cut off; the wooden blade, rubber kept, fixed to a plate on the flange from the back (no bolts through the rubber), centred on the flange axis | 158/200 (e_n 0.85) | Only 2 of 70 face-up points tried have positive margins, both ~0.30 m out and 0.40–0.45 m high. At (0, 0.30, 0.45): reach margin 1.2–1.8 cm, wrist 2 only 10–12° past its 20° rule | ~130–180 g, CoG 1–2 cm out | Bounce zone ~0.2 m higher than option A, so check the camera volume; little room to move the arm relative to the table |
+| C. Flat plate as the test surface | Option 14.1's plate, no rubber, used to bounce on directly | 160/200 at 50 mm radius, 182/200 at 75 mm (e_n 0.88, a guess for a hard face) | Same as B | Plate only | No rubber: restitution and spin differ from a paddle. Use a matte finish, so glare doesn't confuse the ball detector |
+| D. Angled wedge | A wedge (e.g. 30–45°) between the flange and the blade, so the face points up without the wrist pointing up | Not simulated | Expected to allow lower points with more margin, closer to A's | Plate + blade | Needs a new sim mount before it's chosen |
+
+- Bounce performance hardly depends on the mount: A and B score the same, and their failures are the same kind
+  (walk-off driven by the command path's dead-time jitter). The choice is about reach, the camera volume, what
+  can be made in time, and the payload.
+- In joint acceleration per unit of paddle acceleration, B costs about the same as A (vertical 3.9 vs 3.5 rad/s²
+  per m/s², sideways 3.3 vs 3.7, tilt 1.0 vs 1.4).
+- The sim doesn't model arm dynamics, so B's and C's lighter payload and shorter lever aren't credited in these numbers.
+- The sim counts any contact inside the face radius as a clean hit on a flat face; real edges, chamfers and holes
+  are not modelled.
+- Results: `sim/results/20261216-022821-lite6-flange-mount-n200` (B), `…-023556-lite6-bare-flange-r25mm-en088-n200`,
+  `…-023655-…-r35mm-…`, `…-023810-…-r50mm-…`, `…-023933-…-r75mm-…` (bare and plate discs, all `20261216-`).
+  The working-point search (B) was a scratch script, not stored.
+
+### 14.3 Lite 6 flange facts (to confirm on the arm)
+
+| Fact | Value | Source |
+|---|---|---|
+| Flange standard | DIN ISO 9409-1-A50/63, M5×6 | docs.lite6.ufactory.cc, "Technical Specifications" |
+| Outer diameter of the flat face | ~75.6 mm (estimate) | Menagerie `ufactory_lite6` link-6 mesh, measured 2026-12-16 |
+| Centre bore | ~33 mm across, no flat surface inside it (estimate) | Same mesh |
+| Holes | Features around 25 mm radius, consistent with a 50 mm bolt circle (estimate) | Same mesh |
+| Flange face position in the sim | At the `link6` body origin (`flange_pos` 0) | `sim/scene.py` `ARMS["lite6"]` |
+| Maximum bolt depth, dowel pin | Unknown | Read the Lite 6 Hardware Manual (V2.6.x, ufactory.cc) |
+
+The mesh may be simplified. **Measure the flange with calipers and read the hardware manual's flange drawing
+before making any plate.**
+
+### 14.4 Before revisiting
+
+1. Measure the flange (outer diameter, bore, hole pattern and thread depth) and fill in §14.3.
+2. Simulate option D (wedge angles 30–45°) and compare its working points with A and B.
+3. Check the camera bar's view and calibrated volume against each option's bounce zone (A ~0.25 m high, B/C ~0.45 m).
+4. Measure the chosen face's restitution (the sim swept e_n 0.75–0.92).
+5. Check the chosen pose against the table and the cell's keep-out boxes.
