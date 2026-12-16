@@ -59,7 +59,47 @@ def find_arducams():
                 return sorted(found.values())
         except (OSError, subprocess.TimeoutExpired):
             pass
+    if platform.system() == "Linux":
+        found = _linux_arducams()
+        if found:
+            ports = sorted(found)
+            if CAM_A_PORT in found and CAM_B_PORT in found:
+                return [found[CAM_A_PORT], found[CAM_B_PORT]]
+            print(f"warning: Arducam USB ports {ports} (video indexes {[found[p] for p in ports]}) do not match "
+                  "CAM_A_PORT/CAM_B_PORT in cams.py; opening them in port order, camA/camB may be swapped")
+            return [found[p] for p in ports]
     return [0, 1]
+
+
+# Linux (including WSL2 with usbipd): both boards report the same serial, so a camera is known by the USB port it
+# is plugged into, as on macOS. Set these from the warning find_arducams() prints, or from
+#   for d in /sys/class/video4linux/video*; do echo $d $(cat $d/name) $(basename $(readlink -f $d/device/..)); done
+# Under usbipd the port is the virtual one WSL assigns, which follows attach order: attach camA first.
+CAM_A_PORT = None
+CAM_B_PORT = None
+
+
+def _linux_arducams():
+    """-> {usb port: OpenCV index} for each Arducam's capture node.
+
+    A UVC camera creates two /dev/video nodes, capture (sysfs `index` 0) and metadata (index 1); only the first
+    gives frames, so plain [0, 1] would open the same camera's two nodes."""
+    import glob
+    import os
+    found = {}
+    for d in glob.glob("/sys/class/video4linux/video*"):
+        try:
+            with open(os.path.join(d, "name")) as f:
+                name = f.read()
+            with open(os.path.join(d, "index")) as f:
+                node = int(f.read())
+        except (OSError, ValueError):
+            continue
+        if "arducam" not in name.lower() or node != 0:
+            continue
+        port = os.path.basename(os.path.realpath(os.path.join(d, "device", "..")))   # e.g. 1-1.2
+        found[port] = int(re.sub(r"\D", "", os.path.basename(d)))
+    return found
 
 
 def _backend():

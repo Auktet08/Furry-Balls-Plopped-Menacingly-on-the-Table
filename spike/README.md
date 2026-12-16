@@ -6,6 +6,23 @@ estimate gives its 3D position, and a MuJoCo UR5e moves its paddle under it. It 
 
 Run everything from the repo root, each in its own Terminal tab (Cmd+T), because each opens a window.
 
+## Lab computer (Windows + WSL2), set up 2026-12-15
+
+- `.venv-calib` (Python 3.12, aniposelib-pytorch, OpenCV 4.14 with GUI, CPU torch) is built. Run every
+  windowed script (`cam_check.py`, `detect.py`, `track3d.py`, `sim.live_send live`) from it: `.venv`'s OpenCV
+  is the headless build. Windows open through WSLg (checked).
+- Cameras reach WSL only through usbipd-win. In an admin PowerShell, once: `winget install usbipd`. Then each
+  session: `usbipd list`, `usbipd bind --busid <id>` (once per port), `usbipd attach --wsl --busid <id>` for
+  camA first, then camB. In WSL: `sudo modprobe uvcvideo` and `ls /dev/video*`.
+- `cams.find_arducams()` now finds the Arducams on Linux from sysfs, skipping each camera's metadata node (plain
+  indexes 0 and 1 would open one camera twice). It prints their USB ports; set `CAM_A_PORT`/`CAM_B_PORT` in
+  `cams.py`, then confirm with the cover-one-lens test. Two 120 fps MJPG streams over usbip are untested.
+- `calib/`, `runs/` and `models/` are not on this machine: copy them from the Mac (the tracker loads
+  `calib/20261213-161233`), or recalibrate here if the bar was moved.
+- Live loop (`sim.live`, ghost, 500 Hz) on a synthetic drop replay, nothing else running: tick compute
+  p50 0.74 ms, p99 1.7 ms (Mac 0.3 / 0.95), 17 of 10,000 ticks over 2 ms late, no points lost. Re-check with
+  the cameras and tracker running.
+
 | Step | Command | What to look for |
 |---|---|---|
 | 1. Both cameras | `.venv/bin/python spike/cam_check.py` | Both images upright, ~120 fps each, camA on the left of the window, camB on the right (as you see them facing the cameras). Order and rotation are set in `cams.py` (`CAM_A_UID`, `CAM_B_UID`, `ROTATE_180`); update the IDs if a camera moves to another USB port |
