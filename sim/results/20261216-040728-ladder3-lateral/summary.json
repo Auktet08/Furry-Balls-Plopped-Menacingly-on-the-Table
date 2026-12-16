@@ -1,0 +1,251 @@
+{
+ "n": 200,
+ "seed": 0,
+ "rows": [
+  {
+   "variant": "mirror",
+   "overrides": [
+    "control.shaper.enabled=true",
+    "control.mirror.blend_on=new_flight",
+    "control.mirror.bridge=rebound",
+    "control.mirror.turn=cubic",
+    "control.mirror.alpha_from=fit"
+   ],
+   "n": 200,
+   "pass": 33,
+   "pass_rate": 0.165,
+   "failures": {
+    "walk-off": 156,
+    "dead ball": 6,
+    "apex runaway": 3,
+    "apex off-band": 2
+   },
+   "survival_s_median": 2.078250000000195,
+   "bounces_median": 5.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9801959261949839,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 30,
+    "accel_clamped": 186
+   },
+   "runs_with_arm_clamp": 152,
+   "peak_tcp_speed": 1.2477954459384546,
+   "peak_tcp_acc": 178.10034659235114,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 11.36872738208129,
+    "wrist_deg": 14.729031275716839,
+    "limits_deg": 21.368855954785182,
+    "reach_m": 0.07162078999450638,
+    "inner_m": 0.09796801993107027,
+    "column_m": 0.07247461523974627
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  },
+  {
+   "variant": "+no_freeze",
+   "overrides": [
+    "control.shaper.enabled=true",
+    "control.mirror.blend_on=new_flight",
+    "control.mirror.bridge=rebound",
+    "control.mirror.turn=cubic",
+    "control.mirror.alpha_from=fit",
+    "control.lateral.freeze_before_impact_s=0"
+   ],
+   "n": 200,
+   "pass": 31,
+   "pass_rate": 0.155,
+   "failures": {
+    "walk-off": 160,
+    "dead ball": 6,
+    "apex off-band": 2,
+    "apex runaway": 1
+   },
+   "survival_s_median": 1.8312500000001128,
+   "bounces_median": 5.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9807106425958404,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 37,
+    "accel_clamped": 187
+   },
+   "runs_with_arm_clamp": 158,
+   "peak_tcp_speed": 1.3229517809448013,
+   "peak_tcp_acc": 178.10034659235114,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.915686105423667,
+    "wrist_deg": 14.263248924102793,
+    "limits_deg": 19.91581467812756,
+    "reach_m": 0.06223709235394492,
+    "inner_m": 0.10143302975682222,
+    "column_m": 0.07247461523974627
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  },
+  {
+   "variant": "+drift_0.3",
+   "overrides": [
+    "control.shaper.enabled=true",
+    "control.mirror.blend_on=new_flight",
+    "control.mirror.bridge=rebound",
+    "control.mirror.turn=cubic",
+    "control.mirror.alpha_from=fit",
+    "control.lateral.freeze_before_impact_s=0",
+    "control.lateral.drift_gain=0.3"
+   ],
+   "n": 200,
+   "pass": 43,
+   "pass_rate": 0.215,
+   "failures": {
+    "walk-off": 148,
+    "dead ball": 8,
+    "apex runaway": 1
+   },
+   "survival_s_median": 1.8775000000001283,
+   "bounces_median": 5.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9781407758273766,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 43,
+    "accel_clamped": 187
+   },
+   "runs_with_arm_clamp": 155,
+   "peak_tcp_speed": 1.3271421656044273,
+   "peak_tcp_acc": 108.88872754411115,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.914188962451993,
+    "wrist_deg": 14.34063363504121,
+    "limits_deg": 19.914317535155885,
+    "reach_m": 0.0622002045870082,
+    "inner_m": 0.10166179160421132,
+    "column_m": 0.07224890952938734
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  },
+  {
+   "variant": "+level_first_only",
+   "overrides": [
+    "control.shaper.enabled=true",
+    "control.mirror.blend_on=new_flight",
+    "control.mirror.bridge=rebound",
+    "control.mirror.turn=cubic",
+    "control.mirror.alpha_from=fit",
+    "control.lateral.freeze_before_impact_s=0",
+    "control.lateral.drift_gain=0.3",
+    "control.lateral.level_through_bounce=0"
+   ],
+   "n": 200,
+   "pass": 71,
+   "pass_rate": 0.355,
+   "failures": {
+    "walk-off": 114,
+    "dead ball": 9,
+    "period doubling": 3,
+    "apex runaway": 2,
+    "apex off-band": 1
+   },
+   "survival_s_median": 4.661499999999582,
+   "bounces_median": 11.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9808303043038848,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 43,
+    "accel_clamped": 193
+   },
+   "runs_with_arm_clamp": 162,
+   "peak_tcp_speed": 1.2722654699426001,
+   "peak_tcp_acc": 235.1099219257623,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.877197707523937,
+    "wrist_deg": 17.746455987659903,
+    "limits_deg": 19.87732628022783,
+    "reach_m": 0.06096350851829069,
+    "inner_m": 0.09969244798779123,
+    "column_m": 0.07512634939835097
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  },
+  {
+   "variant": "freeze,drift,level",
+   "overrides": [
+    "control.shaper.enabled=true",
+    "control.mirror.blend_on=new_flight",
+    "control.mirror.bridge=rebound",
+    "control.mirror.turn=cubic",
+    "control.mirror.alpha_from=fit",
+    "control.lateral.drift_gain=0.3",
+    "control.lateral.level_through_bounce=0"
+   ],
+   "n": 200,
+   "pass": 69,
+   "pass_rate": 0.345,
+   "failures": {
+    "walk-off": 116,
+    "apex off-band": 7,
+    "dead ball": 4,
+    "apex runaway": 3,
+    "period doubling": 1
+   },
+   "survival_s_median": 4.921499999999438,
+   "bounces_median": 11.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9800023508788476,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 37,
+    "accel_clamped": 194
+   },
+   "runs_with_arm_clamp": 161,
+   "peak_tcp_speed": 1.2101744131547558,
+   "peak_tcp_acc": 179.7333079733859,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 11.82173533684633,
+    "wrist_deg": 18.154214793666963,
+    "limits_deg": 21.821863909550224,
+    "reach_m": 0.07010620672320245,
+    "inner_m": 0.09561521189274816,
+    "column_m": 0.07651438661778909
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  }
+ ],
+ "wall_s": 190.91786082999897
+}

@@ -14,7 +14,8 @@ Every tick (ControlLoop.tick):
      the garbage collector now) and ease the paddle back to its park pose
   3. active episode: once per bounce, at the flight's apex, commit alpha (mirror) and the xy/tilt targets (lateral);
      every tick, step the mirror (height) and the lateral controller (xy, tilt) and build the paddle pose
-  4. send the pose through the backend's guard and log the cycle
+  4. shape the pose (sim/shaper.py: the corners rounded off so the joints follow in step; if enabled), send it
+     through the backend's guard and log the cycle
 Then wait for the next tick (fixed schedule: tick k is due at t0 + k dt, so lateness never accumulates).
 
 The same loop runs simulated episodes (sim/world.py): there the ball source is the simulated camera and the clock's
@@ -24,6 +25,7 @@ State ownership (each piece of state has exactly one writer):
     predictor   arc_points, arc, bounce_idx               reset: rebound (points), stale track (all)
     mirror      alpha, z_cmd, refit blend, contact hold   reset: stale track
     lateral     xy/tilt targets and commands, integral    reset: stale track
+    shaper      the shaped pose and its rates             never (it starts from where the paddle is)
     backend     q_cmd, qd_cmd (guard), arm state          reset: start-up only
     this loop   episode flag, last point time, the bounce last committed, the park ease
 """
@@ -41,6 +43,7 @@ from sim.geometry import PaddlePose, make_pose, move_toward
 from sim.mirror import MirrorLaw
 from sim.predictor import BallPredictor
 from sim.realtime import RealClock, raise_process_priority
+from sim.shaper import PoseShaper
 
 
 class ControlLoop:
@@ -65,7 +68,8 @@ class ControlLoop:
         self.episode_active = False
         self.t_last_point = -math.inf
         self.committed_bounce = None      # bounce_idx of the last apex commitment
-        self.pose_cmd = self.park_pose
+        self.pose_cmd = self.park_pose    # what the controllers asked for last tick (before the shaper)
+        self.shaper = PoseShaper(cfg.shaper, self.park_pose, self.dt) if cfg.shaper.enabled else None
         self.episodes = 0
         self.ticks = 0
 
@@ -93,9 +97,11 @@ class ControlLoop:
                 self._start_episode()
             pose = self._episode_pose(t_tick, dt)
 
-        # 4. Guarded joint target, and the cycle log.
-        feedback = self.backend.send_pose_guarded(pose, dt)
+        # 4. Shaped (the corners rounded off, so the joints can follow in step), guarded joint target, cycle log.
         self.pose_cmd = pose
+        if self.shaper is not None:
+            pose = self.shaper.step(pose)
+        feedback = self.backend.send_pose_guarded(pose, dt)
         self.logger.record(t_tick, pose.as_array(), feedback.q_cmd, feedback.q_actual, feedback.guard_flags,
                            feedback.backend_code, self.predictor.bounce_idx if self.episode_active else -1,
                            self.mirror.alpha, len(points))

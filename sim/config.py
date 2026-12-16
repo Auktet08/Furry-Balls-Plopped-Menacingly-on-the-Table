@@ -56,9 +56,17 @@ class MirrorConfig:
                                       # impact, with drag, for e_n = 0.85 (ballistics.steady_bounce)
     energy_gain: float = 0.6          # k_E: alpha per metre of apex error, alpha = alpha_0 + k_E (h_target - h)
     alpha_max: float = 0.30
-    refit_blend_s: float = 0.050      # T_b: a refit's change to the command is blended in over this long, s
+    refit_blend_s: float = 0.050      # T_b: a change of curve is blended in over this long, s
     hold_share: float = 0.5           # after a contact the paddle keeps rising for this share of tau_lag
     first_fall_ease: bool = True      # first fall after a drop: the mirror eases in from the park height
+    # How each piece works (sim/mirror.py's docstring); the first value of each is the design notes'.
+    bridge: str = "old_arc"           # after a predicted contact, until the new flight is fitted: "old_arc" | "rebound"
+    turn: str = "hold"                # the paddle's turn at a contact: "hold" | "cubic"
+    blend_on: str = "refit"           # blend on: "refit" (every refit) | "new_flight" (a new flight's first fit)
+    alpha_from: str = "apex"          # "apex" (committed once per bounce) | "fit" (from each flight's own fit)
+    e_assumed: float = 0.85           # bridge "rebound": the restitution the predicted rebound assumes
+    rejoin_frac: float = 0.75         # turn "cubic": the paddle rejoins the new flight's mirror path by this share
+                                      # of that flight
 
 
 @dataclass
@@ -72,6 +80,17 @@ class LateralConfig:
     freeze_before_impact_s: float = 0.070   # no lateral or tilt motion this close before a predicted impact
     level_through_bounce: int = 1     # bounces 0..this keep the face level (a hand drop's first frames can't
                                       # measure sideways speed)
+
+
+@dataclass
+class ShaperConfig:
+    """The Cartesian target shaper (sim/shaper.py): the pose command's corners rounded off before the guard's IK, so
+    the joints stay in step. Limits per axis of the face centre, and per component of the face normal."""
+    enabled: bool = False
+    acc_z: float = 5.0                # m/s^2, vertical (the Lite 6's 20 rad/s^2 allows about 5 at the working point)
+    acc_xy: float = 0.5               # m/s^2, horizontal per axis (4.5-6 rad/s^2 per m/s^2 sideways)
+    speed: float = 0.5                # m/s per axis (the Lite 6's TCP speed limit)
+    tilt_acc: float = 1.0             # rad/s^2 on each component of the face normal (small angles)
 
 
 @dataclass
@@ -104,6 +123,7 @@ class ControlConfig:
     predictor: PredictorConfig = field(default_factory=PredictorConfig)
     mirror: MirrorConfig = field(default_factory=MirrorConfig)
     lateral: LateralConfig = field(default_factory=LateralConfig)
+    shaper: ShaperConfig = field(default_factory=ShaperConfig)
     guard: GuardConfig = field(default_factory=GuardConfig)
 
     @property

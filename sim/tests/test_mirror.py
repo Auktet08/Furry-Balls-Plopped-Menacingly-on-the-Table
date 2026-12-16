@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from sim.ballistics import Arc
 from sim.config import MirrorConfig
 from sim.mirror import MirrorLaw
 from sim.predictor import FlightPrediction
@@ -14,9 +15,12 @@ Z_NOM = 0.25
 class StubPredictor:
     """A falling ball: b(t) = h0 - g/2 (t - t0)^2 above contact, contact at t0 + sqrt(2 h0 / g)."""
 
+    contact_height = 0.27
+
     def __init__(self, h0=0.25, t0=0.0, bounce_idx=1):
         self.h0, self.t0, self.bounce_idx = h0, t0, bounce_idx
         self.t_impact = t0 + np.sqrt(2 * h0 / G)
+        self.arc = Arc(t0, np.array([0.0, 0.4, self.contact_height + h0]), np.zeros(3), G)
 
     def eval_lookahead(self, t_now, tau):
         s = t_now + tau - self.t0
@@ -85,6 +89,7 @@ def test_first_fall_eases_in_from_the_park_height():
 def test_no_flight_holds_the_last_command():
     class Empty:
         bounce_idx = 0
+        arc = None
 
         def eval_lookahead(self, t, tau):
             return None
@@ -93,3 +98,50 @@ def test_no_flight_holds_the_last_command():
             return None
     m = law()
     assert m.step(0.0, 0.004, Empty()) == Z_NOM
+
+
+def test_rebound_bridge_follows_the_predicted_rebound_after_the_contact():
+    """bridge "rebound": past the predicted contact (in look-ahead time) the paddle mirrors the rebound the impact law
+    predicts (the ball going back up), not the old arc running on below the contact plane."""
+    old = law(first_fall_ease=False, refit_blend_s=0.0)
+    new = law(first_fall_ease=False, refit_blend_s=0.0, bridge="rebound")
+    pred = StubPredictor()
+    t = pred.t_impact - new.tau_lag + 0.06                     # look-ahead 60 ms past the contact
+    z_old, z_new = old.step(t, 0.004, pred), new.step(t, 0.004, pred)
+    assert z_old > Z_NOM + 0.01                                # old arc: b < 0, the paddle keeps climbing
+    assert z_new < Z_NOM                                       # rebound: b > 0 again, the paddle sinks below z_nom
+    e, a = new.cfg.e_assumed, new.alpha
+    v_out = (e + (1 + e) * a) * np.sqrt(2 * G * pred.h0)
+    s = 0.06
+    b_rebound = v_out * s - 0.5 * G * s * s
+    assert z_new == pytest.approx(Z_NOM - new.alpha_for(v_out ** 2 / (2 * G)) * b_rebound, abs=1e-9)
+
+
+def test_cubic_turn_is_continuous_through_the_contact():
+    m = law(first_fall_ease=False, bridge="rebound", turn="cubic", refit_blend_s=0.0)
+    pred = StubPredictor()
+    dt = 0.001
+    ts = np.arange(pred.t_impact - 0.15, pred.t_impact + 0.25, dt)
+    z = np.array([m.step(t, dt, pred) for t in ts])
+    v = np.diff(z) / dt
+    assert np.max(np.abs(np.diff(v))) / dt < 30.0              # no step in speed (bounded acceleration)
+    i_contact = int(np.searchsorted(ts, pred.t_impact - m.tau_lag))
+    assert v[i_contact + 5] > 0                                # still rising just past the command's contact
+
+
+def test_blend_on_new_flight_ignores_refits():
+    m = law(first_fall_ease=False, blend_on="new_flight")
+    pred = StubPredictor()
+    m.step(0.0, 0.004, pred)
+    m.z_cmd = Z_NOM + 0.02
+    m.on_refit(0.004)                                          # a refit of the same flight: no blend
+    z = m.step(0.004, 0.004, pred)
+    b, _ = pred.eval_lookahead(0.004, m.tau_lag)
+    assert z == pytest.approx(Z_NOM - m.alpha * b)
+
+
+def test_alpha_from_fit_uses_the_flights_own_apex():
+    m = law(first_fall_ease=False, alpha_from="fit")
+    pred = StubPredictor(h0=0.20)
+    m.step(0.0, 0.004, pred)
+    assert m.alpha == pytest.approx(0.099 + 0.6 * 0.05)
