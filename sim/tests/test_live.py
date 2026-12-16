@@ -159,3 +159,20 @@ def test_should_stop_ends_the_run():
     loop = ControlLoop(CFG, backend, ScriptedSource([]), ManualClock())
     result = loop.run(should_stop=lambda t: t >= 10 * DT - 1e-9)
     assert result["ticks"] == 11                                       # ticks 0..10, stopping after tick 10
+
+
+def test_a_stall_skips_the_missed_ticks_instead_of_replaying_them():
+    class StallingClock(ManualClock):
+        def wait_until(self, t_due):
+            t = super().wait_until(t_due)
+            if 0.04 <= t < 0.04 + DT / 2:               # one 30 ms stall at the 10th tick
+                self.t += 0.030
+            return self.t
+
+    backend = RecordingBackend()
+    loop = ControlLoop(CFG, backend, ScriptedSource([]), StallingClock())
+    ticks_at = []
+    result = loop.run(duration=0.1, on_tick=lambda k, t: ticks_at.append(t))
+    assert result["skipped"] == 7                         # 30 ms late = 7 whole periods of 4 ms
+    assert result["ticks"] + result["skipped"] == 25
+    assert np.min(np.diff(ticks_at)) >= DT / 2            # never two ticks back to back
