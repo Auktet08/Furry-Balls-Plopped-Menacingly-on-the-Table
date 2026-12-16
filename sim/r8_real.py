@@ -17,11 +17,13 @@ For every flight of a recorded take (`spike/events.py` run afresh on its track.c
     absorbs most of the drag). Two visibility rules: every frame, or none in the 84 ms after the previous contact
     (as the sim's camera).
   - sim twin: a sim ball launched from the same release state (gravity + drag, sim.world.fly), seen through the
-    sim camera model (sim.camera.Camera, default CameraConfig) with its contact at the launch. Truth: the sim
+    sim camera model (sim.camera.SimCamera, default CameraConfig) with its contact at the launch. Truth: the sim
     ball's own crossing of the same height.
-Prediction for each cut-off d: the fixed-g fit (sim.controller.predict_impact, g = --pred-g, the mirror's 9.81 by
-default) of the frames stamped up to (truth - d), where it comes down to the contact height. Errors: time
-(predicted minus true, ms; positive = the fit says later) and horizontal position (mm).
+Prediction for each cut-off d: the fixed-g arc (sim.ballistics.fit_arc, as BallPredictor fits it; g = --pred-g, the
+mirror's 9.81 by default) of the frames stamped up to (truth - d), where it comes down to the contact height, once
+at least PredictorConfig.min_points frames are in. Errors: time (predicted minus true, ms; positive = the fit says
+later) and horizontal position (mm). (The 2026-12-14 results in sim/results/ used 6 frames minimum, the old
+controller's ARC_MIN; the predictor now needs 4.)
 
 Reading the time error against the mirror's lag-error study (sim/README.md, "Third pass", section 3): a
 prediction late by x acts like an assumed lag x too short. The nominal drop set stays within 5 points for an
@@ -31,20 +33,33 @@ Writes a new folder under sim/results/ (summary.json with per-take and pooled ta
 """
 
 import argparse
-import json
+import importlib.util
 import time
 from pathlib import Path
 
 import numpy as np
 
-from sim.camera import Camera, events
-from sim.config import CameraConfig, PhysicsConfig
-from sim.controller import ARC_MIN, EDGE_S, predict_impact
+from sim.ballistics import fit_arc
+from sim.camera import SimCamera
+from sim.config import CameraConfig, PhysicsConfig, PredictorConfig
 from sim.run import new_result_dir, write_json
 from sim.world import fly
 
 ROOT = Path(__file__).resolve().parent.parent
 G = 9.81
+ARC_MIN = PredictorConfig().min_points      # frames of a flight before the predictor gives a prediction
+EDGE_S = 0.012                              # s; frames this close before an impact's low point are left out
+
+
+def _load_events():
+    """spike/events.py (the tracker's bounce-event detector), imported from spike/, not copied."""
+    spec = importlib.util.spec_from_file_location("spike_events", ROOT / "spike/events.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+events = _load_events()
 CUTS = (0.060, 0.084, 0.120)                # s before the contact
 HIDE_AFTER = 0.084                          # s; the sim camera's hidden time after a contact (half its window)
 WINDOW_MS = (-10.0, 20.0)                   # time error the mirror tolerates (lag-error study)
@@ -82,8 +97,11 @@ def predict(T, P, z_hit, t_cut, g=G):
     m = T <= t_cut
     if m.sum() < ARC_MIN:
         return None
-    r = predict_impact(T[m], P[m], z_hit, g)
-    return None if r is None else (r[0], r[1])
+    arc = fit_arc(T[m], P[m], g)
+    t_hit = arc.descending_crossing(z_hit)
+    if t_hit is None or t_hit < T[m][-1]:           # no crossing still ahead of the last frame
+        return None
+    return t_hit, arc.position(t_hit)[:2]
 
 
 def real_flights(take):
@@ -127,14 +145,14 @@ def twin(fl, physics, rng):
     i = below[0]
     w = (P[i, 2] - z_hit) / (P[i, 2] - P[i + 1, 2])
     t_true, xy_true = T[i] + w * (T[i + 1] - T[i]), P[i, :2] + w * (P[i + 1, :2] - P[i, :2])
-    cam = Camera(CameraConfig(), np.zeros(3), G, rng)
+    cam = SimCamera(CameraConfig(), np.zeros(3), G, rng)
     V = np.gradient(P, T, axis=0)
     for t, p, v in zip(T, P, V):
-        cam.tick(t, p, v, p[2] - z_hit, 0.0)
-    frames, _ = cam.poll(np.inf)
+        cam.expose(t, p, v, p[2] - z_hit, T[0])      # the contact was at the launch
+    frames = cam.drain(np.inf)
     if len(frames) < ARC_MIN:
         return None
-    return (np.array([s for _, s, _ in frames]), np.array([p for _, _, p in frames]), t_true, xy_true)
+    return np.array([pt.t_cap for pt in frames]), np.array([pt.p for pt in frames]), t_true, xy_true
 
 
 def errors(T, P, z_hit, t_true, xy_true, cuts, g=G):

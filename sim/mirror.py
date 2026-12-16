@@ -44,6 +44,7 @@ class MirrorLaw:
         self.hold_vz = 0.0                # upward face speed during the post-contact hold, m/s
         self.hold_armed_bounce = None     # the bounce_idx whose contact the hold was started for
         self.first_fall_t0 = None         # when the first fall's first fit arrived (start of the ease)
+        self._dt_hint = 0.004             # the latest tick's dt (the contact detector's window)
 
     # -- events from the control loop -----------------------------------------------------------------------------
     def on_refit(self, t_now):
@@ -64,6 +65,7 @@ class MirrorLaw:
         if lookahead is None or flight is None:
             return self.z_cmd
         b_ahead, vb_ahead = lookahead
+        self._dt_hint = dt
 
         # 1. Post-contact hold: once per bounce, at the first tick past the predicted contact, keep the paddle
         #    rising briefly so the arm's internal filter doesn't reverse it early.
@@ -86,10 +88,22 @@ class MirrorLaw:
 
     # -- internals ----------------------------------------------------------------------------------------------------
     def _contact_just_passed(self, t_now, flight):
-        """True on the first tick at or after the predicted contact of the current arc (once per arc's bounce)."""
-        raise NotImplementedError
+        """True on the first tick at or after the predicted contact of the current arc (once per arc's bounce). The
+        window is one tick wide (two for safety against a refit nudging t_impact), as in the design notes'
+        |t_now - t_imp| <= dt."""
+        if flight.t_impact is None or self.hold_armed_bounce == flight.bounce_idx:
+            return False
+        return 0.0 <= t_now - flight.t_impact <= 2 * self._dt_hint
 
     def _first_fall_ease(self, t_now, flight):
         """s(t) in [0, 1]: 1 except on the first fall (bounce 0), where it eases in from the first fit to the
         command's contact (the predicted impact less the look-ahead)."""
-        raise NotImplementedError
+        if not self.cfg.first_fall_ease or flight.bounce_idx != 0 or flight.t_impact is None:
+            return 1.0
+        if self.first_fall_t0 is None:
+            self.first_fall_t0 = t_now
+        t_contact_cmd = flight.t_impact - self.tau_lag
+        span = t_contact_cmd - self.first_fall_t0
+        if span < 0.02:                   # too little time left to ease: plain mirror
+            return 1.0
+        return smoothstep((t_now - self.first_fall_t0) / span)

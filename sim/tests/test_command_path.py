@@ -4,7 +4,9 @@ import numpy as np
 import pytest
 
 from sim.command_path import CommandPath, fit_from_log
-from sim.config import CommandPathConfig
+from sim.config import ArmResponseConfig
+
+DT = 0.004                 # control period: 250 Hz
 
 
 def run(cp, targets):
@@ -13,16 +15,17 @@ def run(cp, targets):
 
 
 def test_step_waits_out_the_dead_time_then_rises_without_overshoot():
-    # 30 ms dead time, tau 15 ms; acceleration clamp out of the way (this is about the filter)
-    cfg = CommandPathConfig(lag=0.060, dead_share=0.5, jitter=0.0, qdd_max=1e6)
-    cp = CommandPath(cfg, np.zeros(6))
+    # 32 ms dead time (a whole number of 4 ms ticks, so the interpolated delay doesn't smear the step), tau 16 ms;
+    # acceleration clamp out of the way (this is about the filter)
+    cfg = ArmResponseConfig(lag=0.064, dead_share=0.5, jitter=0.0, qdd_max=1e6)
+    cp = CommandPath(cfg, DT, np.zeros(6))
     n = 200
     u = np.zeros((n, 6))
     u[1:, 0] = 0.1                                                      # step at t = dt (tick 1)
     y = run(cp, u)[:, 0]
-    t = np.arange(n) * cfg.dt - cfg.dt                                  # time since the step
-    assert np.all(y[t < 0.030 - 1e-9] == 0)
-    assert y[t > 0.032].min() > 0
+    t = np.arange(n) * DT - DT                                  # time since the step
+    assert np.all(y[t < 0.032 - 1e-9] == 0)
+    assert y[t > 0.036].min() > 0
     assert np.all(np.diff(y) >= -1e-15)                                 # monotone
     assert y.max() <= 0.1 + 1e-12                                       # no overshoot
     assert y[-1] == pytest.approx(0.1, abs=1e-4)
@@ -30,10 +33,10 @@ def test_step_waits_out_the_dead_time_then_rises_without_overshoot():
 
 @pytest.mark.parametrize("lag,share", [(0.040, 0.5), (0.100, 0.3), (0.020, 0.8)])
 def test_sinusoid_gain_and_phase_match_frequency_response(lag, share):
-    cfg = CommandPathConfig(lag=lag, dead_share=share, jitter=0.0)
-    cp = CommandPath(cfg, np.zeros(6))
+    cfg = ArmResponseConfig(lag=lag, dead_share=share, jitter=0.0)
+    cp = CommandPath(cfg, DT, np.zeros(6))
     f, amp = 2.2, 0.05
-    t = np.arange(int(6 / cfg.dt)) * cfg.dt
+    t = np.arange(int(6 / DT)) * DT
     u = np.zeros((len(t), 6))
     u[:, 1] = amp * np.sin(2 * math.pi * f * t)
     y = run(cp, u)[:, 1]
@@ -47,24 +50,25 @@ def test_sinusoid_gain_and_phase_match_frequency_response(lag, share):
 
 
 def test_jump_beyond_the_speed_limit_is_rate_limited_and_counted():
-    cfg = CommandPathConfig(lag=0.010, dead_share=1.0, jitter=0.0, qd_max=math.pi, qdd_max=1e6)
-    cp = CommandPath(cfg, np.zeros(6))
+    cfg = ArmResponseConfig(lag=0.010, dead_share=1.0, jitter=0.0, qd_max=math.pi, qdd_max=1e6)
+    cp = CommandPath(cfg, DT, np.zeros(6))
     u = np.zeros((100, 6))
     u[1:, 2] = 0.5                                                      # 0.5 rad in one tick
     y = run(cp, u)[:, 2]
-    assert np.max(np.abs(np.diff(y))) <= math.pi * cfg.dt + 1e-12
+    assert np.max(np.abs(np.diff(y))) <= math.pi * DT + 1e-12
     assert cp.clamps > 0
     assert y[-1] == pytest.approx(0.5)
 
 
 def test_jitter_moves_the_dead_time():
-    cfg = CommandPathConfig(lag=0.040, dead_share=1.0, jitter=0.002)
-    cp = CommandPath(cfg, np.zeros(6), rng=np.random.default_rng(0))
-    t = np.arange(1000) * cfg.dt
+    free = dict(qd_max=[1e6] * 6, qdd_max=1e6)                         # clamps out of the way: this is the delay
+    cfg = ArmResponseConfig(lag=0.040, dead_share=1.0, jitter=0.002, **free)
+    cp = CommandPath(cfg, DT, np.zeros(6), rng=np.random.default_rng(0))
+    t = np.arange(1000) * DT
     u = np.zeros((len(t), 6))
     u[:, 0] = np.sin(2 * math.pi * 2.2 * t)
     y = run(cp, u)[:, 0]
-    cp0 = CommandPath(CommandPathConfig(lag=0.040, dead_share=1.0, jitter=0.0), np.zeros(6))
+    cp0 = CommandPath(ArmResponseConfig(lag=0.040, dead_share=1.0, jitter=0.0, **free), DT, np.zeros(6))
     y0 = run(cp0, u)[:, 0]
     d = np.abs(y - y0)[100:]
     assert 0 < d.max() < 2 * math.pi * 2.2 * 0.0021
@@ -72,13 +76,13 @@ def test_jitter_moves_the_dead_time():
 
 def synthetic_log(lag, share, seconds=10.0, seed=0):
     rng = np.random.default_rng(seed)
-    cfg = CommandPathConfig(lag=lag, dead_share=share, jitter=0.0)
-    t = np.arange(int(seconds / cfg.dt)) * cfg.dt
+    cfg = ArmResponseConfig(lag=lag, dead_share=share, jitter=0.0)
+    t = np.arange(int(seconds / DT)) * DT
     u = np.zeros((len(t), 6))
     for j in range(6):
         for f in rng.uniform(0.3, 4.0, 4):
             u[:, j] += 0.02 * np.sin(2 * math.pi * f * t + rng.uniform(0, 2 * math.pi))
-    cp = CommandPath(cfg, u[0])
+    cp = CommandPath(cfg, DT, u[0])
     return t, u, run(cp, u)
 
 

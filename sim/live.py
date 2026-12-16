@@ -1,9 +1,12 @@
 """Process 2: the real-time control loop. Ball points in (UDP), guarded joint targets out (an arm backend), at a fixed
 rate with no vision work on the loop.
 
-    .venv/bin/python -m sim.live --backend sim                    # ghost: real ball points, simulated arm
+    .venv/bin/python -m sim.live --backend sim --view             # ghost: real ball points, simulated arm drawn
     .venv/bin/python -m sim.live --backend lite6 --ip 192.168.1.x # the real Lite 6
-    .venv/bin/python -m sim.live_send live ...                    # then start the vision process (sim/live_send.py)
+    .venv-calib/bin/python -m sim.live_send live ...              # then the vision process (sim/live_send.py; its
+                                                                  # venv has the camera stack)
+    Options: --config/--set (a RunConfig), --seconds, --port, --log. Each run writes config.json, summary.json and
+    cycles.npz under sim/results/<stamp>-live-<backend>/.
 
 Every tick (ControlLoop.tick):
   1. drain every queued ball point into the predictor; a refit or a new bounce tells the mirror to blend
@@ -32,7 +35,6 @@ from pathlib import Path
 
 import numpy as np
 
-from sim.config import ControlConfig, load_config
 from sim.controller import LateralTiltController
 from sim.cycle_log import CycleLogger, NullLogger
 from sim.geometry import PaddlePose, make_pose, move_toward
@@ -168,16 +170,94 @@ class ControlLoop:
 
 
 # -- command line ------------------------------------------------------------------------------------------------------
-def main():
+VIEW_EVERY = 8                      # ticks between viewer frames (250 Hz / 8 ~ 31 fps)
+
+
+def build_backend(kind, cfg, arm, q_start, ip=None):
+    """The arm backend for `kind` ("sim": the command-path model; "lite6": the real arm, connected and parked at
+    the start pose). cfg: RunConfig."""
+    if kind == "sim":
+        from sim.sim_backend import MuJoCoSimBackend
+        return MuJoCoSimBackend(cfg.control, cfg.arm, arm, q_start, np.random.default_rng(cfg.seed))
+    from sim.config import Lite6Config
+    from sim.lite6_backend import Lite6Backend
+    lite6_cfg = Lite6Config(ip=ip) if ip else Lite6Config()
+    backend = Lite6Backend(cfg.control, lite6_cfg, arm, q_start)
+    backend.connect()                 # enables the arm, sets payload and TCP, moves slowly to q_start, Mode 1
+    return backend
+
+
+def ghost_viewer(arm, backend, loop):
+    """A MuJoCo passive viewer drawing the arm at its reported joint angles and the ball at its latest point.
+    -> (on_tick callback, close function)."""
+    import mujoco
+    import mujoco.viewer
+    m = arm.m
+    d = mujoco.MjData(m)
+    ball_adr = m.jnt_qposadr[m.body("ball").jntadr[0]]
+    viewer = mujoco.viewer.launch_passive(m, d)
+
+    def on_tick(k, t):
+        if k % VIEW_EVERY or not viewer.is_running():
+            return
+        q = getattr(backend, "q_actual", None)
+        d.qpos[arm.qadr] = q if q is not None else backend.guard.q_cmd
+        if loop.predictor.arc_points:
+            d.qpos[ball_adr:ball_adr + 3] = loop.predictor.arc_points[-1][1]
+        mujoco.mj_kinematics(m, d)
+        viewer.sync()
+
+    return on_tick, viewer.close
+
+
+def main(argv=None):
+    from sim import scene
+    from sim.ball_link import PORT, UdpBallSource
+    from sim.run import add_config_args, config_from_args, new_result_dir, write_json
+
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--backend", choices=("sim", "lite6"), required=True)
-    ap.add_argument("--config", help="a ControlConfig JSON (default: the built-in defaults)")
+    add_config_args(ap)               # --config (a RunConfig: its control, and for sim its arm response), --set, --seed
     ap.add_argument("--seconds", type=float, default=0.0, help="run time, s (0: until Ctrl+C)")
-    ap.add_argument("--port", type=int, help="UDP port to listen on (default: sim.ball_link.PORT)")
-    ap.add_argument("--ip", help="lite6: the arm's IP address")
+    ap.add_argument("--port", type=int, default=PORT, help=f"UDP port to listen on (default {PORT})")
+    ap.add_argument("--ip", help="lite6: the arm's IP address (default: Lite6Config.ip)")
     ap.add_argument("--log", help="cycle log .npz (default: sim/results/<stamp>-live-<backend>/cycles.npz)")
-    a = ap.parse_args()
-    raise NotImplementedError("filled in with the backends (step 3)")
+    ap.add_argument("--view", action="store_true", help="sim: draw the ghost arm and the ball in the MuJoCo viewer")
+    a = ap.parse_args(argv)
+
+    cfg = config_from_args(a)
+    out = Path(a.log).parent if a.log else new_result_dir(f"live-{a.backend}")
+    log_path = Path(a.log) if a.log else out / "cycles.npz"
+    cfg.save(out / "config.json")
+
+    arm = scene.Arm(scene.model_for(cfg.physics))
+    q_start = scene.start_q(arm.m, cfg.control.face_nominal, cfg.control.handle_heading_deg)
+    source = UdpBallSource(port=a.port)
+    print(f"listening for ball points on udp://127.0.0.1:{a.port}")
+    backend = build_backend(a.backend, cfg, arm, q_start, a.ip)
+    print(f"process priority: {raise_process_priority()}")
+
+    loop = ControlLoop(cfg.control, backend, source, RealClock(), CycleLogger(log_path))
+    on_tick, close_viewer = ghost_viewer(arm, backend, loop) if a.view else (None, None)
+    print(f"control loop at {cfg.control.loop.rate_hz:.0f} Hz on the {a.backend} backend; Ctrl+C to stop")
+    try:
+        result = loop.run(duration=a.seconds or None, on_tick=on_tick)   # shuts the backend down, writes the log
+    finally:
+        source.close()
+        if close_viewer is not None:
+            close_viewer()
+
+    late_ms = 1000 * result["late_s"]
+    report = {"backend": a.backend, "ticks": result["ticks"], "episodes": loop.episodes,
+              "points_received": source.received, "points_lost": source.lost,
+              "late_ms": {"p50": float(np.percentile(late_ms, 50)), "p99": float(np.percentile(late_ms, 99)),
+                          "max": float(late_ms.max())} if len(late_ms) else None}
+    write_json(out / "summary.json", report)
+    print(f"{report['ticks']} ticks, {report['episodes']} episodes, {source.received} points ({source.lost} lost)")
+    if report["late_ms"]:
+        lm = report["late_ms"]
+        print(f"tick lateness ms: p50 {lm['p50']:.2f}  p99 {lm['p99']:.2f}  max {lm['max']:.2f}")
+    print(f"cycle log: {log_path}")
 
 
 if __name__ == "__main__":

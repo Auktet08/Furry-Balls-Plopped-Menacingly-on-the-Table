@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from sim.geometry import PaddlePose
+from sim.geometry import PaddlePose, roll_pitch_from_normal, tilt_angle
 
 
 class GuardFlag(enum.IntFlag):
@@ -77,19 +77,59 @@ class PoseGuard:
     # -- the three steps ----------------------------------------------------------------------------------------------
     def clamp_pose(self, pose):
         """-> (pose inside the box and tilt limit, GuardFlag)."""
-        raise NotImplementedError
+        c, nominal = self.cfg, self.face_nominal
+        flags = GuardFlag.OK
+        lo = nominal + [-c.box_half_xy, -c.box_half_xy, -c.box_below]
+        hi = nominal + [c.box_half_xy, c.box_half_xy, c.box_above]
+        p = pose.position
+        p_clamped = np.clip(p, lo, hi)
+        if np.any(p_clamped != p):
+            flags |= GuardFlag.CLAMPED_TO_BOX
+            pose = pose.with_position(p_clamped)
+        tilt_max = math.radians(c.tilt_max_deg)
+        n = pose.normal
+        tilt = tilt_angle(n)
+        if tilt > tilt_max:
+            flags |= GuardFlag.CLAMPED_TILT
+            horizontal = n[:2] / np.linalg.norm(n[:2])
+            n_clamped = np.array([horizontal[0] * math.sin(tilt_max), horizontal[1] * math.sin(tilt_max),
+                                  math.cos(tilt_max)])
+            pose = pose.with_tilt(*roll_pitch_from_normal(n_clamped))
+        return pose, flags
 
     def solve_ik(self, pose):
         """-> (q, solved): damped least squares seeded from q_cmd, a few iterations."""
-        raise NotImplementedError
+        c = self.cfg
+        q, err_pos, err_rot, _ = self.arm.ik(pose.position, pose.normal, self.q_cmd, tol_p=1e-6, tol_r=1e-6,
+                                             iters=c.ik_iterations, h_target=pose.handle_direction)
+        solved = bool(np.all(np.isfinite(q))) and err_pos < c.ik_tolerance and err_rot < c.ik_tolerance
+        return q, solved
 
     def is_safe_configuration(self, q):
         """Wrist away from its singularity, wrist centre inside the reach rule, every joint inside its range."""
-        raise NotImplementedError
+        c = self.cfg
+        wrist_from_singular = abs(math.remainder(float(q[4]), 2 * math.pi))
+        if wrist_from_singular < math.radians(c.wrist_singular_margin_deg):
+            return False
+        limit_margin = np.minimum(q - self.arm.qrange[:, 0], self.arm.qrange[:, 1] - q)
+        if np.min(limit_margin) < math.radians(c.joint_limit_margin_deg):
+            return False
+        return self.arm.envelope(q, with_column=False)["reach"] >= c.reach_margin
 
     def limit_joint_step(self, q_raw, dt):
-        """-> (q_cmd, qd_cmd, GuardFlag): the step toward q_raw within the acceleration, then the speed, clamp."""
-        raise NotImplementedError
+        """-> (q_cmd, qd_cmd, GuardFlag): the step toward q_raw within the acceleration, then the speed, clamp.
+        A rate limiter, not a planner: a target far away is approached at the limits and overshot (the arm
+        decelerates only after it passes)."""
+        flags = GuardFlag.OK
+        qd_wanted = (q_raw - self.q_cmd) / dt
+        qd = np.clip(qd_wanted, self.qd_cmd - self.cfg.qdd_max * dt, self.qd_cmd + self.cfg.qdd_max * dt)
+        if np.any(qd != qd_wanted):
+            flags |= GuardFlag.ACCEL_CLAMPED
+        qd_fast = qd
+        qd = np.clip(qd, -self.qd_max, self.qd_max)
+        if np.any(qd != qd_fast):
+            flags |= GuardFlag.SPEED_CLAMPED
+        return self.q_cmd + qd * dt, qd, flags
 
 
 def joint_margins_deg(arm, q):

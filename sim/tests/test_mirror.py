@@ -1,0 +1,95 @@
+"""MirrorLaw against a stub predictor whose flight is a known parabola."""
+
+import numpy as np
+import pytest
+
+from sim.config import MirrorConfig
+from sim.mirror import MirrorLaw
+from sim.predictor import FlightPrediction
+
+G = 9.81
+Z_NOM = 0.25
+
+
+class StubPredictor:
+    """A falling ball: b(t) = h0 - g/2 (t - t0)^2 above contact, contact at t0 + sqrt(2 h0 / g)."""
+
+    def __init__(self, h0=0.25, t0=0.0, bounce_idx=1):
+        self.h0, self.t0, self.bounce_idx = h0, t0, bounce_idx
+        self.t_impact = t0 + np.sqrt(2 * h0 / G)
+
+    def eval_lookahead(self, t_now, tau):
+        s = t_now + tau - self.t0
+        return self.h0 - 0.5 * G * s * s, -G * s
+
+    def predict_flight(self):
+        return FlightPrediction(self.bounce_idx, self.t0, self.h0, self.t_impact, np.zeros(3), np.zeros(3))
+
+
+def law(**kw):
+    return MirrorLaw(MirrorConfig(**kw), Z_NOM)
+
+
+def test_plain_mirror_without_a_recent_refit():
+    m, pred = law(first_fall_ease=False), StubPredictor()
+    z = m.step(0.05, 0.004, pred)
+    b, _ = pred.eval_lookahead(0.05, m.tau_lag)
+    assert z == pytest.approx(Z_NOM - m.alpha * b)
+
+
+def test_energy_gain_raises_alpha_for_a_low_flight_and_clamps_it():
+    m = law()
+    m.update_energy_gain(0.20)
+    assert m.alpha == pytest.approx(0.099 + 0.6 * 0.05)
+    m.update_energy_gain(-1.0)
+    assert m.alpha == 0.30
+    m.update_energy_gain(2.0)
+    assert m.alpha == 0.0
+
+
+def test_refit_blend_never_steps_the_command():
+    m, pred = law(first_fall_ease=False), StubPredictor()
+    m.z_cmd = Z_NOM + 0.03                         # the command was somewhere else when the refit came in
+    m.on_refit(0.05)
+    z0 = m.step(0.05, 0.004, pred)
+    assert z0 == pytest.approx(Z_NOM + 0.03)       # w = 0 at the refit itself
+    z_late = m.step(0.05 + 0.06, 0.004, pred)
+    b, _ = pred.eval_lookahead(0.11, m.tau_lag)
+    assert z_late == pytest.approx(Z_NOM - m.alpha * b)   # fully on the new curve after T_b
+
+
+def test_contact_hold_keeps_the_paddle_rising_for_half_the_lag():
+    m, pred = law(first_fall_ease=False), StubPredictor()
+    dt = 0.004
+    t = pred.t_impact - 0.1
+    zs = []
+    while t < pred.t_impact + 0.06:
+        zs.append((t, m.step(t, dt, pred)))
+        t += dt
+    hold = [(t, z) for t, z in zs if pred.t_impact <= t < m.contact_hold_until]
+    assert m.hold_armed_bounce == pred.bounce_idx
+    assert m.contact_hold_until == pytest.approx(pred.t_impact + 0.5 * m.tau_lag)
+    assert len(hold) >= 3 and all(z2 > z1 for (_, z1), (_, z2) in zip(hold, hold[1:]))
+
+
+def test_first_fall_eases_in_from_the_park_height():
+    m, pred = law(), StubPredictor(bounce_idx=0)
+    z_first = m.step(0.0, 0.004, pred)
+    assert z_first == pytest.approx(Z_NOM)         # s = 0 at the first fit: no jump from the park pose
+    t_contact_cmd = pred.t_impact - m.tau_lag
+    z_at_contact = m.step(t_contact_cmd, 0.004, pred)
+    b, _ = pred.eval_lookahead(t_contact_cmd, m.tau_lag)
+    assert z_at_contact == pytest.approx(Z_NOM - m.alpha * b, abs=1e-9)   # s = 1 by the command's contact
+
+
+def test_no_flight_holds_the_last_command():
+    class Empty:
+        bounce_idx = 0
+
+        def eval_lookahead(self, t, tau):
+            return None
+
+        def predict_flight(self):
+            return None
+    m = law()
+    assert m.step(0.0, 0.004, Empty()) == Z_NOM

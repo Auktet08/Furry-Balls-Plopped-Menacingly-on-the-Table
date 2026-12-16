@@ -79,7 +79,8 @@ def test_config_json_round_trip(tmp_path):
     c = RunConfig()
     c.physics.e_n = 0.77
     c.physics.paddle_rc = 1.0
-    c.controller.stages = [1, 5]
+    c.control.mirror.tau_lag = 0.055
+    c.control.guard.qd_max = [1.0] * 6
     path = tmp_path / "cfg.json"
     c.save(path)
     assert RunConfig.load(path) == c

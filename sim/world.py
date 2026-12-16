@@ -47,8 +47,10 @@ class SimWorld:
     """The true world: the free ball, its impacts with the paddle, and the outcome. The arm's pose comes from the
     backend (its actual joint angles); the camera sees the ball."""
 
-    def __init__(self, cfg, model, backend, camera, rng):
+    def __init__(self, cfg, model, backend, camera, rng, record=False):
+        """record: keep the ball position and arm joint angles at every control tick (video and viewer)."""
         self.cfg, self.m, self.backend, self.camera, self.rng = cfg, model, backend, camera, rng
+        self.trace = {"t": [], "ball": [], "q": []} if record else None
         ph, dr = cfg.physics, cfg.drop
         self.d = mujoco.MjData(model)
         self.arm = scene.Arm(model)
@@ -102,6 +104,10 @@ class SimWorld:
             self.camera.expose(self.t, p, v, h_above, self.t_last_contact)
             if not held:
                 self._check_outcome(p, v)
+        if self.trace is not None:
+            self.trace["t"].append(self.t - self.t_release)
+            self.trace["ball"].append(self.d.qpos[self.bq:self.bq + 3].copy())
+            self.trace["q"].append(self.d.qpos[arm.qadr].copy())
         return self.t
 
     def _resolve_contact(self, t, p, v, face_pos, face_R):
@@ -157,7 +163,7 @@ class SimClock:
         return self.world.step_to(t_due)
 
 
-def build_episode(cfg, logger=None):
+def build_episode(cfg, logger=None, record=False):
     """Wire one simulated episode: world, camera, backend, clock and the control loop. -> (loop, world)."""
     rng = np.random.default_rng(cfg.seed)
     ctl = cfg.control
@@ -167,7 +173,7 @@ def build_episode(cfg, logger=None):
     q_start = scene.start_q(model, ctl.face_nominal, ctl.handle_heading_deg, normal=mount_tilt @ [0.0, 0.0, 1.0])
     backend = MuJoCoSimBackend(ctl, cfg.arm, scene.Arm(model), q_start, rng, mount_tilt=mount_tilt)
     camera = SimCamera(cfg.camera, ctl.face_nominal, cfg.physics.g, rng)
-    world = SimWorld(cfg, model, backend, camera, rng)
+    world = SimWorld(cfg, model, backend, camera, rng, record=record)
     if logger is None:
         logger = CycleLogger(capacity=int((cfg.drop.t_settle + cfg.duration) * ctl.loop.rate_hz) + 10)
     loop = ControlLoop(ctl, backend, camera, SimClock(world), logger)
@@ -175,15 +181,15 @@ def build_episode(cfg, logger=None):
 
 
 def run_episode(cfg, record=False):
-    """-> (summary dict, log dict[, cycle arrays if record])."""
-    loop, world = build_episode(cfg)
+    """-> (summary dict, log dict), and with record also the control loop's cycle arrays and the world trace."""
+    loop, world = build_episode(cfg, record=record)
     envelope = scene.EnvelopeMonitor(scene.Arm(world.m), cfg.control.dt)
     loop.run(should_stop=lambda t: world.done,
              on_tick=lambda k, t: envelope.update(world.backend.q_actual, world.backend.qd_actual))
     cycles = loop.logger.arrays()
     summary = summarize(cfg, world, cycles, envelope)
     log = {"bounces": world.bounces, "apexes": world.apexes}
-    return (summary, log, cycles) if record else (summary, log)
+    return (summary, log, cycles, world.trace) if record else (summary, log)
 
 
 def summarize(cfg, world, cycles, envelope):

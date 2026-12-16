@@ -1,0 +1,161 @@
+"""ControlLoop with fake plug-ins: a scripted ball source, a recording backend and a manual clock. No MuJoCo, no
+sockets: this checks the loop's own logic (episodes, watchdog, commitments, the fixed schedule, shutdown)."""
+
+import gc
+
+import numpy as np
+import pytest
+
+from sim.backend import ArmFeedback
+from sim.ball_link import BallPoint
+from sim.config import ControlConfig
+from sim.guard import GuardFlag
+from sim.live import ControlLoop
+
+CFG = ControlConfig()
+DT = CFG.dt
+G = CFG.g
+CAMERA_DT = 1 / 120
+
+
+class RecordingBackend:
+    def __init__(self, fail_on_tick=None):
+        self.poses, self.shutdowns, self.fail_on_tick = [], 0, fail_on_tick
+
+    def send_pose_guarded(self, pose, dt):
+        if self.fail_on_tick is not None and len(self.poses) == self.fail_on_tick:
+            raise RuntimeError("arm fault")
+        self.poses.append(pose)
+        return ArmFeedback(np.zeros(6), None, GuardFlag.OK, 0)
+
+    def shutdown(self):
+        self.shutdowns += 1
+
+
+class ScriptedSource:
+    """Hands out (t_cap, p) points once the loop's time passes t_cap."""
+
+    def __init__(self, points):
+        self.points = sorted(points, key=lambda tp: tp[0])
+        self.i = 0
+
+    def drain(self, t_now):
+        out = []
+        while self.i < len(self.points) and self.points[self.i][0] <= t_now:
+            t, p = self.points[self.i]
+            out.append(BallPoint(t, np.asarray(p, float)))
+            self.i += 1
+        return out
+
+
+class ManualClock:
+    """Time jumps straight to each due time, plus an optional fixed lateness."""
+
+    def __init__(self, late=0.0):
+        self.t, self.late = 0.0, late
+
+    def now(self):
+        return self.t
+
+    def wait_until(self, t_due):
+        self.t = max(self.t, t_due) + self.late
+        return self.t
+
+
+def held_then_dropped(t_release, drop_height, t_end):
+    """A ball held at drop_height above contact, released at t_release, free falling (no paddle) until t_end."""
+    x, y, _ = CFG.face_nominal
+    z0 = CFG.contact_height + drop_height
+    pts = []
+    for t in np.arange(0.0, t_end, CAMERA_DT):
+        s = max(0.0, t - t_release)
+        pts.append((float(t), [x, y, z0 - 0.5 * G * s * s]))
+    return pts
+
+
+def run_ticks(loop, t_end):
+    for k in range(int(round(t_end / DT))):
+        loop.tick(k * DT)
+
+
+@pytest.fixture(autouse=True)
+def restore_gc():
+    yield
+    gc.enable()
+
+
+def test_no_points_keeps_the_paddle_parked():
+    backend = RecordingBackend()
+    loop = ControlLoop(CFG, backend, ScriptedSource([]), ManualClock())
+    run_ticks(loop, 0.2)
+    assert not loop.episode_active and loop.episodes == 0
+    assert all(p == loop.park_pose for p in backend.poses)
+
+
+def test_a_drop_starts_an_episode_and_the_mirror_drives_the_height():
+    backend = RecordingBackend()
+    t_release, h = 0.5, 0.25
+    loop = ControlLoop(CFG, backend, ScriptedSource(held_then_dropped(t_release, h, 0.5 + 0.2)), ManualClock())
+    run_ticks(loop, 0.5 + 0.2)
+    assert loop.episode_active and loop.episodes == 1
+    assert not gc.isenabled()                                          # no collector while the ball is in play
+    assert loop.predictor.predict_flight() is not None
+    zs = np.array([p.z for p in backend.poses])
+    assert zs[: int(t_release / DT)].max() == pytest.approx(CFG.face_nominal[2])   # parked while held
+    assert backend.poses[-1].z == loop.mirror.z_cmd                    # the height sent is the mirror's
+    # z = z_nom - alpha s b: below park while the ball is high, back up toward park as it nears contact
+    assert zs.min() < CFG.face_nominal[2] - 0.001
+    assert zs[-1] > zs.min()
+
+
+def test_alpha_and_lateral_targets_are_committed_once_per_bounce():
+    backend = RecordingBackend()
+    loop = ControlLoop(CFG, backend, ScriptedSource(held_then_dropped(0.5, 0.25, 0.65)), ManualClock())
+    calls = []
+    loop.lateral.commit_at_apex = lambda *a: calls.append(a[0])
+    run_ticks(loop, 0.65)
+    assert calls == [0]                                                # flight 0's apex is its release, once
+    assert loop.committed_bounce == 0
+
+
+def test_stale_track_ends_the_episode_and_eases_back_to_park():
+    backend = RecordingBackend()
+    t_stop = 0.65                                                     # the camera loses the ball mid-fall
+    loop = ControlLoop(CFG, backend, ScriptedSource(held_then_dropped(0.5, 0.25, t_stop)), ManualClock())
+    run_ticks(loop, t_stop)
+    lowest = min(p.z for p in backend.poses)
+    run_ticks_from = int(round(t_stop / DT))
+    for k in range(run_ticks_from, run_ticks_from + int(round(1.5 / DT))):
+        loop.tick(k * DT)
+    assert not loop.episode_active and gc.isenabled()
+    assert loop.predictor.predict_flight() is None and loop.predictor.bounce_idx == 0
+    assert loop.committed_bounce is None
+    t_last_point = held_then_dropped(0.5, 0.25, t_stop)[-1][0]
+    k_watchdog = int(np.ceil((t_last_point + CFG.loop.stale_track_s) / DT)) + 1   # first tick of the park ease
+    after = [p.z for p in backend.poses[k_watchdog - 1:]]
+    steps = np.abs(np.diff(after))
+    assert steps.max() <= CFG.loop.park_speed * DT + 1e-9              # eased, never jumped
+    assert after[-1] == pytest.approx(CFG.face_nominal[2]) and lowest < after[-1]
+
+
+def test_run_keeps_a_fixed_schedule_and_always_shuts_down():
+    backend = RecordingBackend()
+    loop = ControlLoop(CFG, backend, ScriptedSource([]), ManualClock(late=0.0003))
+    result = loop.run(duration=0.1)
+    assert result["ticks"] == 25 and backend.shutdowns == 1
+    assert np.all(result["late_s"] < DT)                               # lateness does not pile up tick after tick
+
+
+def test_run_shuts_the_arm_down_when_a_tick_raises():
+    backend = RecordingBackend(fail_on_tick=3)
+    loop = ControlLoop(CFG, backend, ScriptedSource([]), ManualClock())
+    with pytest.raises(RuntimeError):
+        loop.run(duration=1.0)
+    assert backend.shutdowns == 1 and gc.isenabled()
+
+
+def test_should_stop_ends_the_run():
+    backend = RecordingBackend()
+    loop = ControlLoop(CFG, backend, ScriptedSource([]), ManualClock())
+    result = loop.run(should_stop=lambda t: t >= 10 * DT - 1e-9)
+    assert result["ticks"] == 11                                       # ticks 0..10, stopping after tick 10

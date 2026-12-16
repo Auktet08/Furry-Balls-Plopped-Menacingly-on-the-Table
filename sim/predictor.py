@@ -26,7 +26,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from sim.ballistics import Arc, fit_arc, fit_rms
+from sim.ballistics import fit_arc, fit_rms
+
+HELD_WINDOW_S = 1.0          # s of points kept while waiting for a release (the hand's recent motion)
+RELEASE_TIME_SLACK_S = 0.010  # s; how much later than the ball's last moment near the top the fitted arc may peak
 
 
 @dataclass(frozen=True)
@@ -101,18 +104,68 @@ class BallPredictor:
 
     # -- internals ----------------------------------------------------------------------------------------------------
     def _ingest_while_waiting(self, t_cap, p_base):
-        """Collect held points; start bounce 0 once they show a clean free fall. -> refit_happened."""
-        raise NotImplementedError
+        """Collect held points; start bounce 0 once they show a clean free fall. -> refit_happened.
+
+        Release test, on the points of the last HELD_WINDOW_S:
+          - at least min_points after the highest one are release_drop or more below it;
+          - a fixed-g arc fits those points within release_fit_rms_max, falling;
+          - the arc peaks no later than the ball was last near the top (within release_drop / 2 of it): a ball let
+            go from rest peaks where it was let go, while a ball lowered by hand peaks (in the fixed-g fit) after it
+            left the top. Four points can't tell a quick hand movement from a drop; this catches slow ones.
+        Points that fail stay in the window, so the test is tried again with every new point."""
+        self.held_points.append((t_cap, p_base))
+        while self.held_points and t_cap - self.held_points[0][0] > HELD_WINDOW_S:
+            self.held_points.pop(0)
+        heights = np.array([p[2] for _, p in self.held_points])
+        i_top = int(np.argmax(heights))
+        top = heights[i_top]
+        drop = self.cfg.release_drop
+        falling = [(t, p) for t, p in self.held_points[i_top + 1:] if p[2] < top - drop]
+        if len(falling) < self.cfg.min_points:
+            return False
+        times, points = [t for t, _ in falling], [p for _, p in falling]
+        arc = fit_arc(times, points, self.g)
+        near_top = [t for (t, _), z in zip(self.held_points, heights) if z >= top - drop / 2]
+        if (fit_rms(arc, times, points) > self.cfg.release_fit_rms_max or arc.vz(times[-1]) >= 0
+                or arc.apex_time() > near_top[-1] + RELEASE_TIME_SLACK_S):
+            return False
+        self.in_flight = True
+        self.bounce_idx = 0
+        self.held_points = []
+        self.arc_points = falling
+        self._refit()
+        return True
 
     def _detect_rebound(self, t_cap, p_base):
         """True when the point belongs to the next flight: it is stamped after the current arc's predicted contact
-        (the ball was falling toward the contact height and is now past it, so it has rebounded)."""
-        raise NotImplementedError
+        (the ball was falling toward the contact height and is now past it, so it has rebounded), or the ball is
+        back above a falling arc by break_distance where that arc is already below the contact height (it met the
+        paddle earlier than predicted). A ball caught mid-fall is above the arc too, but there the arc is still above
+        the contact height, so _broke_from_arc handles it."""
+        f = self.prediction
+        if f is None or f.bounce_idx != self.bounce_idx:
+            return False              # the arc is still the previous flight's: this flight has begun already
+        if f.t_impact is not None and t_cap > f.t_impact:
+            return True
+        z_arc = self.arc.z(t_cap)
+        return t_cap > f.t_apex and z_arc < self.contact_height and p_base[2] - z_arc > self.cfg.break_distance
 
     def _broke_from_arc(self, t_cap, p_base):
-        """True when the point is break_distance or more from where the current arc puts the ball."""
-        raise NotImplementedError
+        """True when the point is break_distance or more from where the current flight's own arc puts the ball. (Right
+        after a rebound the arc is still the previous flight's, which the new points are not expected to follow.)"""
+        if self.arc is None or self.prediction.bounce_idx != self.bounce_idx:
+            return False
+        return np.linalg.norm(p_base - self.arc.position(t_cap)) > self.cfg.break_distance
 
     def _refit(self):
         """Fit the current flight's points and work out its FlightPrediction."""
-        raise NotImplementedError
+        times = [t for t, _ in self.arc_points]
+        points = [p for _, p in self.arc_points]
+        arc = fit_arc(times, points, self.g)
+        t_impact = arc.descending_crossing(self.contact_height)
+        self.arc = arc
+        self.prediction = FlightPrediction(
+            bounce_idx=self.bounce_idx, t_apex=arc.apex_time(), apex_height=arc.apex_z() - self.contact_height,
+            t_impact=t_impact,
+            p_impact=None if t_impact is None else arc.position(t_impact),
+            v_impact=None if t_impact is None else arc.velocity(t_impact))

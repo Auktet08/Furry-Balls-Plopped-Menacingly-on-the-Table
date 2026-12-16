@@ -117,6 +117,18 @@ class ControlConfig:
         return self.face_nominal[2] + self.ball_radius
 
 
+@dataclass
+class Lite6Config:
+    """Connecting to the real arm (sim/lite6_backend.py)."""
+    ip: str = "192.168.1.185"         # the arm's control box (UFACTORY's factory default; set the lab's)
+    start_speed_deg_s: float = 15.0   # joint speed of the slow Mode 0 move to the start pose
+    start_tolerance_deg: float = 0.5  # every joint within this of the start pose before streaming begins
+    payload_kg: float = 0.25          # clamp + paddle (scene.PAYLOAD); set_tcp_load
+    payload_com_mm: list = field(default_factory=lambda: [0.0, 0.0, 120.0])   # its centre of mass, flange frame
+    set_tcp_offset: bool = True       # make the arm's own TCP the paddle face centre (from the MuJoCo model)
+    max_consecutive_errors: int = 5   # streaming stops (shutdown) after this many non-zero SDK codes in a row
+
+
 # ---- simulated world ------------------------------------------------------------------------------------------------
 
 @dataclass

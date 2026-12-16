@@ -1,11 +1,12 @@
-"""Run one bounce episode.
+"""Run one simulated bounce episode.
 
-    .venv/bin/python -m sim.run --headless [options]        # writes sim/results/<stamp>-<label>/
-    .venv/bin/mjpython -m sim.run --view [options]          # MuJoCo viewer (macOS needs mjpython), real time
-    .venv/bin/python -m sim.run --video [options]           # also renders video.mp4 into the result folder
+    .venv/bin/python -m sim.run [--set control.mirror.tau_lag=0.05 ...]   # writes sim/results/<stamp>-<label>/
+    .venv/bin/python -m sim.run --video                                     # also renders video.mp4 there
+    .venv/bin/python -m sim.run --view                                      # then plays it in the MuJoCo viewer
 
-Options set the most-used config fields; --config loads a full config.json (e.g. from an earlier result folder)
-and the options then override it. A result folder holds config.json, summary.json and bounces.json.
+--config loads a full config.json (e.g. from an earlier result folder); --set then overrides single fields by their
+dotted path in RunConfig (values are JSON: numbers, true/false, null, [lists]). A result folder holds config.json,
+summary.json, bounces.json and cycles.npz (the control loop's per-tick log, sim/cycle_log.py).
 """
 
 import argparse
@@ -34,10 +35,10 @@ def new_result_dir(label):
 
 
 def write_json(path, obj):
-    Path(path).write_text(json.dumps(obj, indent=1, default=_np))
+    Path(path).write_text(json.dumps(obj, indent=1, default=_to_json))
 
 
-def _np(x):
+def _to_json(x):
     if isinstance(x, np.generic):
         return x.item()
     if isinstance(x, np.ndarray):
@@ -45,87 +46,55 @@ def _np(x):
     raise TypeError(type(x))
 
 
+def apply_overrides(cfg, assignments):
+    """Set fields of a RunConfig by dotted path: ["control.mirror.tau_lag=0.05", "physics.e_n=0.8"]. Values are
+    parsed as JSON where possible (else kept as strings). Unknown paths are an error."""
+    for item in assignments or []:
+        path, _, text = item.partition("=")
+        if not text:
+            raise ValueError(f"--set {item!r}: expected path=value")
+        try:
+            value = json.loads(text)
+        except json.JSONDecodeError:
+            value = text
+        *parents, name = path.split(".")
+        obj = cfg
+        for p in parents:
+            obj = getattr(obj, p)
+        if not hasattr(obj, name):
+            raise ValueError(f"--set {item!r}: {type(obj).__name__} has no field {name!r}")
+        setattr(obj, name, value)
+    return cfg
+
+
 def add_config_args(ap):
-    ap.add_argument("--config", help="start from this config.json")
-    ap.add_argument("--arm", choices=("lite6", "ur10e", "ur5e"),
-                    help="start from this arm's defaults (working point, mount, joint clamps); default lite6")
-    ap.add_argument("--cell", action=argparse.BooleanOptionalAction,
-                    help="put the arm in the cell of workspace_bounds/bounds.yaml (drawn only, no collisions)")
-    ap.add_argument("--strategy", choices=("mirror", "rhythm"), help="mirror law (default) or the rhythm baseline")
+    ap.add_argument("--config", help="start from this config.json (a RunConfig)")
+    ap.add_argument("--set", action="append", default=[], metavar="PATH=VALUE",
+                    help="override one RunConfig field, e.g. control.mirror.tau_lag=0.05 (repeatable)")
     ap.add_argument("--seed", type=int)
-    ap.add_argument("--duration", type=float)
-    ap.add_argument("--lag", type=float, help="total command-path lag, s")
-    ap.add_argument("--dead-share", type=float)
-    ap.add_argument("--en", type=float, help="normal restitution")
-    ap.add_argument("--et", type=float, help="tangential restitution")
-    ap.add_argument("--rc", type=float, help="paddle curvature radius, m (omit or 0: flat)")
-    ap.add_argument("--stages", type=int, nargs="+", help="controller stages, e.g. 1 5")
-    ap.add_argument("--drop-height", type=float)
-    ap.add_argument("--drop-phase", type=float, help="paddle phase at release, rad (default: lands on time)")
-    ap.add_argument("--drop-dx", type=float)
-    ap.add_argument("--drop-dy", type=float)
-    ap.add_argument("--shape", choices=("sine", "lowpeak", "still"))
-    ap.add_argument("--latency", type=float, help="camera glass-to-glass latency, s")
-    ap.add_argument("--params", help="controller parameter file to apply (sim/params/*.json; the rhythm's are in "
-                    "sim/params/rhythm/)")
-    ap.add_argument("--alpha0", type=float, help="mirror: alpha at the target apex (default: from the design)")
-    ap.add_argument("--energy-gain", type=float, help="mirror: alpha per metre of apex error")
-    ap.add_argument("--lag-err", type=float, help="mirror: assumed lag minus the true lag, s")
-    ap.add_argument("--level-first", action=argparse.BooleanOptionalAction,
-                    help="keep the face level at the first commitment after a drop (default: on for the mirror)")
 
 
 def config_from_args(a):
-    if a.config and a.arm:
-        raise SystemExit("--arm and --config both choose the arm; give one")
-    c = RunConfig.load(a.config) if a.config else RunConfig.for_arm(a.arm or "lite6")
-    sets = {"strategy": ("strategy",), "seed": ("seed",), "duration": ("duration",), "lag": ("command", "lag"),
-            "dead_share": ("command", "dead_share"), "en": ("physics", "e_n"), "et": ("physics", "e_t"),
-            "stages": ("controller", "stages"), "drop_height": ("drop", "height"), "drop_phase": ("drop", "phase"),
-            "drop_dx": ("drop", "dx"), "drop_dy": ("drop", "dy"), "shape": ("stroke", "shape"),
-            "latency": ("camera", "latency"), "alpha0": ("mirror", "alpha0"),
-            "energy_gain": ("mirror", "energy_gain"), "lag_err": ("mirror", "lag_err"),
-            "level_first": ("controller", "level_first"), "cell": ("physics", "cell")}
-    for arg, path in sets.items():
-        val = getattr(a, arg)
-        if val is not None:
-            obj = c
-            for p in path[:-1]:
-                obj = getattr(obj, p)
-            setattr(obj, path[-1], val)
-    if a.rc is not None:
-        c.physics.paddle_rc = a.rc or None
-    if a.params:
-        stored = json.loads(Path(a.params).read_text())
-        apply_params(c, stored["controller"])
-        if a.stages is None and "stages" in stored:       # run the stages the set was validated with
-            c.controller.stages = stored["stages"]
-        if a.strategy is None:                             # ... and its strategy (sets stored before the mirror law
-            c.strategy = stored.get("strategy", "rhythm")  # are the rhythm's)
-    return c
-
-
-def apply_params(cfg, params):
-    """Copy stored controller parameters (and the stroke's a_impact) into cfg."""
-    for k, v in params.items():
-        if k == "a_impact":
-            cfg.stroke.a_impact = v
-        else:
-            setattr(cfg.controller, k, v)
+    cfg = RunConfig.load(a.config) if a.config else RunConfig()
+    if a.seed is not None:
+        cfg.seed = a.seed
+    return apply_overrides(cfg, a.set)
 
 
 def headless(cfg, label, video=False):
-    from sim.world import model_for, run_episode
+    from sim.world import run_episode
     out = new_result_dir(label)
     cfg.save(out / "config.json")
     t0 = time.perf_counter()
-    summary, log, *trace = run_episode(cfg, record=video)
+    summary, log, cycles, trace = run_episode(cfg, record=True)
     write_json(out / "summary.json", summary)
     write_json(out / "bounces.json", log)
     write_json(out / "timing.json", {"wall_s": time.perf_counter() - t0})
+    np.savez(out / "cycles.npz", **cycles)
     if video:
-        render_video(model_for(cfg.physics)[0], cfg, trace[0], out / "video.mp4")
-    return out, summary
+        from sim import scene
+        render_video(scene.model_for(cfg.physics), cfg, trace, out / "video.mp4")
+    return out, summary, trace
 
 
 def render_video(m, cfg, trace, path, fps=30, size=(720, 1280)):
@@ -136,9 +105,9 @@ def render_video(m, cfg, trace, path, fps=30, size=(720, 1280)):
     d = mujoco.MjData(m)
     arm = scene.Arm(m)
     bq = m.jnt_qposadr[m.body_jntadr[m.body("ball").id]]
-    T = np.array(trace["t"])
+    T = np.asarray(trace["t"])
     cam = mujoco.MjvCamera()
-    cam.lookat[:] = np.asarray(cfg.face) * [1, 0.75, 1] + [0, 0, 0.10]    # paddle, gripper and forearm in view
+    cam.lookat[:] = np.asarray(cfg.control.face_nominal) * [1, 0.75, 1] + [0, 0, 0.10]
     cam.distance, cam.azimuth, cam.elevation = 1.3, -35, -10
     h, w = size
     out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
@@ -156,30 +125,21 @@ def render_video(m, cfg, trace, path, fps=30, size=(720, 1280)):
     return n
 
 
-def view(cfg):
-    from sim.world import model_for, run_episode
-    summary, log, trace = run_episode(cfg, record=True)
-    print(json.dumps({k: summary[k] for k in ("pass", "failure", "survival_s", "bounces", "apex_last3s")}))
-    replay_in_viewer(model_for(cfg.physics)[0], cfg, trace)
-
-
 def replay_in_viewer(m, cfg, trace):
-    """Play a recorded run back in real time: the ball and the arm, from the trace (2 kHz -> 500 Hz)."""
+    """Play a recorded run back in real time in the MuJoCo viewer, looping."""
     import mujoco
     import mujoco.viewer
     from sim import scene
     d = mujoco.MjData(m)
     arm = scene.Arm(m)
-    ball = m.body("ball").id
-    bq = m.jnt_qposadr[m.body_jntadr[ball]]
-    T = np.array(trace["t"])
+    bq = m.jnt_qposadr[m.body_jntadr[m.body("ball").id]]
+    T = np.asarray(trace["t"])
     with mujoco.viewer.launch_passive(m, d) as v:
-        v.cam.lookat[:] = np.asarray(cfg.face) * [1, 0.75, 1] + [0, 0, 0.10]
+        v.cam.lookat[:] = np.asarray(cfg.control.face_nominal) * [1, 0.75, 1] + [0, 0, 0.10]
         v.cam.distance, v.cam.azimuth, v.cam.elevation = 1.5, -35, -12
         t0 = time.perf_counter()
         while v.is_running():
-            t = time.perf_counter() - t0 + T[0]
-            i = int(np.searchsorted(T, t))
+            i = int(np.searchsorted(T, time.perf_counter() - t0 + T[0]))
             if i >= len(T):
                 t0 = time.perf_counter()
                 continue
@@ -193,24 +153,22 @@ def replay_in_viewer(m, cfg, trace):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--headless", action="store_true", help="(default) run without a window, write a result folder")
-    mode.add_argument("--view", action="store_true", help="run, then play it back in the MuJoCo viewer")
     ap.add_argument("--label", default="run")
     ap.add_argument("--video", action="store_true", help="also render video.mp4 (offscreen) into the result folder")
+    ap.add_argument("--view", action="store_true", help="after the run, play it back in the MuJoCo viewer")
     add_config_args(ap)
     a = ap.parse_args()
     cfg = config_from_args(a)
-    if a.view:
-        view(cfg)
-        return
-    out, s = headless(cfg, a.label, video=a.video)
+    out, s, trace = headless(cfg, a.label, video=a.video)
     print(json.dumps({k: s[k] for k in ("pass", "failure", "survival_s", "bounces", "apex_last3s",
-                                         "first_timing_err_ms")}, indent=1))
+                                         "impact_speed_ratio_median", "guard_ticks")}, indent=1))
     e = s["envelope"]
     print(f"peak TCP {e['peak_tcp_speed']:.3f} m/s, {e['peak_tcp_acc']:.2f} m/s^2; envelope violation: "
-          f"{e['violation']}; clamps {s['clamps']}")
+          f"{e['violation']}; arm clamp ticks {s['arm_clamp_ticks']}")
     print(out)
+    if a.view:
+        from sim import scene
+        replay_in_viewer(scene.model_for(cfg.physics), cfg, trace)
 
 
 if __name__ == "__main__":

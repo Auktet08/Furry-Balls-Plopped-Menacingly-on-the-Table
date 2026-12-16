@@ -14,6 +14,7 @@ import numpy as np
 
 from sim.backend import ArmFeedback
 from sim.command_path import CommandPath
+from sim.geometry import roll_pitch_from_normal
 from sim.guard import PoseGuard
 
 
@@ -38,4 +39,6 @@ class MuJoCoSimBackend:
     def _with_mount_tilt(self, pose):
         """The pose the arm must take for the real (tilted) face to be where the controller wants it is the one the
         guard solves for when the model's face is tilted the same way: rotate the intended normal by mount_tilt."""
-        raise NotImplementedError
+        if np.array_equal(self.mount_tilt, np.eye(3)):
+            return pose
+        return pose.with_tilt(*roll_pitch_from_normal(self.mount_tilt @ pose.normal))

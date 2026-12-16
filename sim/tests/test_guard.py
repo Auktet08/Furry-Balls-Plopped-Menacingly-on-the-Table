@@ -1,0 +1,90 @@
+"""PoseGuard on the Lite 6 model: box and tilt clamps, IK, unsafe configurations, joint clamps."""
+
+import math
+
+import numpy as np
+import pytest
+
+from sim import scene
+from sim.config import ControlConfig, GuardConfig, PhysicsConfig
+from sim.geometry import PaddlePose
+from sim.guard import GuardFlag, PoseGuard
+
+CFG = ControlConfig()
+DT = CFG.dt
+YAW = math.radians(CFG.handle_heading_deg)
+
+
+@pytest.fixture(scope="module")
+def arm():
+    return scene.Arm(scene.model_for(PhysicsConfig()))
+
+
+@pytest.fixture
+def guard(arm):
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    return PoseGuard(GuardConfig(), arm, CFG.face_nominal, q0)
+
+
+def park(dz=0.0, dx=0.0, roll=0.0, pitch=0.0):
+    x, y, z = CFG.face_nominal
+    return PaddlePose(x + dx, y, z + dz, roll, pitch, YAW)
+
+
+def settle(guard, pose, ticks=400):
+    for _ in range(ticks):
+        r = guard.guard(pose, DT)
+    return r
+
+
+def test_park_pose_streams_unchanged(guard, arm):
+    q0 = guard.q_cmd.copy()
+    r = guard.guard(park(), DT)
+    assert r.flags == GuardFlag.OK
+    np.testing.assert_allclose(r.q_cmd, q0, atol=1e-6)
+
+
+def test_small_move_reaches_the_pose(guard, arm):
+    r = settle(guard, park(dz=0.02, dx=0.01, pitch=0.03))
+    p, R = arm.fk(r.q_cmd)
+    np.testing.assert_allclose(p, park(dz=0.02, dx=0.01).position, atol=1e-5)
+    np.testing.assert_allclose(R[:, 2], park(pitch=0.03).normal, atol=1e-5)
+
+
+def test_pose_outside_the_box_is_clamped_and_flagged(guard):
+    r = guard.guard(park(dz=0.5), DT)
+    assert r.flags & GuardFlag.CLAMPED_TO_BOX
+    assert r.pose.z == pytest.approx(CFG.face_nominal[2] + GuardConfig().box_above)
+
+
+def test_overtilted_pose_is_clamped_to_the_guard_limit(guard):
+    r = guard.guard(park(pitch=math.radians(30)), DT)
+    assert r.flags & GuardFlag.CLAMPED_TILT
+    assert math.degrees(math.acos(r.pose.normal[2])) == pytest.approx(GuardConfig().tilt_max_deg, abs=1e-6)
+
+
+def test_near_singular_solution_holds_position(guard, arm, monkeypatch):
+    q_held = guard.q_cmd.copy()
+    singular = q_held.copy()
+    singular[4] = math.radians(2)                    # wrist almost straight
+    monkeypatch.setattr(guard, "solve_ik", lambda pose: (singular, True))
+    r = guard.guard(park(dz=0.01), DT)
+    assert r.flags & GuardFlag.NEAR_SINGULARITY
+    np.testing.assert_allclose(r.q_cmd, q_held)
+
+
+def test_failed_ik_holds_position(guard, monkeypatch):
+    q_held = guard.q_cmd.copy()
+    monkeypatch.setattr(guard, "solve_ik", lambda pose: (q_held + 1.0, False))
+    r = guard.guard(park(dz=0.01), DT)
+    assert r.flags & GuardFlag.IK_FAILED
+    np.testing.assert_allclose(r.q_cmd, q_held)
+
+
+def test_joint_clamps_bound_speed_and_acceleration(guard):
+    cfg = GuardConfig()
+    prev_qd = guard.qd_cmd.copy()
+    r = guard.guard(park(dz=0.08), DT)              # 8 cm in one tick: far beyond either limit
+    assert r.flags & GuardFlag.ACCEL_CLAMPED
+    assert np.all(np.abs(r.qd_cmd - prev_qd) <= cfg.qdd_max * DT + 1e-12)
+    assert np.all(np.abs(r.qd_cmd) <= np.asarray(cfg.qd_max) + 1e-12)

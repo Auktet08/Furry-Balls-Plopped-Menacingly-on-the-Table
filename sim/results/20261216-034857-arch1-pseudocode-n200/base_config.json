@@ -1,0 +1,124 @@
+{
+ "duration": 10.0,
+ "seed": 0,
+ "control": {
+  "face_nominal": [
+   0.0,
+   0.4,
+   0.25
+  ],
+  "handle_heading_deg": 45.0,
+  "g": 9.81,
+  "ball_radius": 0.02,
+  "loop": {
+   "rate_hz": 250.0,
+   "stale_track_s": 0.25,
+   "park_speed": 0.1,
+   "park_tilt_speed_deg": 10.0
+  },
+  "predictor": {
+   "min_points": 4,
+   "release_drop": 0.01,
+   "release_fit_rms_max": 0.004,
+   "break_distance": 0.05
+  },
+  "mirror": {
+   "tau_lag": 0.04,
+   "h_target": 0.25,
+   "alpha_0": 0.099,
+   "energy_gain": 0.6,
+   "alpha_max": 0.3,
+   "refit_blend_s": 0.05,
+   "hold_share": 0.5,
+   "first_fall_ease": true
+  },
+  "lateral": {
+   "follow_box_radius": 0.055,
+   "follow_speed": 0.25,
+   "drift_gain": 0.15,
+   "tilt_max_deg": 6.0,
+   "tilt_slew_deg_s": 20.0,
+   "freeze_before_impact_s": 0.07,
+   "level_through_bounce": 1
+  },
+  "guard": {
+   "box_half_xy": 0.1,
+   "box_below": 0.15,
+   "box_above": 0.1,
+   "tilt_max_deg": 10.0,
+   "qd_max": [
+    3.141592653589793,
+    3.141592653589793,
+    3.141592653589793,
+    3.141592653589793,
+    3.141592653589793,
+    3.141592653589793
+   ],
+   "qdd_max": 20.0,
+   "wrist_singular_margin_deg": 8.0,
+   "joint_limit_margin_deg": 2.0,
+   "reach_margin": 0.0,
+   "ik_iterations": 10,
+   "ik_tolerance": 0.0001
+  }
+ },
+ "physics": {
+  "dt": 0.0005,
+  "g": 9.81,
+  "ball_r": 0.02,
+  "ball_mass": 0.0027,
+  "cd": 0.47,
+  "rho": 1.2,
+  "e_n": 0.85,
+  "e_t": 0.8,
+  "paddle_radius": 0.075,
+  "paddle_rc": null,
+  "cell": false
+ },
+ "arm": {
+  "lag": 0.04,
+  "dead_share": 0.5,
+  "jitter": 0.002,
+  "qd_max": [
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793,
+   3.141592653589793
+  ],
+  "qdd_max": 20.0
+ },
+ "camera": {
+  "rate": 120.0,
+  "jitter": 0.001,
+  "late_frac": 0.04,
+  "alias_frac": 0.2,
+  "alias_stretch": 0.5,
+  "noise": 0.00109,
+  "latency": 0.025,
+  "dropout_window": 0.168,
+  "calib_offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "calib_rotvec_deg": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "drop": {
+  "dx": 0.0,
+  "dy": 0.0,
+  "height": 0.25,
+  "t_settle": 1.0,
+  "tilt_bias_deg": [
+   0.0,
+   0.0
+  ],
+  "slip_deg_per_hit": 0.0,
+  "slip_sd_deg": 0.0
+ }
+}
