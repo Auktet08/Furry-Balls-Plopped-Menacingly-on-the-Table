@@ -44,7 +44,7 @@ _cache = {}
 
 def model_for(physics):
     key = (physics.arm, physics.dt, physics.g, physics.ball_r, physics.ball_mass, physics.paddle_radius,
-           physics.mount)
+           physics.mount, physics.cell)
     if key not in _cache:
         m = scene.build_model(physics, physics.paddle_radius)
         _cache[key] = (m, {})

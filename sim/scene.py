@@ -4,6 +4,10 @@ Arms (`PhysicsConfig.arm`, table ARMS): "lite6", the UFACTORY Lite 6 (the defaul
 lab arm the earlier passes were built around (2026-12-14); and "ur5e", the model of the first three passes. Configs
 saved for the UR arms carry their arm and load as it, so their runs repeat exactly.
 
+The cell (`PhysicsConfig.cell`, `--cell`): the arm on its riser in the cell of workspace_bounds/bounds.yaml. The
+keep-out boxes are drawn as see-through boxes in the base frame (the world frame) and the floor moves down to the
+cell's floor. They are for looking at; like every geom here they have collisions off.
+
 The arm is not simulated dynamically: every physics step the world sets its joint angles and speeds from the
 command-path model, so the Menagerie model only provides kinematics, geometry and the viewer. The ball is a free
 body with contacts off, because ball-paddle impacts are resolved by the analytic law in impact.py.
@@ -29,9 +33,11 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 MENAGERIE = ROOT / "third_party/mujoco_menagerie"
+BOUNDS = ROOT / "workspace_bounds/bounds.yaml"
 UR_JOINTS = ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint",
              "wrist_3_joint"]
 ARM_JOINTS = UR_JOINTS                                         # kept for the spike scripts' UR naming
@@ -183,6 +189,8 @@ def build_model(physics, paddle_radius=0.075, ball=True):
         col = spec.worldbody.add_body(name="ball_column", mocap=True)
         col.add_geom(name="ball_column", type=mujoco.mjtGeom.mjGEOM_CAPSULE,
                      size=[COLUMN["r"], COLUMN["len"] / 2, 0], rgba=[0, 0, 0, 0], group=5, mass=0)
+    if physics.cell:
+        add_cell(spec)
     for g in spec.geoms:              # no collisions anywhere: the arm is kinematic, impacts are analytic
         g.contype, g.conaffinity = 0, 0
     if ball:
@@ -191,6 +199,18 @@ def build_model(physics, paddle_radius=0.075, ball=True):
         b.add_geom(name="ball", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[physics.ball_r, 0, 0],
                    mass=physics.ball_mass, rgba=[1, 1, 1, 1], contype=0, conaffinity=0)
     return spec.compile()
+
+
+def add_cell(spec, path=BOUNDS):
+    """The keep-out boxes of the workspace bounds (base frame = world frame), see-through orange, in geom group 1;
+    the scene's floor moves to the cell's floor plane."""
+    bounds = yaml.safe_load(Path(path).read_text())
+    floor = next(p for p in bounds["planes"] if p["name"] == "floor")
+    spec.geom("floor").pos = floor["point"]
+    for box in bounds["keep_out"]:
+        lo, hi = np.array(box["min"], float), np.array(box["max"], float)
+        spec.worldbody.add_geom(name=f"cell_{box['name']}", type=mujoco.mjtGeom.mjGEOM_BOX, size=(hi - lo) / 2,
+                                pos=(hi + lo) / 2, rgba=[0.95, 0.55, 0.15, 0.35], group=1, mass=0)
 
 
 class Arm:

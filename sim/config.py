@@ -34,6 +34,8 @@ class PhysicsConfig:
     arm: str = "lite6"               # "lite6": UFACTORY Lite 6 (2026-12-15); "ur10e": the arm of the earlier passes
                                      # (2026-12-14); "ur5e": the model of the first three passes, which configs saved
                                      # before the UR10e load as (scene.ARMS)
+    cell: bool = False               # put the arm in the cell: its keep-out boxes (workspace_bounds/bounds.yaml) drawn
+                                     # in the scene and the floor at the cell's floor (look only; no collisions)
 
 
 @dataclass

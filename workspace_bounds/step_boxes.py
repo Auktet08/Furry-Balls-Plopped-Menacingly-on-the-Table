@@ -22,7 +22,7 @@ from OCP.TDocStd import TDocStd_Document
 from OCP.TopLoc import TopLoc_Location
 from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
-# Bottom centre of the stand-in arm base (ur3e_base), CAD mm.
+# Bottom centre of the arm base drawn on the riser (ur3e_base in the CAD; the Lite 6 mounts there), CAD mm.
 BASE = (526.35, 1336.4, 1223.95)
 
 

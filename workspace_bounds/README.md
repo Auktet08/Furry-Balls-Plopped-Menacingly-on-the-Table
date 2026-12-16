@@ -23,5 +23,6 @@ notes can go in this folder too.
 
 `bounds.yaml` was filled in from the cell CAD (`*.STEP`, in this folder) with
 `step_boxes.py`, which prints every placed part as a box in the base frame.
-Run it again when the layout changes. The arm in the CAD is a UR3e stand-in
-for MuJoCo testing; the Lite 6 takes its mount.
+Run it again when the layout changes. The CAD draws a UR3e model on the riser;
+the cell's arm is the Lite 6 on that mount, so the drawn arm is not an obstacle.
+To see the Lite 6 in the cell: `.venv/bin/python -m sim.run --view --cell`.

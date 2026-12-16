@@ -2,9 +2,9 @@
 #
 # Source: "Finalized Design - Coordinated with Doug Ball (1).STEP" (SolidWorks
 # 2025, mm, Y-up). Boxes come from step_boxes.py: each one is the axis-aligned
-# box around the part, so it is a bit bigger than the part itself. The arm in
-# that CAD is a UR3e stand-in for testing the MuJoCo sim; it is not an
-# obstacle and gets swapped for the Lite 6 at the same mount.
+# box around the part, so it is a bit bigger than the part itself. The CAD
+# draws a UR3e model on the riser; the cell's arm is the Lite 6 on that mount,
+# so the drawn arm is not an obstacle.
 
 arm: ufactory_lite6
 frame: lite6_base

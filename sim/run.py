@@ -49,6 +49,8 @@ def add_config_args(ap):
     ap.add_argument("--config", help="start from this config.json")
     ap.add_argument("--arm", choices=("lite6", "ur10e", "ur5e"),
                     help="start from this arm's defaults (working point, mount, joint clamps); default lite6")
+    ap.add_argument("--cell", action=argparse.BooleanOptionalAction,
+                    help="put the arm in the cell of workspace_bounds/bounds.yaml (drawn only, no collisions)")
     ap.add_argument("--strategy", choices=("mirror", "rhythm"), help="mirror law (default) or the rhythm baseline")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--duration", type=float)
@@ -83,7 +85,7 @@ def config_from_args(a):
             "drop_dx": ("drop", "dx"), "drop_dy": ("drop", "dy"), "shape": ("stroke", "shape"),
             "latency": ("camera", "latency"), "alpha0": ("mirror", "alpha0"),
             "energy_gain": ("mirror", "energy_gain"), "lag_err": ("mirror", "lag_err"),
-            "level_first": ("controller", "level_first")}
+            "level_first": ("controller", "level_first"), "cell": ("physics", "cell")}
     for arg, path in sets.items():
         val = getattr(a, arg)
         if val is not None:
