@@ -221,8 +221,9 @@ Guard and simulated arm at the same limit (branch 2 defaults otherwise):
 At 20, much of the loss is the simulated arm, not the controller. Its model (dead time with ±2 ms jitter, servo
 filter, then a hard clamp at its limit) is pessimistic at exactly that point: when the guard's command rides at the
 limit, the jitter alone pushes the filtered command past the arm's clamp, which then overshoots like the old rate
-limiter (the motion test's probe on the simulated arm: 16° of tracking error where the lag explains 4°, and the
-arm still swinging after the motion stops). Holding the controller fixed at guard 20:
+limiter (the motion test's probe on the simulated arm: 17° of tracking error where the lag explains 4°, sometimes
+still swinging after the motion stops, in two of three runs; the third tracked within 3.75°). Holding the
+controller fixed at guard 20:
 
 | the simulated arm | pass |
 |---|---|

@@ -89,10 +89,13 @@ arm that follows what the guard sends does far better at the same limit (guard 2
 The probe runs 2 cm strokes at 2.75 and 3 Hz (~22 and ~27 rad/s² asked of joints 2 and 6), with the shaper's
 vertical limit lifted for the run, so the guard's limit is what holds the joints back. Read each segment's line:
 "peak joint accel" (what was commanded) and "worst error ... vs ... lag alone". On the simulated arm: 3.0 vs 3.2°
-when it follows; 16 vs 4° (and still moving in the hold after) when it is clamping at that limit.
+when it follows; when it clamps at that limit, 17 vs 4° in the 3 Hz segment (sometimes still moving in the hold
+after), but not on every run: of three identical runs at guard 20 one stayed at 3.75 vs 4.2°. The swing depends on
+how the timing jitter falls. **Run the probe three times at each value**, and count a value clean only if all three
+are.
 
 Decide:
-- **clean at 25** (errors near the lag share, no C-codes, the hold after is still): bounce with
+- **clean at 25** (in all three runs: errors near the lag share, no C-codes, the hold after is still): bounce with
   `--set control.guard.qdd_max=25` (sim: 190/200; no margin below what the arm follows is needed, 22 and 23 in front
   of an arm that does 25 pass 187);
 - **clean at 20, not at 25**: probe 22 the same way; bounce with the highest clean value, never above it;

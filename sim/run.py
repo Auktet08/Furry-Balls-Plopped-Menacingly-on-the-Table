@@ -23,15 +23,18 @@ RESULTS = Path(__file__).resolve().parent / "results"
 
 
 def new_result_dir(label):
-    """sim/results/<YYYYMMDD-HHMMSS>-<label>/, never an existing folder."""
+    """sim/results/<YYYYMMDD-HHMMSS>-<label>/, never an existing folder (a -2, -3 ... suffix if taken, also when
+    several runs start in the same second: mkdir itself claims the name)."""
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = RESULTS / f"{stamp}-{label}"
-    k = 2
-    while path.exists():
-        path = RESULTS / f"{stamp}-{label}-{k}"
-        k += 1
-    path.mkdir(parents=True)
-    return path
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    k = 1
+    while True:
+        path = RESULTS / (f"{stamp}-{label}" if k == 1 else f"{stamp}-{label}-{k}")
+        try:
+            path.mkdir()
+            return path
+        except FileExistsError:
+            k += 1
 
 
 def write_json(path, obj):

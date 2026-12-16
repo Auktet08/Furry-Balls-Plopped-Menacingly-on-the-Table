@@ -22,6 +22,8 @@ lifts the shaper's vertical limit to PROBE_ACC_Z for its own run, so the guard's
 back: run it with --set control.guard.qdd_max=<the limit to try>. Watch for C-codes, and read the per-segment report:
 peak joint acceleration commanded, and the worst tracking error against what the arm's lag alone explains (lag x
 joint speed; arm.lag, 40 ms unless set from fit_lag). A ratio well above 1 at a segment means the arm did not follow.
+An arm clamping at the limit doesn't swing on every run (on the simulated arm: two runs in three), so run the probe
+three times at each value.
 
 --scale shrinks every amplitude, and so every acceleration (start with 0.25 on the arm). The segment number is
 logged in cycles.npz's bounce_idx column.
