@@ -80,14 +80,42 @@ def test_contact_hold_keeps_the_paddle_rising_for_half_the_lag():
     assert len(hold) >= 3 and all(z2 > z1 for (_, z1), (_, z2) in zip(hold, hold[1:]))
 
 
-def test_first_fall_eases_in_from_the_park_height():
-    m, pred = law(), StubPredictor(bounce_idx=0)
-    z_first = m.step(0.0, 0.004, pred)
-    assert z_first == pytest.approx(Z_NOM)         # s = 0 at the first fit: no jump from the park pose
-    t_contact_cmd = pred.t_impact - m.tau_lag
-    z_at_contact = m.step(t_contact_cmd, 0.004, pred)
-    b, _ = pred.eval_lookahead(t_contact_cmd, m.tau_lag)
-    assert z_at_contact == pytest.approx(Z_NOM - m.alpha * b, abs=1e-9)   # s = 1 by the command's contact
+def test_first_fall_eases_in_from_where_the_paddle_waits():
+    for mode, z_wait in (("apex_pose", Z_NOM - 0.099 * 0.25), ("nominal", Z_NOM)):
+        m, pred = law(first_fall_from=mode), StubPredictor(bounce_idx=0)
+        assert m.z_start == pytest.approx(z_wait)
+        z_first = m.step(0.0, 0.004, pred)
+        assert z_first == pytest.approx(z_wait)    # no jump at the first fit from where the paddle waited
+        t_contact_cmd = pred.t_impact - m.tau_lag
+        z_at_contact = m.step(t_contact_cmd, 0.004, pred)
+        b, _ = pred.eval_lookahead(t_contact_cmd, m.tau_lag)
+        assert z_at_contact == pytest.approx(Z_NOM - m.alpha * b, abs=1e-9)   # the flight's own alpha by then
+
+
+def command_speed_one_lag_before_contact(mode, h0):
+    """(commanded paddle speed, the plain mirror's) one assumed lag before the command's contact, on a first fall
+    from h0 first fitted 45 ms after the release."""
+    m, pred = law(first_fall_from=mode, alpha_from="fit"), StubPredictor(h0=h0, bounce_idx=0)
+    dt, t, ts, zs = 0.004, 0.045, [], []
+    t_check = pred.t_impact - 2 * m.tau_lag
+    while t <= t_check + 2 * dt:
+        ts.append(t)
+        zs.append(m.step(t, dt, pred))
+        t += dt
+    k = int(np.searchsorted(ts, t_check))
+    _, vb = pred.eval_lookahead(ts[k], m.tau_lag)
+    return (zs[k + 1] - zs[k - 1]) / (ts[k + 1] - ts[k - 1]), -m.alpha * vb
+
+
+def test_a_low_first_fall_finds_the_paddle_already_rising_only_from_the_apex_pose():
+    """Waiting at the nominal height, the mirror term must ease in from 0: on a 15 cm drop the dip comes so late that
+    one arm lag before the contact the command is still going down, and the arm meets the ball with a still paddle
+    (in the drop set: 15 dead balls in 200, all low drops). From the apex pose it is already rising."""
+    v_nominal, v_mirror = command_speed_one_lag_before_contact("nominal", 0.15)
+    assert v_mirror > 0.15 and v_nominal < 0.0
+    for h0 in (0.15, 0.25):
+        v_apex, v_mirror = command_speed_one_lag_before_contact("apex_pose", h0)
+        assert v_apex > 0.75 * v_mirror
 
 
 def test_no_flight_holds_the_last_command():
@@ -101,7 +129,7 @@ def test_no_flight_holds_the_last_command():
         def predict_flight(self):
             return None
     m = law()
-    assert m.step(0.0, 0.004, Empty()) == Z_NOM
+    assert m.step(0.0, 0.004, Empty()) == m.z_start      # where the paddle waits for a drop
 
 
 def test_rebound_bridge_follows_the_predicted_rebound_after_the_contact():

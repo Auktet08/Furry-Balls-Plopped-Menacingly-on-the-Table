@@ -91,21 +91,43 @@ def test_joint_clamps_bound_speed_and_acceleration(guard):
 
 
 def test_rate_limiter_overshoots_a_far_target_and_braking_does_not(arm):
-    """A 6 cm jump of the target: the plain rate limiter runs past it; the braking limiter lands on it."""
+    """A 6 cm jump of the target: the plain rate limiter runs past it; both braking limiters land on it."""
     q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
     peaks = {}
-    for limiter in ("rate", "braking"):
+    for limiter in ("rate", "braking", "braking_acc"):
         g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, CFG.face_nominal, q0)
         target = park(dz=0.06)
         q_goal = g.solve_ik(target)[0]
         travel = [np.abs(g.guard(target, DT).q_cmd - q0) for _ in range(150)]
         moving = np.abs(q_goal - q0) > 1e-3                            # joints that travel more than 0.06 deg
         peaks[limiter] = np.max(np.array(travel)[:, moving] / np.abs(q_goal - q0)[moving])
-        if limiter == "braking":
+        if limiter != "rate":
             np.testing.assert_allclose(g.q_cmd, q_goal, atol=1e-6)     # lands on it within 0.6 s
     assert peaks["rate"] > 1.2                                         # >20% past the target on some joint
-    assert peaks["braking"] < 1.005                                    # never past it (the IK target itself shifts
+    assert peaks["braking"] < 1.005 and peaks["braking_acc"] < 1.005   # never past it (the IK target itself shifts
                                                                        # by ~0.02% as its seed moves)
+
+
+def test_braking_acc_follows_a_stroke_beyond_the_limit_most_closely(arm):
+    """A 2 cm, 3 Hz vertical stroke asks ~27 rad/s^2 of joint 2, above the 20 allowed: no limiter can follow it
+    exactly. "braking" counts on deceleration the reversing target leaves it without, and swings wide; "braking_acc"
+    allows for the target's own acceleration and stays closest (measured: rate 17.5, braking 6.6, braking_acc 3.7
+    deg at worst once settled)."""
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    x, y, z = CFG.face_nominal
+    worst = {}
+    for limiter in ("rate", "braking", "braking_acc"):
+        g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, CFG.face_nominal, q0)
+        errors = []
+        for k in range(int(3.0 / DT)):
+            t = k * DT
+            pose = PaddlePose(x, y, z + 0.02 * math.sin(2 * math.pi * 3.0 * t) * min(1.0, t / 0.5), 0.0, 0.0, YAW)
+            q_ik = g.solve_ik(pose)[0]
+            r = g.guard(pose, DT)
+            if t > 1.5:
+                errors.append(np.max(np.abs(r.q_cmd - q_ik)))
+        worst[limiter] = math.degrees(max(errors))
+    assert worst["braking_acc"] < 0.7 * worst["braking"] < 0.7 * worst["rate"]
 
 
 @pytest.mark.parametrize("limiter", ["rate", "braking", "braking_acc"])

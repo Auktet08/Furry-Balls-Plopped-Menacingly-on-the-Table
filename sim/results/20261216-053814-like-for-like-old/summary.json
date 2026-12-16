@@ -1,0 +1,91 @@
+{
+ "n": 200,
+ "seed": 0,
+ "rows": [
+  {
+   "variant": "noguard-a20",
+   "overrides": [
+    "control.guard.qdd_max=1000"
+   ],
+   "n": 200,
+   "pass": 146,
+   "pass_rate": 0.73,
+   "failures": {
+    "walk-off": 50,
+    "apex off-band": 4
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9952458005204449,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "runs_with_arm_clamp": 144,
+   "peak_tcp_speed": 1.1763855899204312,
+   "peak_tcp_acc": 232.6656714811401,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.700943883075812,
+    "wrist_deg": 18.39455649286467,
+    "limits_deg": 19.701072455779705,
+    "reach_m": 0.07659988154218145,
+    "inner_m": 0.1104129234673921,
+    "column_m": 0.07704504979287902
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  },
+  {
+   "variant": "noguard-a25",
+   "overrides": [
+    "control.guard.qdd_max=1000",
+    "arm.qdd_max=25"
+   ],
+   "n": 200,
+   "pass": 188,
+   "pass_rate": 0.94,
+   "failures": {
+    "walk-off": 7,
+    "apex off-band": 3,
+    "period doubling": 2
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9921000351967442,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "runs_with_arm_clamp": 98,
+   "peak_tcp_speed": 1.0892148032747755,
+   "peak_tcp_acc": 55.50341261566574,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.416343014377219,
+    "wrist_deg": 18.39455649286467,
+    "limits_deg": 19.416471587081112,
+    "reach_m": 0.07659988154218145,
+    "inner_m": 0.11006790341258457,
+    "column_m": 0.0788086066926072
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  }
+ ],
+ "wall_s": 138.2827999029996
+}

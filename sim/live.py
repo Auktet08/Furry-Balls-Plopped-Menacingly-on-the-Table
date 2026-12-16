@@ -66,15 +66,18 @@ class ControlLoop:
         self.lateral = LateralTiltController(cfg.lateral, cfg.face_nominal[:2])
 
         self.yaw = math.radians(cfg.handle_heading_deg)
-        self.park_pose = make_pose(*cfg.face_nominal, 0.0, 0.0, self.yaw)
+        # The backend leaves the arm at the nominal pose (its start move); between drops the paddle waits at the
+        # park pose, at the mirror's start height (the nominal height, or below it: MirrorConfig.first_fall_from).
+        self.start_pose = make_pose(*cfg.face_nominal, 0.0, 0.0, self.yaw)
+        self.park_pose = self.start_pose.with_position([*cfg.face_nominal[:2], self.mirror.z_start])
         self.launch_speed = math.sqrt(2 * cfg.g * cfg.mirror.h_target)   # v_out for the reflection-law tilt
 
         self.episode_active = False
         self.t_last_point = -math.inf
         self.committed_bounce = None      # bounce_idx of the last apex commitment
         self.releases_seen = 0            # the predictor's release count as of the last rally start
-        self.pose_cmd = self.park_pose    # what the controllers asked for last tick (before the shaper)
-        self.shaper = PoseShaper(cfg.shaper, self.park_pose, self.dt) if cfg.shaper.enabled else None
+        self.pose_cmd = self.start_pose   # what the controllers asked for last tick (before the shaper)
+        self.shaper = PoseShaper(cfg.shaper, self.start_pose, self.dt) if cfg.shaper.enabled else None
         self.episodes = 0
         self.ticks = 0
 

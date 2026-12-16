@@ -22,7 +22,7 @@ import numpy as np
 from sim.config import check_choice
 from sim.geometry import PaddlePose, roll_pitch_from_normal, stop_speed, tilt_angle
 
-JOINT_LIMITERS = ("braking", "braking_acc", "rate")     # GuardConfig.joint_limiter (limit_joint_step)
+JOINT_LIMITERS = ("braking_acc", "braking", "rate")     # GuardConfig.joint_limiter (limit_joint_step)
 
 
 class GuardFlag(enum.IntFlag):
@@ -140,12 +140,19 @@ class PoseGuard:
 
         joint_limiter "rate" (the design notes): a plain rate limiter. A target out of reach is approached at the
         limits and overshot, since the joint only starts to decelerate once it is past; behind the Cartesian shaper
-        the limit still binds on a quarter of the ticks (joint 2 needs ~4.8 rad/s^2 per m/s^2 at the working point),
-        and those overshoots throw the face centimetres off its path.
-        joint_limiter "braking" (the default): each joint closes on its target no faster than it can still brake to a
-        stop on it (sim/geometry.py stop_speed, relative to the target's own speed), so it never overshoots a still
-        target. Scaling every joint's change of speed by one factor instead (joints kept in step) was tried and
-        passed fewer drops (sim/README.md, "Results")."""
+        the datasheet's 20 rad/s^2 still binds on a quarter of a bouncing run's ticks (joint 2), and those overshoots
+        throw the face centimetres off its path.
+        joint_limiter "braking": each joint closes on its target no faster than it can still brake to a stop on it
+        (sim/geometry.py stop_speed, relative to the target's own speed), so it never overshoots a target moving at
+        a steady speed. But it counts on its full deceleration, and when the target itself accelerates toward the
+        joint (the shaped command reversing at more than the joint can) that deceleration isn't there: the joint
+        overshoots, chases back, and settles into a swing far larger than the command's.
+        joint_limiter "braking_acc" (the default): as "braking", with the braking it counts on reduced by the
+        target's own acceleration toward the joint (never below brake_floor x qdd_max). A 2 cm, 3 Hz stroke (27 rad/s^2
+        asked of joint 2) is followed within 3.7 deg instead of 6.6 ("braking") or 17.5 ("rate"); on the standard
+        drops at 20 rad/s^2: 141 passes against 122 for "braking" (sim/README.md, "Results").
+        Scaling every joint's change of speed by one factor instead (joints kept in step) was tried and passed fewer
+        drops."""
         c = self.cfg
         a = c.qdd_max
         qd_wanted = (q_raw - self.q_cmd) / dt

@@ -169,7 +169,7 @@ def build_episode(cfg, logger=None, record=False):
     ctl = cfg.control
     model = scene.model_for(cfg.physics)
     mount_tilt = tilt_matrix(cfg.drop.tilt_bias_deg)
-    # the arm starts at rest at the park pose, as the real arm does after its start-up move
+    # the arm starts at rest at the nominal pose, as the real arm does after its start-up move
     q_start = scene.start_q(model, ctl.face_nominal, ctl.handle_heading_deg, normal=mount_tilt @ [0.0, 0.0, 1.0])
     backend = MuJoCoSimBackend(ctl, cfg.arm, scene.Arm(model), q_start, rng, mount_tilt=mount_tilt)
     camera = SimCamera(cfg.camera, ctl.face_nominal, cfg.physics.g, rng)

@@ -71,10 +71,10 @@ with drag, the analytic impact law of sim/impact.py, grip slip).
 | `geometry.py` | `PaddlePose` (x, y, z, roll, pitch, yaw; normal = Ry(pitch) Rx(roll) z), rotations, `move_toward`, `smoothstep` |
 | `ballistics.py` | `Arc` (fixed-g flight) and `fit_arc`; drag; the steady bounce that gives alpha_0 |
 | `predictor.py` | `BallPredictor`: release detection, arc fits, rebound and break detection, `eval_lookahead`, `predict_flight` |
-| `mirror.py` | `MirrorLaw`: the vertical mirror law with energy gain, refit blend, contact hold, first-fall ease |
+| `mirror.py` | `MirrorLaw`: the vertical mirror law with energy gain, refit blend, predicted-rebound bridge, cubic turn at a contact, first-fall ease from where the paddle waits |
 | `controller.py` | `LateralTiltController`: follow box, level first bounces, reflection tilt, drift integral, slews, freeze |
 | `shaper.py` | `PoseShaper`: the Cartesian target shaper between the controllers and the guard |
-| `guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps (overshoot-free) |
+| `guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps (braking: no overshoot on a steady target, and it allows for the target's own acceleration) |
 | `backend.py` | The `ArmBackend` interface (`send_pose_guarded`, `shutdown`) and `ArmFeedback` |
 | `sim_backend.py` | `MuJoCoSimBackend`: guard -> command-path model (sim/command_path.py) |
 | `lite6_backend.py` | `Lite6Backend`: the real arm through the xArm SDK |
@@ -86,7 +86,7 @@ with drag, the analytic impact law of sim/impact.py, grip slip).
 | `calibration.py`, `fit_transform.py` | The tracker-to-base transform; Kabsch fit from matched points (lab procedure in its docstring) |
 | `fit_lag.py` | Fit the arm's dead time and servo filter from a live run's cycle log |
 | `lite6_check.py` | Read-only checks of the real arm: identity, errors, TCP and FK against the model, RPY convention, start-move path |
-| `motion_test.py` | Scripted paddle motion without a ball (eased sines up to the shaper's limit), logged for `fit_lag` |
+| `motion_test.py` | Scripted paddle motion without a ball, logged: eased sines inside the datasheet limits for first motions and `fit_lag`, and `--probe` strokes (~22 and ~27 rad/s² on joint 2) that measure how much joint acceleration the arm follows |
 | `scene.py` | The MuJoCo model (Menagerie Lite 6 + clamp + paddle), `Arm` (FK, IK, Jacobian, envelope), working pose |
 | `command_path.py` | The arm's response model: dead time + critically damped filter + joint clamps; `fit_from_log` |
 | `camera.py` | `SimCamera` |
@@ -115,6 +115,7 @@ with drag, the analytic impact law of sim/impact.py, grip slip).
 .venv/bin/python -m sim.lite6_check --ip <arm ip>                   # read-only: must say PASS
 .venv/bin/python -m sim.motion_test --backend lite6 --ip <arm ip> --scale 0.25
 .venv/bin/python -m sim.fit_lag sim/results/<stamp>-motion-lite6/cycles.npz   # then --set arm.lag=... in the sim
+.venv/bin/python -m sim.motion_test --backend lite6 --ip <arm ip> --probe --set control.guard.qdd_max=25
 .venv/bin/python -m sim.live --backend lite6 --ip <arm ip>
 .venv-calib/bin/python -m sim.live_send live --transform calib/tracker_to_base.json
 ```
@@ -127,17 +128,27 @@ Every live run writes `config.json`, `summary.json` (ticks, episodes, points rec
 The standard 200 drops (seed 0): release within 3 cm of the face centre, 15–45 cm high, mount tilt ±1°, and the
 arm's dead-time share, restitution, drag, camera latency and noise and calibration error all drawn per drop. A run
 passes if the ball is still bouncing in band after 10 s. All rows: 250 Hz control loop, the simulated arm's
-response = dead time + servo filter (40 ms lag) with the Lite 6's joint clamps (180°/s, 20 rad/s²).
+response = dead time (±2 ms jitter) + servo filter (40 ms lag) with the Lite 6's joint clamps (180°/s, 20 rad/s²),
+unless a row says otherwise. Differences of a few drops are within the set's noise.
 
 ### Where each version stands
 
 | Code | Pass | Main failures | Folder |
 |---|---|---|---|
-| Before the refactor (`feat/lite6-arm`: mirror + Cartesian shaper), 500 Hz | 155/200 (77.5%) | walk-off 42 | not committed (baseline worktree) |
-| Before the refactor, 250 Hz | 156/200 (78%) | walk-off 40 | not committed (baseline worktree) |
+| Before the refactor (`feat/lite6-arm`: mirror + Cartesian shaper), 500 Hz | 155/200 (77.5%) | walk-off 42 | `20261216-033217-old-500hz-n200` |
+| Before the refactor, 250 Hz | 156/200 (78%) | walk-off 40 | `20261216-033320-old-250hz-n200` |
 | Branch 1 (`refactor/arch-pseudocode`): the design notes as written | 0/200 | walk-off 189, apex runaway 7, dead ball 4 | `20261216-034857-arch1-pseudocode-n200` |
-| **Branch 2 (`refactor/arch-combined`) defaults**, guard at the datasheet 20 rad/s² | **106/200 (53%)** | walk-off 65, off-band 14, dead ball 14 | `20261216-042750-arch2-combined-n200` |
-| Branch 2 with `control.guard.qdd_max=25` | 125/200 (62.5%) | walk-off 54, dead ball 16 | `20261216-042554-ladder6-guard-limit` |
+| **Branch 2 (`refactor/arch-combined`) defaults**: guard at the datasheet 20 rad/s², the simulated arm clamping at 20 too | **141/200 (70.5%)** | walk-off 50, off-band 7 | `20261216-053539-final-limits` |
+| Branch 2, guard and arm at 25 | 190/200 (95%) | walk-off 6 | `20261216-052316-first-fall-apex-pose` |
+| Before the refactor, its arm at 25 / 30 | 192 / 196 (96 / 98%) | off-band 5, walk-off 3 / walk-off 2 | `20261216-050825-old-250hz-a25`, `-051108-old-250hz-a30` |
+| Branch 2, guard and arm at 30 | 196/200 (98%) | walk-off 2, off-band 2 | `20261216-053539-final-limits` |
+
+The old code had no joint clamp in its guard: only the simulated arm's own clamp limited it. Branch 2 with no
+guard clamp either: 146 with the arm at 20, 188 at 25 (`like-for-like-old`). With an arm that can do 25 rad/s² or
+more the two codes are level (188 or 190 against 192, a few drops apart). At the datasheet's 20, branch 2 trails
+by 15: the guard's clamp costs 5 of them (141 against 146), and the other 10 (146 against 156, mostly walk-offs in
+both) are not traced yet. Most walk-offs at 20 come from the simulated arm's jitter ("Joint acceleration" below),
+so the lab probe decides how much of this gap is real.
 
 ### The ladder (branch 2, cumulative, same drops)
 
@@ -154,38 +165,81 @@ stays selectable, so every row is a `sweep compare` variant on the same code.
 | + alpha from each flight's fit (`mirror.alpha_from`) | 33 | walk-off 156 | no step in the command when alpha is committed at the apex (b largest there) |
 | + drift gain 0.3 (`lateral.drift_gain`) | 43 | walk-off 148 | the old controller's gain |
 | + level face on the first bounce only (`lateral.level_through_bounce=0`) | 71 | walk-off 114 | a level second bounce lets the first bounce's sideways speed walk the ball off |
-| + overshoot-free joint limiter (`guard.joint_limiter=braking`) | **106** | walk-off 65 | see below |
-| (guard limit 25 or 30 rad/s² instead of 20) | 125 | walk-off 54 | same as no joint clamp at all (125) |
+| + overshoot-free joint limiter (`guard.joint_limiter=braking`) | 106 | walk-off 65 | see "The guard's joint clamp" |
+| + braking that allows for the target's own acceleration (`guard.joint_limiter=braking_acc`, `brake_floor=0.05`) | 121 | walk-off 59, dead ball 12 | the same section |
+| + the first fall from the mirror's apex pose (`mirror.first_fall_from=apex_pose`) | **141** | walk-off 50 | see "Dead balls" |
 
 Tried and dropped (same drops, on top of the row before): no lateral freeze before impact (69 vs 71); 6 frames
 before a rebound flight is fitted (92 vs 106); clamping the total tilt instead of each axis (no change: the 6° clamp
 never binds); shaper vertical limit 4 m/s² instead of 5 (92 vs 106: more dead balls, the turn at a contact needs the
-acceleration); scaling every joint's speed change together instead of each joint braking on its own (94 vs 106).
+acceleration); scaling every joint's speed change together instead of each joint braking on its own (94 vs 106);
+faster sideways moves, shaper `acc_xy` 1 / 2 / 5 m/s² instead of 0.5 (82 / 59 / 2 vs 106: sideways acceleration
+adds to the joints' load); shaper vertical limit 4.5 with `braking_acc` (116 vs 121); `brake_floor` 0.01 / 0.1 /
+0.2 / 0.5 (125 / 121 / 115 / 108; 0.05 is the middle of the flat part). With the last row in place, "braking"
+instead of "braking_acc" passes 122 against 141.
+
+### Dead balls: where the paddle waits for a drop
+
+At 25/25 before the last row, all 15 dead balls were low drops (15–22 cm against the 25 cm target). The paddle
+waited at the nominal height, so the first-fall ease had to bring the mirror term in from 0: the whole dip came late
+in the fall, and one arm lag before the contact the command was still going down (on a 15 cm drop: −0.02 m/s where
+the mirror wants +0.21). The ball met a paddle that wasn't rising, left with less energy than it came with, the
+predicted rebound (which assumes the paddle rose) was too high, and every later contact repeated it (drop 50: paddle
+speed at contact ~0 where 0.27 m/s was asked; dead after 6 bounces). The code before the refactor waited at the
+mirror's own pose for a ball at the target apex, alpha_0 × h_target = 2.5 cm below nominal, and eased alpha from the
+value that matches it: most drops then need little or no ease. Brought back as `mirror.first_fall_from=apex_pose`:
+dead balls 15 → 0, and walk-offs 17 → 6, since many were the knock-on of a bad first contact (25/25: 164 → 190;
+no joint clamps at all: 173 → 195).
 
 ### The guard's joint clamp
 
 The design notes put a joint speed and acceleration clamp in the backend, a plain rate limiter on the streamed
-targets. Two things make it the biggest single cost after the vertical fixes:
-- at the working pose joint 2 needs ~4.8 rad/s² per m/s² of vertical paddle acceleration, so the shaper's 5 m/s²
-  (which the turn at a contact needs) asks ~24 rad/s², above the datasheet's 20, on a quarter of the ticks;
+targets. At the datasheet's 20 rad/s² it is the biggest single cost after the vertical fixes:
+- bouncing asks up to ~24 rad/s² of joint 2 on about a quarter of the ticks (a pure vertical stroke asks ~3.75
+  rad/s² per m/s² of paddle acceleration; the rest comes with the sideways and tilt moves);
 - a rate limiter that is behind its target only starts to decelerate once it is past it, so each of those stretches
   ends in an overshoot. On drop 0 the guard's own joint 2 target swung 12° past the IK solution, and the face ended
   6–8 cm above its command and tilted 10–14°.
 
-The "braking" limiter closes on each joint's target no faster than it can still stop on it (the shaper's own rule,
-per joint): 69 → 106. It still falls behind while the demand stays above the limit. At 25 rad/s² it never binds,
-and the guard then costs nothing (125, the same as no clamp).
+"braking" closes on each joint's target no faster than it can still stop on it (the shaper's own rule, per joint):
+69 → 106. It assumes the target keeps its speed while the joint brakes. The shaped command reversing at a contact
+breaks that: it accelerates toward the joint harder than the joint can, the joint overshoots, chases back, and the
+guard settles into a bang-bang swing (on drop 0: joint 2 between ±3 rad/s, the face ±75 mm around a ±30 mm
+command, the acceleration clamp acting on every tick). "braking_acc" counts on only the braking left after the
+target's own acceleration toward the joint (never below `brake_floor` × the limit): 106 → 121 (122 → 141 with the
+apex-pose first fall). On a 2 cm, 3 Hz stroke (27 rad/s² asked) the worst joint error is 3.7° against 6.6°
+("braking") and 17.5° ("rate").
 
-**Before raising the limit on the real arm**, run `sim.motion_test` with `--set control.guard.qdd_max=25`. Its
-2.5 Hz segment moves the paddle at the shaper's 5 m/s², asking ~24 rad/s² of joint 2. Watch for controller C-codes,
-and check in the cycle log that q_actual follows q_cmd. If the arm takes it, bounce with `control.guard.qdd_max=25`.
+### Joint acceleration: the setting that matters most
 
-### Still behind the old code (62.5% against 78% with the limit raised)
+Guard and simulated arm at the same limit (branch 2 defaults otherwise):
 
-Not found tonight. Pieces of the old controller not brought back:
-- its lateral moves were cosine moves timed from the commitment;
-- its drift integral used the measured impact positions (the camera's impact events), where the new one uses the
-  predicted ones;
-- its first fall started from the mirror's pose for the target apex, not the park height.
+| limit, rad/s² | 20 | 22 | 25 | 30 |
+|---|---|---|---|---|
+| pass of 200 | 141 | 169 | 190 | 196 |
 
-The remaining failures are mostly walk-off: lateral, not vertical (impact speed ratio 0.98).
+At 20, much of the loss is the simulated arm, not the controller. Its model (dead time with ±2 ms jitter, servo
+filter, then a hard clamp at its limit) is pessimistic at exactly that point: when the guard's command rides at the
+limit, the jitter alone pushes the filtered command past the arm's clamp, which then overshoots like the old rate
+limiter (the motion test's probe on the simulated arm: 16° of tracking error where the lag explains 4°, and the
+arm still swinging after the motion stops). Holding the controller fixed at guard 20:
+
+| the simulated arm | pass |
+|---|---|
+| clamps at 20, 2 ms jitter (the default) | 141 |
+| clamps at 20, no jitter | 184 |
+| follows the guard (no clamp of its own) | 183 |
+| clamps at 25 (an arm with headroom over the datasheet) | 180 |
+| guard 18 against an arm at 20 (a margin) | 124 |
+
+And with an arm that does 25: guard 20 / 22 / 23 / 25 pass 180 / 187 / 187 / 190, so the guard can sit at what the
+arm follows, with no margin below it. A margin below an arm that can't do more doesn't help either: 18 against
+20 loses authority (124 against 141). Which of these rows the real arm is, `sim.motion_test --probe` measures
+(docs/lab-bringup-lite6.md, step 3): the 2.75 and 3 Hz strokes ask ~22 and ~27 rad/s², and the report compares each
+segment's worst tracking error with what the lag alone explains.
+
+The lag matters less: a real lag of 50 ms against the 40 the controller assumes takes 25/25 from 190 to 187. Fit it
+(sim.fit_lag) all the same.
+
+The remaining failures at 20/20 are mostly walk-off (50); without the arm's jitter they fall to 7, so most of them
+are the arm-model effect above. At 25/25: walk-off 6, off-band 2, period doubling 2.

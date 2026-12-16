@@ -39,13 +39,15 @@ Copy the stereo calibration session (`calib/20261213-161233`, not in git) onto t
 ```
 
 It asks before moving. connect() clears warnings (not errors), enables the arm, sets the payload (0.25 kg) and the
-paddle-face TCP, moves to the start pose at 15°/s in Mode 0, checks it arrived, switches to Mode 1 and streams the
-park pose (no ball points: the loop stays parked). Check:
-- in Studio: TCP about [0, 400, 250] mm, roll and pitch about 0, yaw about 45°; payload 0.25 kg;
+paddle-face TCP, moves to the start pose (the nominal face pose, [0, 400, 250] mm) at 15°/s in Mode 0, checks it
+arrived, switches to Mode 1 and streams. With no ball points the loop eases the paddle 2.5 cm straight down to the
+park pose, where it waits for a drop (the mirror's own pose for a ball at the target apex), and holds it. Check:
+- in Studio: TCP about [0, 400, 225] mm after the first half second, roll and pitch about 0, yaw about 45°;
+  payload 0.25 kg;
 - the summary line: tick lateness p99 well under 4 ms, 0 skipped ticks;
 - the arm stops (state 4) at the end. Ctrl+C at any time stops it too.
 
-## 3. Scripted motion and the lag fit
+## 3. Scripted motion, the lag fit, and the acceleration probe
 
 ```bash
 .venv/bin/python -m sim.motion_test --backend lite6 --ip <ip> --scale 0.25
@@ -53,21 +55,52 @@ park pose (no ball points: the loop stays parked). Check:
 .venv/bin/python -m sim.fit_lag sim/results/<stamp>-motion-lite6/cycles.npz
 ```
 
-This runs the default config (the bouncing config, shaper on). The segments up to 2 Hz stay inside the datasheet's
-20 rad/s²; the 2.5 Hz one moves the paddle at the shaper's 5 m/s², which asks ~24 rad/s² of joint 2, so at the
-default `control.guard.qdd_max=20` the guard holds it back (`guard acted on` > 0 is expected there).
-
-The guard limit decides 53% vs 62.5% in sim (sim/README.md, "The guard's joint clamp"). To try 25, run the full
-motion test again with `--set control.guard.qdd_max=25`. Watch for controller C-codes; in the cycle log, q_actual
-should follow q_cmd through the 2.5 Hz segment. Only if both are clean, add `--set control.guard.qdd_max=25` to the
-bouncing runs (or put it in the saved config).
+This runs the default config (the bouncing config, shaper on). Every default segment stays inside the datasheet's
+20 rad/s² (the 2.5 Hz one asks ~18.5 of joints 2 and 6), so the guard should hardly act, and in the per-segment
+report each worst error should be close to its "lag alone" share.
 
 fit_lag prints the arm's lag (dead time + 2 × filter tau) and the `--set` lines that put it into the sim and the
-mirror:
+mirror. It takes the report's age (~5 ms: the SDK's angles come from a 100 Hz report) off the dead time by itself for
+a `-lite6` run folder. In sim, a real lag of 50 ms against the 40 the controller assumes costs 3 of 200 drops.
 - re-run the standard drops with them: `.venv/bin/python -m sim.sweep dropset --set arm.lag=... --set
   arm.dead_share=... --set control.mirror.tau_lag=...`;
 - if the pass rate holds, save that config (`sim/results/<stamp>-dropset/base_config.json`) and pass it to
   `sim.live --config` from now on.
+
+### How much joint acceleration does the arm follow? (sets `control.guard.qdd_max`)
+
+This is the setting that matters most in sim. Bouncing asks up to ~24 rad/s² of joint 2, and the pass rate climbs
+with the limit (guard and simulated arm at the same value; sim/README.md, "Joint acceleration"):
+
+| limit, rad/s² | 20 | 22 | 25 | 30 |
+|---|---|---|---|---|
+| pass of 200 | 141 | 169 | 190 | 196 |
+
+The datasheet says 20 (1145°/s²). How the controller treats more in Mode 1 (follows, clamps, or trips with a C-code)
+is not documented, and the sim's worst case is a hard clamp at exactly the guard's limit: then 2 ms of timing
+jitter makes the arm overshoot and swing (in the probe below, 16° of tracking error where the lag explains 4°). An
+arm that follows what the guard sends does far better at the same limit (guard 20: 183/200 against 141).
+
+```bash
+.venv/bin/python -m sim.motion_test --backend lite6 --ip <ip> --probe                                  # guard 20
+.venv/bin/python -m sim.motion_test --backend lite6 --ip <ip> --probe --set control.guard.qdd_max=25
+```
+
+The probe runs 2 cm strokes at 2.75 and 3 Hz (~22 and ~27 rad/s² asked of joints 2 and 6), with the shaper's
+vertical limit lifted for the run, so the guard's limit is what holds the joints back. Read each segment's line:
+"peak joint accel" (what was commanded) and "worst error ... vs ... lag alone". On the simulated arm: 3.0 vs 3.2°
+when it follows; 16 vs 4° (and still moving in the hold after) when it is clamping at that limit.
+
+Decide:
+- **clean at 25** (errors near the lag share, no C-codes, the hold after is still): bounce with
+  `--set control.guard.qdd_max=25` (sim: 190/200; no margin below what the arm follows is needed, 22 and 23 in front
+  of an arm that does 25 pass 187);
+- **clean at 20, not at 25**: probe 22 the same way; bounce with the highest clean value, never above it;
+- **not clean even at 20** (the error several times the lag share in the 2.75 and 3 Hz segments): the arm clamps at
+  or below the datasheet value. This is the case the sim's defaults model (141/200). Keep 20: a lower guard does
+  not help in sim (18: 124/200). Note the C-codes or the error ratio for the record.
+
+Put the chosen value into the saved config with the fitted lag.
 
 ## 4. Camera-to-base transform
 

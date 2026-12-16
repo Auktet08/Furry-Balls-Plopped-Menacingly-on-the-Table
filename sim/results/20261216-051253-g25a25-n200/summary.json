@@ -1,0 +1,41 @@
+{
+ "n": 200,
+ "pass": 164,
+ "pass_rate": 0.82,
+ "failures": {
+  "walk-off": 17,
+  "dead ball": 15,
+  "apex off-band": 2,
+  "period doubling": 1,
+  "apex low": 1
+ },
+ "survival_s_median": 10.0,
+ "bounces_median": 22.0,
+ "low_energy_share": 0.335,
+ "impact_speed_ratio_median": 0.9844303839396229,
+ "runs_with_guard_action": {
+  "clamped_to_box": 0,
+  "clamped_tilt": 0,
+  "ik_failed": 0,
+  "near_singularity": 0,
+  "speed_clamped": 0,
+  "accel_clamped": 45
+ },
+ "runs_with_arm_clamp": 97,
+ "peak_tcp_speed": 1.0592402160669898,
+ "peak_tcp_acc": 74.68078071516382,
+ "envelope_violations": 0,
+ "min_margin": {
+  "elbow_deg": 11.523484823331088,
+  "wrist_deg": 18.154214793666963,
+  "limits_deg": 21.523613396034982,
+  "reach_m": 0.07010620672320289,
+  "inner_m": 0.11839023040213859,
+  "column_m": 0.07796295564156752
+ },
+ "speed_probe": {
+  "limit_m_s": 0.25,
+  "runs_over": 198
+ },
+ "wall_s": 70.02852932099995
+}

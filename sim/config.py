@@ -58,7 +58,13 @@ class MirrorConfig:
     alpha_max: float = 0.30
     refit_blend_s: float = 0.050      # T_b: a change of curve is blended in over this long, s
     hold_share: float = 0.5           # after a contact the paddle keeps rising for this share of tau_lag
-    first_fall_ease: bool = True      # first fall after a drop: the mirror eases in from the park height
+    first_fall_ease: bool = True      # first fall after a drop: the mirror eases in from where the paddle waits
+    first_fall_from: str = "apex_pose"   # where the paddle waits for a drop, and so where the first-fall ease
+                                      # starts: "apex_pose" (the mirror's pose for the target apex, alpha_0 x
+                                      # h_target = 2.5 cm below nominal, alpha easing from the value that matches
+                                      # it; the code before the refactor) | "nominal" (the nominal height, the
+                                      # mirror term easing in from 0: low drops then meet a paddle that isn't
+                                      # rising, 15 dead balls in 200; sim/README.md "Results")
     # How each piece works (sim/mirror.py's docstring). Defaults: the winners of the comparison on the standard
     # drops (sim/README.md, "Results"); the design notes' choice is the other one.
     bridge: str = "rebound"           # after a predicted contact, until the new flight is fitted: "rebound" |
@@ -108,12 +114,17 @@ class GuardConfig:
     tilt_max_deg: float = 10.0        # face tilt clamp (a backstop behind the lateral controller's own)
     qd_max: list = field(default_factory=lambda: list(LITE6_QD_MAX))     # joint speed clamp, rad/s
     qdd_max: float = LITE6_QDD_MAX    # joint acceleration clamp, rad/s^2. The datasheet's 20 binds on joint 2 when
-                                      # bouncing (~24 asked); 25 passes 10 points more in sim. Raise it only once
-                                      # the arm has run sim.motion_test's 2.5 Hz segment at 25 without a trip
-    joint_limiter: str = "braking"    # how the clamps act: "braking" (never closes faster than it can stop, so no
-                                      # overshoot) | "rate" (a plain rate limiter, the design notes; sim/guard.py)
-                                      # | "braking_acc" (braking less the target's own acceleration toward the joint)
-    brake_floor: float = 0.2          # "braking_acc": braking never counted below this share of qdd_max
+                                      # bouncing: 141/200 pass in sim at 20, 169 at 22, 190 at 25, 196 at 30 (with
+                                      # the simulated arm able to do the same). Raise it only to what the real arm
+                                      # follows in sim.motion_test's probe segments (docs/lab-bringup-lite6.md, 3):
+                                      # never above the arm's own limit
+    joint_limiter: str = "braking_acc"   # how the clamps act (sim/guard.py limit_joint_step): "braking_acc" (never
+                                      # closes faster than it can stop, counting the target's own acceleration) |
+                                      # "braking" (the same, assuming the target holds its speed) | "rate" (a plain
+                                      # rate limiter, the design notes)
+    brake_floor: float = 0.05         # "braking_acc": braking never counted below this share of qdd_max (0.01: 125
+                                      # passes, 0.05 and 0.1: 121, 0.2: 115, 0.5: 108, measured before the apex-pose
+                                      # first fall; the middle of the flat part)
     wrist_singular_margin_deg: float = 8.0   # joint 5 at least this far from 0 (wrist singularity)
     joint_limit_margin_deg: float = 2.0      # every joint at least this far inside its range
     reach_margin: float = 0.0         # wrist centre at least this far inside the reach rule (scene.ARM), m

@@ -86,12 +86,17 @@ def restore_gc():
     gc.enable()
 
 
-def test_no_points_keeps_the_paddle_parked():
+def test_no_points_eases_the_paddle_to_park_and_keeps_it_there():
+    """From the nominal pose (where the backend's start move leaves the arm) down to the park pose, the mirror's start
+    height, eased; then it stays."""
     backend = RecordingBackend()
     loop = ControlLoop(CFG, backend, ScriptedSource([]), ManualClock())
-    run_ticks(loop, 0.2)
+    run_ticks(loop, 0.5)
     assert not loop.episode_active and loop.episodes == 0
-    assert all(p == loop.park_pose for p in backend.poses)
+    assert loop.park_pose.z == pytest.approx(loop.mirror.z_start) and loop.park_pose.z < CFG.face_nominal[2]
+    zs = np.array([p.z for p in backend.poses])
+    assert zs[0] < CFG.face_nominal[2] and np.max(np.abs(np.diff(zs))) <= CFG.loop.park_speed * DT + 1e-12
+    assert backend.poses[-1] == loop.park_pose
 
 
 def test_a_drop_starts_an_episode_and_the_mirror_drives_the_height():
@@ -103,7 +108,7 @@ def test_a_drop_starts_an_episode_and_the_mirror_drives_the_height():
     assert not gc.isenabled()                                          # no collector while the ball is in play
     assert loop.predictor.predict_flight() is not None
     zs = np.array([p.z for p in backend.poses])
-    assert zs[: int(t_release / DT)].max() == pytest.approx(CFG.face_nominal[2])   # parked while held
+    assert zs[int(t_release / DT) - 1] == pytest.approx(loop.park_pose.z)          # parked while held
     assert backend.poses[-1].z == loop.mirror.z_cmd                    # the height sent is the mirror's
     # z = z_nom - alpha s b: below park while the ball is high, back up toward park as it nears contact
     assert zs.min() < CFG.face_nominal[2] - 0.001
@@ -171,7 +176,7 @@ def test_stale_track_ends_the_episode_and_eases_back_to_park():
     t_stop = 0.65                                                     # the camera loses the ball mid-fall
     loop = ControlLoop(CFG, backend, ScriptedSource(held_then_dropped(0.5, 0.25, t_stop)), ManualClock())
     run_ticks(loop, t_stop)
-    lowest = min(p.z for p in backend.poses)
+    in_fall = [p.z for p in backend.poses[int(0.5 / DT):]]
     run_ticks_from = int(round(t_stop / DT))
     for k in range(run_ticks_from, run_ticks_from + int(round(1.5 / DT))):
         loop.tick(k * DT)
@@ -183,7 +188,8 @@ def test_stale_track_ends_the_episode_and_eases_back_to_park():
     after = [p.z for p in backend.poses[k_watchdog - 1:]]
     steps = np.abs(np.diff(after))
     assert steps.max() <= CFG.loop.park_speed * DT + 1e-9              # eased, never jumped
-    assert after[-1] == pytest.approx(CFG.face_nominal[2]) and lowest < after[-1]
+    assert after[-1] == pytest.approx(loop.park_pose.z)
+    assert max(in_fall) > loop.park_pose.z + 0.001                     # the mirror did move it during the fall
 
 
 def test_run_keeps_a_fixed_schedule_and_always_shuts_down():

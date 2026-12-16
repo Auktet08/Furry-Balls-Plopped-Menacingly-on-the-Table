@@ -1,0 +1,7526 @@
+[
+ {
+  "index": 16,
+  "config": {
+   "duration": 10.0,
+   "seed": 587833212,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4178362676891705,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7857501631576265,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.5630840152508108,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0008651167878209891,
+    "latency": 0.032694013310788334,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0025265877959514418,
+     0.003063603195749761,
+     -0.0004895253553390795
+    ],
+    "calib_rotvec_deg": [
+     0.0016157175914161867,
+     -0.09218084347643529,
+     -0.016735537899165022
+    ]
+   },
+   "drop": {
+    "dx": 0.02869112796218217,
+    "dy": 0.004587250149241023,
+    "height": 0.17631219183037364,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.51619405770573,
+     0.46416016673976856
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 4.185499999999846,
+   "bounces": 13,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.43978291653922613,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 12
+   },
+   "arm_clamp_ticks": 14,
+   "envelope": {
+    "peak_qd": [
+     0.3478029407406384,
+     1.6958274519211514,
+     0.5969340996339056,
+     0.5076963501790877,
+     0.3372906814928015,
+     1.4659851634892949
+    ],
+    "peak_tcp_speed": 0.4122412352945027,
+    "peak_elbow_speed": 0.3398709003996756,
+    "peak_tcp_acc": 12.019984041211046,
+    "max_jacobian_cond": 13.830119036017024,
+    "tcp_over_speed_probe_share": 0.25654853620955315,
+    "min_margin": {
+     "elbow_deg": 13.51690174698264,
+     "wrist_deg": 29.746245126042375,
+     "limits_deg": 23.517030319686533,
+     "reach_m": 0.1247054535637589,
+     "inner_m": 0.13312034171525944,
+     "column_m": 0.0788568253862196
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 317,
+    "hidden": 278,
+    "missing": 27
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.12224836180583476,
+    0.11969300250428705,
+    0.11809290340430961,
+    0.11681817287338819,
+    0.11373884409592733,
+    0.10758592903406672,
+    0.10598019444288254,
+    0.10779447906412154,
+    0.11065550486287923,
+    0.11220222287144765,
+    0.10968148788728838,
+    0.10416114968337642,
+    0.10281428387476049
+   ]
+  }
+ },
+ {
+  "index": 19,
+  "config": {
+   "duration": 10.0,
+   "seed": 1871181143,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4048494584765537,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.8040356029938814,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7451810391417564,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0011584728312262554,
+    "latency": 0.01676972236835434,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.003518573736056136,
+     0.0015019741883526873,
+     -0.002257930430466758
+    ],
+    "calib_rotvec_deg": [
+     -0.007805198961362534,
+     0.06314016233256632,
+     -0.2047050032944224
+    ]
+   },
+   "drop": {
+    "dx": 0.012247513130653349,
+    "dy": 0.016682518877078695,
+    "height": 0.2519131696657597,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.4743350022788413,
+     0.7208246697578495
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 5.640999999999039,
+   "bounces": 12,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.9593629910421427,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 13
+   },
+   "arm_clamp_ticks": 629,
+   "envelope": {
+    "peak_qd": [
+     0.4017670242690547,
+     2.2773229993191118,
+     1.1305974828748067,
+     0.46421642520277917,
+     0.40004421474421503,
+     2.704791129032315
+    ],
+    "peak_tcp_speed": 0.5758990003536174,
+    "peak_elbow_speed": 0.45592006446368744,
+    "peak_tcp_acc": 48.90327258016598,
+    "max_jacobian_cond": 15.363233419465915,
+    "tcp_over_speed_probe_share": 0.1486161251504212,
+    "min_margin": {
+     "elbow_deg": 16.290363663466444,
+     "wrist_deg": 29.542515126027816,
+     "limits_deg": 26.290492236170337,
+     "reach_m": 0.0895491509358371,
+     "inner_m": 0.14400263018292175,
+     "column_m": 0.07968582227379833
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 524,
+    "hidden": 237,
+    "missing": 36
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.2491152293420118,
+    0.23546636139515886,
+    0.2392307342342444,
+    0.23712717025959662,
+    0.2362636301154547,
+    0.22756334155028207,
+    0.19188899206275367,
+    0.2831762580747908,
+    0.28104942358210616,
+    0.2569149138596996,
+    0.2516760232111776,
+    0.2531382203992184
+   ]
+  }
+ },
+ {
+  "index": 26,
+  "config": {
+   "duration": 10.0,
+   "seed": 161896083,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.3789802961747463,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9968671546143578,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.5348297180568571,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.001054520468482698,
+    "latency": 0.021129808354871105,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0009441697997745061,
+     0.0036919371552468156,
+     -0.0006169496170052614
+    ],
+    "calib_rotvec_deg": [
+     0.013179886202994396,
+     -0.09524708070487593,
+     0.08166086104911585
+    ]
+   },
+   "drop": {
+    "dx": -0.008580688564378948,
+    "dy": 0.016367945771937224,
+    "height": 0.19302831297672104,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.306106436736576,
+     -0.6372244232232773
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 9.285000000001078,
+   "bounces": 21,
+   "apex_last3s": {
+    "n": 5,
+    "mean": 0.2509965181401915,
+    "min": 0.247023439770494,
+    "max": 0.2530172266667542
+   },
+   "impact_speed_ratio_median": 0.9913467085263724,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 8,
+   "envelope": {
+    "peak_qd": [
+     0.6193597082177222,
+     1.8923404327115725,
+     0.9336970062418789,
+     0.4122495689443754,
+     0.590473276227953,
+     1.805654422801016
+    ],
+    "peak_tcp_speed": 0.482201542260489,
+    "peak_elbow_speed": 0.3797287411985469,
+    "peak_tcp_acc": 12.375615389065171,
+    "max_jacobian_cond": 16.03778138757049,
+    "tcp_over_speed_probe_share": 0.19898950641274776,
+    "min_margin": {
+     "elbow_deg": 23.93788384648777,
+     "wrist_deg": 19.128954976018523,
+     "limits_deg": 29.128480998231286,
+     "reach_m": 0.0777177542694315,
+     "inner_m": 0.14833013609113832,
+     "column_m": 0.07812415887824764
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 778,
+    "hidden": 414,
+    "missing": 42
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.13739831064976543,
+    0.15128085220280965,
+    0.1580949856520038,
+    0.16835564351384766,
+    0.1817490738004241,
+    0.21074002581020307,
+    0.26626828706215244,
+    0.2513027087484634,
+    0.24937190891162841,
+    0.24840911546284994,
+    0.2569712096960805,
+    0.2516057908217616,
+    0.25408920357167464,
+    0.2599763516416152,
+    0.24896875191899187,
+    0.25398078727741297,
+    0.25236739253291923,
+    0.25216097119396047,
+    0.25041356053682967,
+    0.247023439770494,
+    0.2530172266667542
+   ]
+  }
+ },
+ {
+  "index": 32,
+  "config": {
+   "duration": 10.0,
+   "seed": 2076356024,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.48866972675381265,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7825998508615795,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.47736409169515465,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0010593153270703362,
+    "latency": 0.010848579230517321,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.004997783002897018,
+     -0.0001746237799832703,
+     0.0010800066508044022
+    ],
+    "calib_rotvec_deg": [
+     0.11540845689516899,
+     -0.34725278099239765,
+     0.20643320742056037
+    ]
+   },
+   "drop": {
+    "dx": 0.020258522476124436,
+    "dy": -0.013028909469417453,
+    "height": 0.17276348343090384,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.14211988282842314,
+     0.13474465139712577
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 5.249999999999256,
+   "bounces": 22,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.394490124877065,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 4
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.4107699010374658,
+     1.5657044240546316,
+     0.6602808293997691,
+     0.6095115320891816,
+     0.4249786262188684,
+     1.484567281174538
+    ],
+    "peak_tcp_speed": 0.38560809725148,
+    "peak_elbow_speed": 0.31392037263550093,
+    "peak_tcp_acc": 9.509081521459919,
+    "max_jacobian_cond": 13.441292511177702,
+    "tcp_over_speed_probe_share": 0.2448849104859335,
+    "min_margin": {
+     "elbow_deg": 19.72251999147742,
+     "wrist_deg": 29.393271569129368,
+     "limits_deg": 29.722648564181313,
+     "reach_m": 0.13563146222592137,
+     "inner_m": 0.15201989645196096,
+     "column_m": 0.07887883374618174
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 336,
+    "hidden": 373,
+    "missing": 41
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11897292061282239,
+    0.1200635361340491,
+    0.11606781303558739,
+    0.11171433681243609,
+    0.10969943286259132,
+    0.11137300484890017,
+    0.1203307755404841,
+    0.11989471151640277,
+    0.11969878105168319,
+    0.1256101890476605,
+    0.1167121726401873,
+    0.09915837712423287,
+    0.09024891152705583,
+    0.08296648425168263,
+    0.07293922217552717,
+    0.04869204489182838,
+    0.004196240344805702,
+    0.01649482190813828,
+    0.022769448771337908,
+    0.0012285370708453591,
+    0.0028415198125454344,
+    0.0021001453022672645
+   ]
+  }
+ },
+ {
+  "index": 35,
+  "config": {
+   "duration": 10.0,
+   "seed": 1194835097,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4942671884338039,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9759234552572431,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.6405308002364076,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0012488239399596468,
+    "latency": 0.01675489292364313,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.00271772276959897,
+     0.002118882975250763,
+     -0.001577032939985149
+    ],
+    "calib_rotvec_deg": [
+     -0.04054292523022577,
+     -0.12822579180026275,
+     0.1250679717398881
+    ]
+   },
+   "drop": {
+    "dx": 0.016162865975755912,
+    "dy": 0.015713571351818945,
+    "height": 0.18168642491474934,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.6545186611260314,
+     0.6473082700332551
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 4.038499999999927,
+   "bounces": 15,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.31187574637558074,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 56,
+   "envelope": {
+    "peak_qd": [
+     0.5669251540375237,
+     1.5971351417977675,
+     0.5763053796742181,
+     0.39414119131634484,
+     0.5262498811530731,
+     1.5167923670766914
+    ],
+    "peak_tcp_speed": 0.43911245295594653,
+    "peak_elbow_speed": 0.3205792626461558,
+    "peak_tcp_acc": 11.424466287301911,
+    "max_jacobian_cond": 14.359323994902539,
+    "tcp_over_speed_probe_share": 0.2212529738302934,
+    "min_margin": {
+     "elbow_deg": 29.796661801281246,
+     "wrist_deg": 29.338834030309478,
+     "limits_deg": 39.33836005252224,
+     "reach_m": 0.11072727113202396,
+     "inner_m": 0.1763731844732419,
+     "column_m": 0.0792218111000707
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 282,
+    "hidden": 298,
+    "missing": 24
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.13382302676728525,
+    0.14478854835236607,
+    0.14434840357310225,
+    0.13920267295653915,
+    0.1310590749993905,
+    0.12001225947330207,
+    0.10615767895341838,
+    0.0934158025232974,
+    0.08277427686022631,
+    0.0606809632657927,
+    0.021020501139907333,
+    0.051734655325165524,
+    0.02372099881551154,
+    0.017338823686539717,
+    0.01233043684401064
+   ]
+  }
+ },
+ {
+  "index": 38,
+  "config": {
+   "duration": 10.0,
+   "seed": 1968629917,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5342729211975584,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6281558856480717,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.5816019979100977,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0011052319428560236,
+    "latency": 0.022540870126157735,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0036469075599561075,
+     -0.0038678011416871947,
+     0.00022245932910298395
+    ],
+    "calib_rotvec_deg": [
+     -0.3754451618022601,
+     0.07749316475464993,
+     -0.21354215502006196
+    ]
+   },
+   "drop": {
+    "dx": 0.009576073707898232,
+    "dy": 0.006493020527032173,
+    "height": 0.1665041077502552,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.33393392780327225,
+     0.4515080833396623
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 4.245499999999812,
+   "bounces": 18,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.3928255174819575,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 1
+   },
+   "arm_clamp_ticks": 32,
+   "envelope": {
+    "peak_qd": [
+     0.35430409123563716,
+     1.7376049050998073,
+     0.7251147242761657,
+     0.5783628604152123,
+     0.3956312578149492,
+     1.462301207465977
+    ],
+    "peak_tcp_speed": 0.3844966830763196,
+    "peak_elbow_speed": 0.34793179575085814,
+    "peak_tcp_acc": 9.919386118659334,
+    "max_jacobian_cond": 13.534770423989238,
+    "tcp_over_speed_probe_share": 0.19345011424219344,
+    "min_margin": {
+     "elbow_deg": 21.222655022679028,
+     "wrist_deg": 27.377109965925968,
+     "limits_deg": 31.22278359538292,
+     "reach_m": 0.13379237013569156,
+     "inner_m": 0.1493998416697832,
+     "column_m": 0.07891062059837084
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 284,
+    "hidden": 320,
+    "missing": 26
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11460698514259199,
+    0.11578947960525215,
+    0.1142187260189575,
+    0.11406796350768639,
+    0.11250055752375193,
+    0.10901105502258635,
+    0.10566339270155256,
+    0.10238795200330153,
+    0.09719035099164447,
+    0.09096820427765778,
+    0.08115671925549472,
+    0.06380085635645272,
+    0.04316466705895866,
+    0.009815454208148666,
+    0.02035311834761888,
+    0.012871405132316494,
+    0.008710882420678134,
+    0.006175411710821865
+   ]
+  }
+ },
+ {
+  "index": 40,
+  "config": {
+   "duration": 10.0,
+   "seed": 1097279273,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.39702918112343033,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.976775834349252,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.43274631516575573,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0007806025870244752,
+    "latency": 0.03307547471544267,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0026367933645848897,
+     0.003705533043101933,
+     -0.0014989500018871282
+    ],
+    "calib_rotvec_deg": [
+     -0.13148723027884246,
+     -0.0896988844173706,
+     0.11785626896468472
+    ]
+   },
+   "drop": {
+    "dx": 0.0008422300671270833,
+    "dy": 0.021136203942037825,
+    "height": 0.16928610641488134,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.13337332802591995,
+     0.6909122503213605
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.233000000000247,
+   "bounces": 10,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.2776566837944579,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.2557862013324397,
+     1.4930705289363273,
+     0.5707271395899678,
+     0.32046581399203156,
+     0.265811603007174,
+     1.2826100615437768
+    ],
+    "peak_tcp_speed": 0.3560811692064279,
+    "peak_elbow_speed": 0.2990260682379759,
+    "peak_tcp_acc": 8.602367081942228,
+    "max_jacobian_cond": 13.849550185440288,
+    "tcp_over_speed_probe_share": 0.12962962962962962,
+    "min_margin": {
+     "elbow_deg": 19.51957974274109,
+     "wrist_deg": 29.706768573792132,
+     "limits_deg": 29.519708315444984,
+     "reach_m": 0.12301278469893362,
+     "inner_m": 0.1559925693287707,
+     "column_m": 0.07950281282197502
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 199,
+    "hidden": 176,
+    "missing": 13
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11145669004514774,
+    0.10663118670832958,
+    0.10213768851433985,
+    0.10224330960961914,
+    0.09558265450043774,
+    0.06847847822945013,
+    0.030535620338829672,
+    0.0040113195088957165,
+    0.013596443390719859,
+    0.005501393667411203
+   ]
+  }
+ },
+ {
+  "index": 41,
+  "config": {
+   "duration": 10.0,
+   "seed": 468434833,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4735650539835052,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9466106067913831,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.36778272022615216,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.000996849490137303,
+    "latency": 0.03230772275536528,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0028453851617835034,
+     0.0034831281490767816,
+     0.001002137980585972
+    ],
+    "calib_rotvec_deg": [
+     0.03089491261487305,
+     -0.21962369100651694,
+     -0.07505542584617554
+    ]
+   },
+   "drop": {
+    "dx": -0.026789469980977133,
+    "dy": 0.007400402099258167,
+    "height": 0.15886913336591657,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.7039167378383566,
+     0.6324934088437917
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.8540000000004544,
+   "bounces": 12,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.25431716266587806,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 20
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.368800791114349,
+     1.6996357505951538,
+     0.656501291559775,
+     0.28805671800766736,
+     0.28777082045159635,
+     1.2921560017522933
+    ],
+    "peak_tcp_speed": 0.37796294811266845,
+    "peak_elbow_speed": 0.3403009542196016,
+    "peak_tcp_acc": 8.009929500691312,
+    "max_jacobian_cond": 13.478002080670096,
+    "tcp_over_speed_probe_share": 0.15647668393782382,
+    "min_margin": {
+     "elbow_deg": 12.195753869827081,
+     "wrist_deg": 25.17291281493079,
+     "limits_deg": 22.195882442530973,
+     "reach_m": 0.1339454795388167,
+     "inner_m": 0.12353462381380931,
+     "column_m": 0.07935978631292459
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 231,
+    "hidden": 215,
+    "missing": 17
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11174907570627834,
+    0.11427761439011552,
+    0.11137886751615,
+    0.11080824022395447,
+    0.11032919864047092,
+    0.09836845066700167,
+    0.08079393726576584,
+    0.06216158001618938,
+    0.03123844115048674,
+    0.01562988231221729,
+    0.011172238012940205,
+    0.009289274759448574
+   ]
+  }
+ },
+ {
+  "index": 50,
+  "config": {
+   "duration": 10.0,
+   "seed": 1492698423,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.48187004786701065,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7388903076286351,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.3358470613356024,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0014463442360727568,
+    "latency": 0.03928172334212957,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0001909300388927785,
+     -0.003035295274300567,
+     -0.0023003752989106843
+    ],
+    "calib_rotvec_deg": [
+     0.07676072919567256,
+     -0.19074090898349785,
+     -0.25718735115403074
+    ]
+   },
+   "drop": {
+    "dx": 0.010076672461551115,
+    "dy": -0.017112432339053726,
+    "height": 0.15306146028590428,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.24638758714114783,
+     0.08004594482264604
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 1.202999999999903,
+   "bounces": 6,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": -0.04665229859431931,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.22658642285233072,
+     1.2386483185751678,
+     0.3673462853634047,
+     0.22300603683836673,
+     0.19838519892350878,
+     1.1532860141450039
+    ],
+    "peak_tcp_speed": 0.3227753071496537,
+    "peak_elbow_speed": 0.2486438503197935,
+    "peak_tcp_acc": 7.687949432563276,
+    "max_jacobian_cond": 13.440925596319008,
+    "tcp_over_speed_probe_share": 0.041666666666666664,
+    "min_margin": {
+     "elbow_deg": 24.456047574497408,
+     "wrist_deg": 28.432111488367354,
+     "limits_deg": 34.4561761472013,
+     "reach_m": 0.13561440022970278,
+     "inner_m": 0.16154755960360467,
+     "column_m": 0.07938242745973548
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 152,
+    "hidden": 103,
+    "missing": 10
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.09870578670778596,
+    0.08339460660825687,
+    0.05934988990894685,
+    0.019199969347868606,
+    0.008581375479076558,
+    0.01624238549828838
+   ]
+  }
+ },
+ {
+  "index": 51,
+  "config": {
+   "duration": 10.0,
+   "seed": 1765960191,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4164769485851385,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6101864359308831,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.3375986442431826,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0014557454339705817,
+    "latency": 0.014085587400023306,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.003483703355393455,
+     -0.001600499330285754,
+     -0.004867516190164861
+    ],
+    "calib_rotvec_deg": [
+     0.327954933895559,
+     -0.22479931686286625,
+     0.27062979920997393
+    ]
+   },
+   "drop": {
+    "dx": -0.018948425361359603,
+    "dy": 0.010921238763546122,
+    "height": 0.18400593662204046,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.9187555069581903,
+     0.9659341411576976
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 3.60000000000017,
+   "bounces": 15,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.32524028458084625,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.4352588891756881,
+     1.4075263773068722,
+     0.5277633393656216,
+     0.4496046628975727,
+     0.4268235406544303,
+     1.346145223726388
+    ],
+    "peak_tcp_speed": 0.39611513229711337,
+    "peak_elbow_speed": 0.28178696603265413,
+    "peak_tcp_acc": 8.104505638739576,
+    "max_jacobian_cond": 14.865905523747056,
+    "tcp_over_speed_probe_share": 0.22415291051259775,
+    "min_margin": {
+     "elbow_deg": 29.962314917302564,
+     "wrist_deg": 28.540876631526174,
+     "limits_deg": 38.54040265373894,
+     "reach_m": 0.09915870485554223,
+     "inner_m": 0.17736069998186565,
+     "column_m": 0.07907120051261912
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 268,
+    "hidden": 259,
+    "missing": 25
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.1377110377761529,
+    0.14560226078338537,
+    0.14626195347899257,
+    0.13712131036498865,
+    0.12356813379453258,
+    0.1172074703885588,
+    0.10452401963042462,
+    0.08966286563535603,
+    0.07390620613490068,
+    0.050966966239194944,
+    0.010011353077285123,
+    0.03064518797837712,
+    0.007143267040314427,
+    0.005346127273801793,
+    0.004562269924039297
+   ]
+  }
+ },
+ {
+  "index": 58,
+  "config": {
+   "duration": 10.0,
+   "seed": 1874769005,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5288085917598384,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6143122237448632,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7825653943059748,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0013442662304001315,
+    "latency": 0.02010394365117537,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.004005602960561701,
+     -0.0024838189532000155,
+     0.0049342821958156926
+    ],
+    "calib_rotvec_deg": [
+     0.15040145239925223,
+     0.24929625097991057,
+     0.21083963459363755
+    ]
+   },
+   "drop": {
+    "dx": -0.027761376110269378,
+    "dy": 0.004009371419601348,
+    "height": 0.43186538364932414,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.48592701654627724,
+     0.580315716965776
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 1.8400000000001158,
+   "bounces": 4,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 7.387846797872618e-21,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     9.669152371394437e-15,
+     9.659275976178423e-15,
+     0.0,
+     1.9338304742809905e-14,
+     0.0,
+     0.0
+    ],
+    "peak_tcp_speed": 7.569812519888788e-15,
+    "peak_elbow_speed": 2.1941841980563814e-15,
+    "peak_tcp_acc": 3.405983667648693e-12,
+    "max_jacobian_cond": 13.442457510916167,
+    "tcp_over_speed_probe_share": 0.0,
+    "min_margin": {
+     "elbow_deg": 29.954123593681434,
+     "wrist_deg": 29.497786756869598,
+     "limits_deg": 39.49731277908236,
+     "reach_m": 0.13557266042952,
+     "inner_m": 0.17743840372174696,
+     "column_m": 0.07977199642077326
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 234,
+    "hidden": 97,
+    "missing": 10
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.28039172558616426,
+    0.18836101737896754,
+    0.12955410040873083,
+    0.09024360870277492
+   ]
+  }
+ },
+ {
+  "index": 59,
+  "config": {
+   "duration": 10.0,
+   "seed": 1134075977,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5457416571728024,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.8767795908045622,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.5947250461472281,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0015530040520355787,
+    "latency": 0.02776070277305573,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0008432163415278806,
+     0.0027135843504786554,
+     0.0049806745673301135
+    ],
+    "calib_rotvec_deg": [
+     0.12769655260402937,
+     0.4092241545830489,
+     0.1275055930091995
+    ]
+   },
+   "drop": {
+    "dx": 0.016570118599225647,
+    "dy": -0.02364901073361744,
+    "height": 0.1519046800706458,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.11728272115062577,
+     -0.18736921597529
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 2.011500000000173,
+   "bounces": 7,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.20410568970530657,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 14,
+   "envelope": {
+    "peak_qd": [
+     0.24947749665515523,
+     1.5302869794018918,
+     0.6965697086230794,
+     0.2515938437349375,
+     0.14125656147882604,
+     1.3976750202647177
+    ],
+    "peak_tcp_speed": 0.36690504449037703,
+    "peak_elbow_speed": 0.30646775134514975,
+    "peak_tcp_acc": 9.246738137224996,
+    "max_jacobian_cond": 13.440052075827985,
+    "tcp_over_speed_probe_share": 0.09549071618037135,
+    "min_margin": {
+     "elbow_deg": 19.385131200720913,
+     "wrist_deg": 27.15877765057464,
+     "limits_deg": 29.385259773424806,
+     "reach_m": 0.13565519490427969,
+     "inner_m": 0.14442104401662081,
+     "column_m": 0.0796628056494767
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 187,
+    "hidden": 157,
+    "missing": 17
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.10086787213902526,
+    0.08970012893450846,
+    0.08101322998737581,
+    0.07240237773290464,
+    0.06115464466353587,
+    0.062326126506381474,
+    0.07931050874640022
+   ]
+  }
+ },
+ {
+  "index": 65,
+  "config": {
+   "duration": 10.0,
+   "seed": 2074478727,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5123684194585633,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7185059556879445,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7849642192305771,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0015680973244739846,
+    "latency": 0.030631763405390734,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.0026502684261478712,
+     -0.001122950392032509,
+     -0.004519825765820963
+    ],
+    "calib_rotvec_deg": [
+     0.0037169494138417063,
+     -0.0037080694726294695,
+     -0.01032207657394754
+    ]
+   },
+   "drop": {
+    "dx": -0.01638929524770143,
+    "dy": -0.015089327914092674,
+    "height": 0.20058223251029111,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.16317152463797102,
+     -0.5973124070968145
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.753500000000421,
+   "bounces": 11,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.3315580754992992,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 342,
+   "envelope": {
+    "peak_qd": [
+     0.41270315198502217,
+     1.8763565797212944,
+     0.6221247298241472,
+     0.2721760009419816,
+     0.34911621135963467,
+     1.9734932680053925
+    ],
+    "peak_tcp_speed": 0.5408382220106754,
+    "peak_elbow_speed": 0.37603756106271524,
+    "peak_tcp_acc": 36.56352243378239,
+    "max_jacobian_cond": 14.049687803400094,
+    "tcp_over_speed_probe_share": 0.21808510638297873,
+    "min_margin": {
+     "elbow_deg": 22.372908964757986,
+     "wrist_deg": 19.181728548930714,
+     "limits_deg": 29.181254571143477,
+     "reach_m": 0.11580671376549789,
+     "inner_m": 0.14515040200120277,
+     "column_m": 0.07900192517912424
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 237,
+    "hidden": 197,
+    "missing": 17
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.1435204529249821,
+    0.15524897450775382,
+    0.13462855970127452,
+    0.12331013620474571,
+    0.11049082376548502,
+    0.09628711862390005,
+    0.06945789808409253,
+    0.03629885962877155,
+    0.00306090406620807,
+    0.019071867610601784,
+    0.00852480942774303
+   ]
+  }
+ },
+ {
+  "index": 71,
+  "config": {
+   "duration": 10.0,
+   "seed": 873919117,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.48854247186877037,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6790962283771751,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.653149416437603,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0012271894483059439,
+    "latency": 0.03673753227136847,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.00032624502090723446,
+     0.0024539399054688514,
+     -0.00045955772050804405
+    ],
+    "calib_rotvec_deg": [
+     0.33017709298259557,
+     0.10599356028792986,
+     0.332630104436016
+    ]
+   },
+   "drop": {
+    "dx": 0.018525961874164422,
+    "dy": -0.022292837810965867,
+    "height": 0.29422314601834876,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.19971446474941468,
+     0.9696656080612454
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": true,
+   "failure": "period doubling",
+   "survival_s": 10.0,
+   "bounces": 22,
+   "apex_last3s": {
+    "n": 7,
+    "mean": 0.25436173038719395,
+    "min": 0.20998448210298482,
+    "max": 0.3219745220332547
+   },
+   "impact_speed_ratio_median": 0.9896197875657249,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 58
+   },
+   "arm_clamp_ticks": 235,
+   "envelope": {
+    "peak_qd": [
+     0.40359844424456537,
+     2.3026586406857286,
+     0.5843183762718988,
+     0.49425524630401885,
+     0.38891945404378164,
+     2.1942773031550566
+    ],
+    "peak_tcp_speed": 0.5407063431488314,
+    "peak_elbow_speed": 0.4610096388286643,
+    "peak_tcp_acc": 43.56657253221502,
+    "max_jacobian_cond": 13.443533116189174,
+    "tcp_over_speed_probe_share": 0.07997091966557615,
+    "min_margin": {
+     "elbow_deg": 12.319329274267949,
+     "wrist_deg": 28.057812751332012,
+     "limits_deg": 22.31945784697184,
+     "reach_m": 0.1355789813421841,
+     "inner_m": 0.1255546243869938,
+     "column_m": 0.079488564696439
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 857,
+    "hidden": 412,
+    "missing": 51
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.2513212382360931,
+    0.25077482881188334,
+    0.24512875725463812,
+    0.23827148191562375,
+    0.24607861958640004,
+    0.24883174112038842,
+    0.2449827069327688,
+    0.24167914880073726,
+    0.23882030982963826,
+    0.24490675705901893,
+    0.25306732773700547,
+    0.2503320482894423,
+    0.24891193098674563,
+    0.253908839213774,
+    0.24391737970315663,
+    0.2438591046028608,
+    0.24361678867162495,
+    0.24736422161935978,
+    0.24705071817025448,
+    0.20998448210298482,
+    0.3219745220332547,
+    0.26668227551001766
+   ]
+  }
+ },
+ {
+  "index": 78,
+  "config": {
+   "duration": 10.0,
+   "seed": 2039479141,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4568999250226118,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9403548331750387,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.6303586304879416,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.001543973313193531,
+    "latency": 0.020209811276116683,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.004142439075436896,
+     0.0046911186706206425,
+     -0.0032159381900020334
+    ],
+    "calib_rotvec_deg": [
+     -0.12149259976340307,
+     -0.1042680792439691,
+     0.04110720160884776
+    ]
+   },
+   "drop": {
+    "dx": 0.013792249719980273,
+    "dy": 0.016970609010126352,
+    "height": 0.17744956783580607,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.5560147872301633,
+     0.46907368064885047
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 2.6450000000003846,
+   "bounces": 10,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.23372207490770436,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 2
+   },
+   "arm_clamp_ticks": 74,
+   "envelope": {
+    "peak_qd": [
+     0.3606395163004983,
+     1.7389012685730802,
+     0.7451894259254116,
+     0.4833285997235537,
+     0.37681664521244107,
+     1.7190203044056245
+    ],
+    "peak_tcp_speed": 0.48689855260293263,
+    "peak_elbow_speed": 0.3482094542262534,
+    "peak_tcp_acc": 10.359679892228321,
+    "max_jacobian_cond": 13.446626058360826,
+    "tcp_over_speed_probe_share": 0.1533406352683461,
+    "min_margin": {
+     "elbow_deg": 13.962686289388984,
+     "wrist_deg": 29.444460627926404,
+     "limits_deg": 23.962814862092877,
+     "reach_m": 0.1354356694756328,
+     "inner_m": 0.13320864788117937,
+     "column_m": 0.07929491691086141
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 210,
+    "hidden": 201,
+    "missing": 26
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.12644646266269277,
+    0.12373808705511355,
+    0.12055943769460353,
+    0.10677104987361441,
+    0.09014286520524917,
+    0.07868408374890751,
+    0.06044339781820002,
+    0.03697135066279389,
+    0.0037454863913192193,
+    0.013319682679330758
+   ]
+  }
+ },
+ {
+  "index": 89,
+  "config": {
+   "duration": 10.0,
+   "seed": 1470015616,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5103985896925074,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6870566152800479,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.3154771417509634,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.001627801546650599,
+    "latency": 0.01331580398220013,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.004783175262760824,
+     0.004909734607433263,
+     -0.0020379242763915997
+    ],
+    "calib_rotvec_deg": [
+     -0.07403147347298063,
+     0.06083652165411833,
+     -0.054525711315644584
+    ]
+   },
+   "drop": {
+    "dx": 0.009464730961225442,
+    "dy": -0.003744411368116828,
+    "height": 0.16281543748719812,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.11274279666219633,
+     -0.1328221135333012
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.7740000000004277,
+   "bounces": 12,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.2610489132781445,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 6
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.4682495478669074,
+     1.5080634292120185,
+     0.5166605229772839,
+     0.43151012737255967,
+     0.3279202685890288,
+     1.4321390256177287
+    ],
+    "peak_tcp_speed": 0.39451770153695903,
+    "peak_elbow_speed": 0.3019244568374961,
+    "peak_tcp_acc": 7.991555882668638,
+    "max_jacobian_cond": 13.440256236827933,
+    "tcp_over_speed_probe_share": 0.15767195767195769,
+    "min_margin": {
+     "elbow_deg": 14.971484569651288,
+     "wrist_deg": 22.34715155133992,
+     "limits_deg": 24.97161314235518,
+     "reach_m": 0.13565074377983127,
+     "inner_m": 0.12648267629699508,
+     "column_m": 0.07848906531708214
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 227,
+    "hidden": 208,
+    "missing": 18
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.12106123653662598,
+    0.12199333919515734,
+    0.11052876701063158,
+    0.1026849034082975,
+    0.09871942691196511,
+    0.09458663671856277,
+    0.0845659417460689,
+    0.057547502898267655,
+    0.026969807328965367,
+    0.0019460086294878498,
+    0.007397109149970493,
+    0.009420007305343259
+   ]
+  }
+ },
+ {
+  "index": 92,
+  "config": {
+   "duration": 10.0,
+   "seed": 218976971,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5464854231891881,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7867979508063463,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.3784105037156607,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0010770715140222765,
+    "latency": 0.031221291289498396,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0031334630456380987,
+     0.002050121337798091,
+     0.0004191587298763991
+    ],
+    "calib_rotvec_deg": [
+     -0.1487011360472371,
+     -0.04030018080421337,
+     0.042937161612241
+    ]
+   },
+   "drop": {
+    "dx": 0.012509100906829405,
+    "dy": 0.0089208671571102,
+    "height": 0.18692307766722188,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.9832269697905729,
+     -0.2979768445595259
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": true,
+   "failure": "apex low",
+   "survival_s": 10.0,
+   "bounces": 30,
+   "apex_last3s": {
+    "n": 8,
+    "mean": 0.16385920711878416,
+    "min": 0.13926308816776234,
+    "max": 0.2035019069413893
+   },
+   "impact_speed_ratio_median": 0.5526745359124936,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.42398471182609754,
+     1.6317747267897604,
+     0.6700779619251622,
+     0.4636092090210364,
+     0.36651820996253354,
+     1.5616275521259002
+    ],
+    "peak_tcp_speed": 0.44773035245418835,
+    "peak_elbow_speed": 0.3269321702035275,
+    "peak_tcp_acc": 8.682036309318216,
+    "max_jacobian_cond": 15.749154358580427,
+    "tcp_over_speed_probe_share": 0.3529625590694293,
+    "min_margin": {
+     "elbow_deg": 29.92294051692038,
+     "wrist_deg": 27.40079888796606,
+     "limits_deg": 37.400324910178824,
+     "reach_m": 0.08260295644360516,
+     "inner_m": 0.17731851909280638,
+     "column_m": 0.07865861637286795
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 680,
+    "hidden": 592,
+    "missing": 48
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.1287552030778748,
+    0.12591937941343,
+    0.12008227065917276,
+    0.12406009605105661,
+    0.12587928676512483,
+    0.1304016159400233,
+    0.13120297300049288,
+    0.1348665316395286,
+    0.14265227805289415,
+    0.14345118357907916,
+    0.13836210726336423,
+    0.13813938275049936,
+    0.13372304689774742,
+    0.12534541307374963,
+    0.12580339058445894,
+    0.12230101661993215,
+    0.11978013233137591,
+    0.1229063213746282,
+    0.12362302066924213,
+    0.1255108598282615,
+    0.13105808570789196,
+    0.13926308816776234,
+    0.14499034242807365,
+    0.15296001073455118,
+    0.15805431481770246,
+    0.16326558312549366,
+    0.16852264086943425,
+    0.18031576986586628,
+    0.2035019069413893
+   ]
+  }
+ },
+ {
+  "index": 98,
+  "config": {
+   "duration": 10.0,
+   "seed": 428241103,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.3937966432663768,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.753011619862571,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7360647947195971,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0009257306532144713,
+    "latency": 0.02028599120296201,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.002448722496229889,
+     0.0013855990941331808,
+     5.143406483320862e-05
+    ],
+    "calib_rotvec_deg": [
+     0.06119893411927039,
+     -0.24273714124664514,
+     0.08297059431233945
+    ]
+   },
+   "drop": {
+    "dx": -0.0003124118047303723,
+    "dy": -0.019404294580068565,
+    "height": 0.40179468030628396,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.2786016060716965,
+     0.7782665053132145
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": true,
+   "failure": "apex off-band",
+   "survival_s": 10.0,
+   "bounces": 22,
+   "apex_last3s": {
+    "n": 7,
+    "mean": 0.238498554399965,
+    "min": 0.18203415707992,
+    "max": 0.2838361142057277
+   },
+   "impact_speed_ratio_median": 0.9046718519910268,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 13
+   },
+   "arm_clamp_ticks": 662,
+   "envelope": {
+    "peak_qd": [
+     0.369757369791708,
+     2.3656458258879547,
+     0.7069513564689577,
+     0.5132400922404079,
+     0.3330895321176673,
+     2.6433239728620306
+    ],
+    "peak_tcp_speed": 0.5527617955281757,
+    "peak_elbow_speed": 0.47367689201480623,
+    "peak_tcp_acc": 25.68878584632175,
+    "max_jacobian_cond": 13.443757760796291,
+    "tcp_over_speed_probe_share": 0.09414758269720101,
+    "min_margin": {
+     "elbow_deg": 15.208503289998529,
+     "wrist_deg": 29.09926770729812,
+     "limits_deg": 25.208631862702422,
+     "reach_m": 0.13559281668274048,
+     "inner_m": 0.14006247037575908,
+     "column_m": 0.07941760636411055
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 858,
+    "hidden": 415,
+    "missing": 47
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.27664574003172604,
+    0.2537023996564788,
+    0.2446353905193277,
+    0.24090756842413036,
+    0.24825511656014382,
+    0.2525134974256947,
+    0.25851756630248185,
+    0.2470278058874666,
+    0.24236182249090515,
+    0.2385192187967899,
+    0.24513652840193412,
+    0.24180171029940184,
+    0.24960649610635516,
+    0.2420164513858875,
+    0.23690672853139672,
+    0.2429163848114007,
+    0.2441625773094424,
+    0.23331710810895645,
+    0.23125724131410497,
+    0.18203415707992,
+    0.2838361142057277,
+    0.25196629797020287
+   ]
+  }
+ },
+ {
+  "index": 102,
+  "config": {
+   "duration": 10.0,
+   "seed": 1290426537,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.3827793629120524,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.609203274527356,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7569295083624785,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.001239119460523461,
+    "latency": 0.039319699680381306,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.004482233405986493,
+     0.0016037296954957295,
+     -0.004034723268473384
+    ],
+    "calib_rotvec_deg": [
+     -0.3646012906481836,
+     0.08459089915585269,
+     -0.16751029763334896
+    ]
+   },
+   "drop": {
+    "dx": 0.025113400505893696,
+    "dy": -0.0016652090551047831,
+    "height": 0.2924717925600995,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.11876518833799365,
+     0.4240928907958754
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 3.2280000000003763,
+   "bounces": 7,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.891279491752373,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 1
+   },
+   "arm_clamp_ticks": 349,
+   "envelope": {
+    "peak_qd": [
+     0.41250822934085773,
+     3.141592653589793,
+     0.6196126480411124,
+     0.44333284696163044,
+     0.3893673684989829,
+     2.143124259961726
+    ],
+    "peak_tcp_speed": 0.9827066417349091,
+    "peak_elbow_speed": 0.6289468492486773,
+    "peak_tcp_acc": 18.417358308094993,
+    "max_jacobian_cond": 13.442287047277526,
+    "tcp_over_speed_probe_share": 0.16351606805293006,
+    "min_margin": {
+     "elbow_deg": 16.149569988653912,
+     "wrist_deg": 29.61643362259506,
+     "limits_deg": 26.149698561357802,
+     "reach_m": 0.13561182969243069,
+     "inner_m": 0.14316739523607747,
+     "column_m": 0.07869376063695949
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 333,
+    "hidden": 159,
+    "missing": 16
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.24786986257933158,
+    0.24086050031082823,
+    0.23958402188403688,
+    0.2385424748371704,
+    0.23674167909060928,
+    0.1670107512249671,
+    0.13526727164502014
+   ]
+  }
+ },
+ {
+  "index": 104,
+  "config": {
+   "duration": 10.0,
+   "seed": 890314284,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5595233672970711,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6180712296737418,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7670094264239933,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0015036317139079402,
+    "latency": 0.023643678415106888,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0033216891449927913,
+     0.0043584340629851,
+     0.002744561955883273
+    ],
+    "calib_rotvec_deg": [
+     -0.1531164620659948,
+     0.04275765606367549,
+     -0.24593732500955823
+    ]
+   },
+   "drop": {
+    "dx": 0.020337752980980305,
+    "dy": -0.014176412181987633,
+    "height": 0.44665897380183806,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.2345861532644764,
+     0.1526938658878736
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 5.213499999999276,
+   "bounces": 11,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.8740803709270137,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 17
+   },
+   "arm_clamp_ticks": 566,
+   "envelope": {
+    "peak_qd": [
+     0.37993885407850075,
+     1.8019318692596393,
+     0.8124334899482035,
+     0.4704003274810242,
+     0.39462109029046766,
+     3.141592653589793
+    ],
+    "peak_tcp_speed": 0.48316857939208013,
+    "peak_elbow_speed": 0.36185622025011577,
+    "peak_tcp_acc": 74.68078071516382,
+    "max_jacobian_cond": 13.441476356036903,
+    "tcp_over_speed_probe_share": 0.1414790996784566,
+    "min_margin": {
+     "elbow_deg": 14.638655046833902,
+     "wrist_deg": 29.580666485144754,
+     "limits_deg": 24.638783619537794,
+     "reach_m": 0.13563236853982463,
+     "inner_m": 0.13655456909894853,
+     "column_m": 0.079591894138765
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 502,
+    "hidden": 227,
+    "missing": 16
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.2875314024487964,
+    0.2589488366702924,
+    0.24357635181757242,
+    0.22874431872136586,
+    0.23431793819269975,
+    0.2281147551345306,
+    0.2328180888480345,
+    0.22249070703967805,
+    0.2213517386610468,
+    0.19254236174599826,
+    0.2853180607438794
+   ]
+  }
+ },
+ {
+  "index": 105,
+  "config": {
+   "duration": 10.0,
+   "seed": 343610434,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4968614782642096,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6686283499879005,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.4556537153339264,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.001016145531702077,
+    "latency": 0.034239207490399444,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.00012615408188987754,
+     0.004679813977597042,
+     -0.0005803842935517122
+    ],
+    "calib_rotvec_deg": [
+     0.25692083892927675,
+     -0.09257513870447433,
+     0.1698761806670723
+    ]
+   },
+   "drop": {
+    "dx": 0.014871289264194266,
+    "dy": -0.011857456121109292,
+    "height": 0.1791340308317965,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.8218934250996963,
+     0.7506729165268835
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.298500000000269,
+   "bounces": 10,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.2483309677193591,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.45621839143484544,
+     1.497062720859163,
+     0.4839517732079451,
+     0.3871793117120941,
+     0.5040947107527092,
+     1.528753947135531
+    ],
+    "peak_tcp_speed": 0.4096793227113232,
+    "peak_elbow_speed": 0.30132442816088706,
+    "peak_tcp_acc": 8.144434331531702,
+    "max_jacobian_cond": 13.445367877736942,
+    "tcp_over_speed_probe_share": 0.13922518159806296,
+    "min_margin": {
+     "elbow_deg": 20.62424958576303,
+     "wrist_deg": 29.827782250047765,
+     "limits_deg": 30.624378158466925,
+     "reach_m": 0.13557201404517594,
+     "inner_m": 0.15964458898149175,
+     "column_m": 0.07922759130997073
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 203,
+    "hidden": 181,
+    "missing": 12
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.12170711055654698,
+    0.12497046777141313,
+    0.11187220579734519,
+    0.09247905628537245,
+    0.0789389734439333,
+    0.06610019265168476,
+    0.03891657127325027,
+    0.01765754446868706,
+    0.009140442240286206,
+    0.006268960794081846
+   ]
+  }
+ },
+ {
+  "index": 115,
+  "config": {
+   "duration": 10.0,
+   "seed": 370145464,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4097166528502133,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7686346188452582,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.44547554636901415,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0015770836173557286,
+    "latency": 0.03644186124661651,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.0014176326812049053,
+     0.003882748777483289,
+     -0.0013040940352654663
+    ],
+    "calib_rotvec_deg": [
+     -0.013250465453492306,
+     0.023138977148242115,
+     -0.021412308505796267
+    ]
+   },
+   "drop": {
+    "dx": -0.005894553034662847,
+    "dy": 0.006862985596443122,
+    "height": 0.3835539781059897,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.43745517064219275,
+     0.5593900026961882
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 1.5000000000000022,
+   "bounces": 3,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": -2.918441314262542e-67,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     4.512089877181976e-15,
+     3.639355658740409e-15,
+     3.196676721023981e-14,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "peak_tcp_speed": 8.395952050112052e-15,
+    "peak_elbow_speed": 8.703839480939991e-16,
+    "peak_tcp_acc": 1.7734228130905667e-12,
+    "max_jacobian_cond": 13.443385960607603,
+    "tcp_over_speed_probe_share": 0.0,
+    "min_margin": {
+     "elbow_deg": 29.943676685259565,
+     "wrist_deg": 29.752143533539606,
+     "limits_deg": 39.75166955575237,
+     "reach_m": 0.13560336308587173,
+     "inner_m": 0.17736962946532003,
+     "column_m": 0.07943983691431189
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 217,
+    "hidden": 77,
+    "missing": 6
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.256545451752875,
+    0.17616182196568742,
+    0.12256340958553225
+   ]
+  }
+ },
+ {
+  "index": 125,
+  "config": {
+   "duration": 10.0,
+   "seed": 98530202,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4189640966551943,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9448685861774303,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.596089811396767,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0010047764202114231,
+    "latency": 0.020885306187458284,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0021366281907200745,
+     0.004601484958049614,
+     -0.0006691537175469832
+    ],
+    "calib_rotvec_deg": [
+     0.1840309704751341,
+     -0.10687890640807522,
+     -0.09677944182258512
+    ]
+   },
+   "drop": {
+    "dx": 0.0034633036899255044,
+    "dy": 0.004772050453967833,
+    "height": 0.15990995366365077,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.8349944684846966,
+     -0.35313611916448395
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.197500000000235,
+   "bounces": 11,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.11388161238307598,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 5,
+   "envelope": {
+    "peak_qd": [
+     0.1886880676317369,
+     1.4340454928498425,
+     0.6258430791868177,
+     0.20035020499396822,
+     0.18701135027835164,
+     1.4616938873736385
+    ],
+    "peak_tcp_speed": 0.41541143724517193,
+    "peak_elbow_speed": 0.28713691910985545,
+    "peak_tcp_acc": 10.995617328145908,
+    "max_jacobian_cond": 15.645245102915803,
+    "tcp_over_speed_probe_share": 0.15730337078651685,
+    "min_margin": {
+     "elbow_deg": 29.909406828975563,
+     "wrist_deg": 28.920517095408602,
+     "limits_deg": 38.92004311762137,
+     "reach_m": 0.08439002423863085,
+     "inner_m": 0.17722072044750076,
+     "column_m": 0.07944011362786466
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 189,
+    "hidden": 170,
+    "missing": 25
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11278034483266758,
+    0.10386802955688779,
+    0.10396654462358962,
+    0.09620455776976516,
+    0.07745106290518466,
+    0.05361139211888061,
+    0.008573030054674524,
+    0.027494479283384998,
+    0.010658018159896532,
+    0.0041186733828025845,
+    0.0037945616633601187
+   ]
+  }
+ },
+ {
+  "index": 138,
+  "config": {
+   "duration": 10.0,
+   "seed": 425104696,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.3794710990681505,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6248169787205987,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7393189532297182,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0010499007356959136,
+    "latency": 0.018145458346602673,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.00231798462373354,
+     -0.0031113501963756286,
+     -0.0021892520676494534
+    ],
+    "calib_rotvec_deg": [
+     -0.20507765581514548,
+     -0.11766578961569829,
+     -0.141726964850695
+    ]
+   },
+   "drop": {
+    "dx": -0.026117603224562195,
+    "dy": -0.004364642559973912,
+    "height": 0.16490260863568165,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.3567083990614479,
+     0.5858058637797194
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.2370000000002483,
+   "bounces": 10,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.07065304916909468,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 155,
+   "envelope": {
+    "peak_qd": [
+     0.370992633400985,
+     1.8735514066696444,
+     0.45290349725513046,
+     0.2561071848197205,
+     0.2908805771937306,
+     1.686980089397383
+    ],
+    "peak_tcp_speed": 0.522607845072241,
+    "peak_elbow_speed": 0.3752526807007177,
+    "peak_tcp_acc": 17.32477222732605,
+    "max_jacobian_cond": 13.698002070812905,
+    "tcp_over_speed_probe_share": 0.15659679408138102,
+    "min_margin": {
+     "elbow_deg": 26.890318425401777,
+     "wrist_deg": 25.32605373752738,
+     "limits_deg": 35.325579759740144,
+     "reach_m": 0.12666228428587778,
+     "inner_m": 0.16723023519766939,
+     "column_m": 0.07932955601712913
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 196,
+    "hidden": 180,
+    "missing": 12
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11495473182649002,
+    0.1068898712062101,
+    0.10229847701785988,
+    0.09685069232232268,
+    0.08932474830902454,
+    0.06609518457882702,
+    0.03493323938142062,
+    0.0022475206052741115,
+    0.013227299073697074,
+    0.0195089513622424
+   ]
+  }
+ },
+ {
+  "index": 140,
+  "config": {
+   "duration": 10.0,
+   "seed": 173354749,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5473201327288265,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9000337133725833,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7905374490236023,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0010254390200818142,
+    "latency": 0.026923489909472582,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.003650090304792618,
+     0.004426238709425301,
+     -0.0030566205501445596
+    ],
+    "calib_rotvec_deg": [
+     0.12694220481502902,
+     0.0737876666068136,
+     -0.04489381290192084
+    ]
+   },
+   "drop": {
+    "dx": 0.016558889457733653,
+    "dy": -0.009676154607109714,
+    "height": 0.21658742850079224,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.2823344323672945,
+     0.5139582883172884
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 1.7065000000000712,
+   "bounces": 4,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.2801395347079141,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 1
+   },
+   "arm_clamp_ticks": 293,
+   "envelope": {
+    "peak_qd": [
+     0.47527237943742473,
+     3.141592653589793,
+     0.7211711577439495,
+     0.4947464606037677,
+     0.3843110932456595,
+     2.1668963260016882
+    ],
+    "peak_tcp_speed": 0.9870900827649487,
+    "peak_elbow_speed": 0.6289468492486778,
+    "peak_tcp_acc": 19.088392782513118,
+    "max_jacobian_cond": 13.442871672286609,
+    "tcp_over_speed_probe_share": 0.3023598820058997,
+    "min_margin": {
+     "elbow_deg": 16.5234615342303,
+     "wrist_deg": 29.683574363420032,
+     "limits_deg": 26.523590106934193,
+     "reach_m": 0.13560798460984896,
+     "inner_m": 0.13767803330231954,
+     "column_m": 0.07796295564156752
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 213,
+    "hidden": 102,
+    "missing": 10
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.156171071747724,
+    0.17147000324444808,
+    0.17430577919773477,
+    0.1262359895337491
+   ]
+  }
+ },
+ {
+  "index": 141,
+  "config": {
+   "duration": 10.0,
+   "seed": 297918574,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5061378624450491,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6413411164231236,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7460272802680097,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0011735989116907913,
+    "latency": 0.03110249101885918,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.003070632116619256,
+     -0.0005985150241671414,
+     -0.004807981908782188
+    ],
+    "calib_rotvec_deg": [
+     0.1317092604168258,
+     0.1331570256388854,
+     -0.16189652643571978
+    ]
+   },
+   "drop": {
+    "dx": 0.0031746222493649083,
+    "dy": -0.002134364704218451,
+    "height": 0.2586605657320737,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.5368188502155211,
+     0.3187607146995992
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 4.315499999999774,
+   "bounces": 9,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.8880519659254839,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 50
+   },
+   "arm_clamp_ticks": 523,
+   "envelope": {
+    "peak_qd": [
+     0.32136568990437375,
+     2.0477564323242627,
+     0.6913439853295511,
+     0.4208312267861003,
+     0.20359557131349737,
+     3.141592653589793
+    ],
+    "peak_tcp_speed": 0.4972860133308488,
+    "peak_elbow_speed": 0.4105880642223528,
+    "peak_tcp_acc": 44.380418546673155,
+    "max_jacobian_cond": 13.441796443070656,
+    "tcp_over_speed_probe_share": 0.14135338345864662,
+    "min_margin": {
+     "elbow_deg": 12.200875501719809,
+     "wrist_deg": 28.49951302236858,
+     "limits_deg": 22.2010040744237,
+     "reach_m": 0.135576986345621,
+     "inner_m": 0.12299485077760067,
+     "column_m": 0.079512308477075
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 426,
+    "hidden": 185,
+    "missing": 27
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.2043078086383276,
+    0.3151135136421118,
+    0.2561203230069344,
+    0.2398110254447367,
+    0.2598938856685262,
+    0.2391644365406187,
+    0.2293748751208719,
+    0.21444111444004987,
+    0.26468949056245833
+   ]
+  }
+ },
+ {
+  "index": 166,
+  "config": {
+   "duration": 10.0,
+   "seed": 1052679376,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.39278592405286017,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7319269256009651,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.36713615512608866,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0008937460253303644,
+    "latency": 0.026238064584482503,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.002158895918992527,
+     0.0005550739004001838,
+     0.00471078142033892
+    ],
+    "calib_rotvec_deg": [
+     -0.001418649377210728,
+     -0.015063458132147628,
+     0.008263843965109902
+    ]
+   },
+   "drop": {
+    "dx": -0.025960257197881354,
+    "dy": 0.011286100729366335,
+    "height": 0.15095544253098217,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.5616926371329625,
+     0.12897087982443134
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 3.629500000000154,
+   "bounces": 11,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.48034180692887,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 2
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.30354612967158245,
+     1.7251576557944892,
+     0.7413144672815222,
+     0.2440240471304867,
+     0.23928528706821312,
+     1.5773669886972221
+    ],
+    "peak_tcp_speed": 0.4115980094469625,
+    "peak_elbow_speed": 0.3454560167214999,
+    "peak_tcp_acc": 8.865037065587684,
+    "max_jacobian_cond": 14.014278640505873,
+    "tcp_over_speed_probe_share": 0.24849007765314926,
+    "min_margin": {
+     "elbow_deg": 13.7461295412358,
+     "wrist_deg": 21.908413033189312,
+     "limits_deg": 23.746258113939692,
+     "reach_m": 0.11726807076538848,
+     "inner_m": 0.12329846476231515,
+     "column_m": 0.07930692890527935
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 301,
+    "hidden": 234,
+    "missing": 21
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.10827164476447221,
+    0.11423884532740902,
+    0.10342758383008621,
+    0.10059176777464351,
+    0.09983258765348124,
+    0.10602988841034333,
+    0.11610384141357394,
+    0.12263335226496147,
+    0.12429866679718321,
+    0.13426767656791255,
+    0.15536696830061275
+   ]
+  }
+ },
+ {
+  "index": 171,
+  "config": {
+   "duration": 10.0,
+   "seed": 1282229939,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5257735921486567,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7740122927034354,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.3249466684051704,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0007915494709777964,
+    "latency": 0.023516171480439302,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.001353429645019367,
+     -0.0047018803971861246,
+     -0.002335949017029282
+    ],
+    "calib_rotvec_deg": [
+     -0.22677079328293856,
+     -0.15125695880449094,
+     -0.03666655795527702
+    ]
+   },
+   "drop": {
+    "dx": 0.0054230442989704674,
+    "dy": 0.007413618815731252,
+    "height": 0.1572199053588004,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.33483455708405074,
+     0.28018540681297144
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 1.631000000000046,
+   "bounces": 10,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.011467632622202201,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.33655631275569875,
+     1.41303997793848,
+     0.37255341851788903,
+     0.3158736048793841,
+     0.31161318754525286,
+     1.3687081251831112
+    ],
+    "peak_tcp_speed": 0.3826642648909449,
+    "peak_elbow_speed": 0.28314617136532694,
+    "peak_tcp_acc": 7.218496558176264,
+    "max_jacobian_cond": 13.511277261806402,
+    "tcp_over_speed_probe_share": 0.10773899848254932,
+    "min_margin": {
+     "elbow_deg": 27.427420604492102,
+     "wrist_deg": 29.45452699802177,
+     "limits_deg": 37.42754917719599,
+     "reach_m": 0.1334222850237216,
+     "inner_m": 0.17089296085671407,
+     "column_m": 0.07930012258564917
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 159,
+    "hidden": 145,
+    "missing": 11
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.10694535971752,
+    0.09456064048869672,
+    0.07538625218347333,
+    0.049190679627583,
+    0.005538323039161519,
+    0.020585811366094442,
+    0.023549560059689945,
+    0.0007571983349510258,
+    0.0041559003489339275,
+    0.002574776025763781
+   ]
+  }
+ },
+ {
+  "index": 175,
+  "config": {
+   "duration": 10.0,
+   "seed": 2134867508,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.42290731230330825,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6977289866278013,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7954383778588645,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0014644280728595294,
+    "latency": 0.033136571092809035,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0006119422869295963,
+     0.0023313943185645633,
+     0.004550568327368902
+    ],
+    "calib_rotvec_deg": [
+     -0.08487635759878888,
+     -0.06513400068057412,
+     0.12091437462322159
+    ]
+   },
+   "drop": {
+    "dx": 0.008884544492440766,
+    "dy": -0.026502552590128785,
+    "height": 0.22958785205220777,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.9796231526964672,
+     0.9771275807625941
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 3.3960000000002832,
+   "bounces": 7,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 1.011509030235833,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 10
+   },
+   "arm_clamp_ticks": 411,
+   "envelope": {
+    "peak_qd": [
+     0.5793751795579727,
+     2.3407178406764695,
+     1.0927773534148422,
+     0.5206552855724911,
+     0.7278732813238986,
+     2.1919129780577915
+    ],
+    "peak_tcp_speed": 0.6122264872673769,
+    "peak_elbow_speed": 0.46863968148852014,
+    "peak_tcp_acc": 26.5669485546912,
+    "max_jacobian_cond": 15.791967334109943,
+    "tcp_over_speed_probe_share": 0.18545454545454546,
+    "min_margin": {
+     "elbow_deg": 19.390578330940695,
+     "wrist_deg": 29.246704484544154,
+     "limits_deg": 29.39070690364459,
+     "reach_m": 0.08207074788412372,
+     "inner_m": 0.15203878096387458,
+     "column_m": 0.07874971058754426
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 356,
+    "hidden": 144,
+    "missing": 27
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.1763839319376993,
+    0.22320415828249332,
+    0.2832357404275573,
+    0.25901723941334553,
+    0.2639848898508306,
+    0.2560891531658819,
+    0.2587699390259973
+   ]
+  }
+ },
+ {
+  "index": 177,
+  "config": {
+   "duration": 10.0,
+   "seed": 2051366642,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.45299921719055763,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7959323200424512,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.6862217090659137,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0007886807564344558,
+    "latency": 0.03670671072349401,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.004675563388916319,
+     0.001416955678886802,
+     0.0032573125106970966
+    ],
+    "calib_rotvec_deg": [
+     0.05657392472501878,
+     0.01123504589692876,
+     0.14926484087650524
+    ]
+   },
+   "drop": {
+    "dx": 0.019756909099840608,
+    "dy": 0.01353681150704341,
+    "height": 0.1662237803311823,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.9372991398748285,
+     0.2112184606413141
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.0420000000001832,
+   "bounces": 10,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.10990502641566055,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 39,
+   "envelope": {
+    "peak_qd": [
+     0.5605551263032182,
+     1.5884094243755382,
+     0.42654588644275293,
+     0.4155161345724862,
+     0.4463934508121846,
+     1.6121962635644027
+    ],
+    "peak_tcp_speed": 0.45513912634926207,
+    "peak_elbow_speed": 0.3180831186032327,
+    "peak_tcp_acc": 11.00522045214165,
+    "max_jacobian_cond": 14.221725853087401,
+    "tcp_over_speed_probe_share": 0.1194225721784777,
+    "min_margin": {
+     "elbow_deg": 29.933548221217556,
+     "wrist_deg": 29.77890723064843,
+     "limits_deg": 39.77843325286119,
+     "reach_m": 0.1137768821514738,
+     "inner_m": 0.17734486453684734,
+     "column_m": 0.0793730564757244
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 186,
+    "hidden": 163,
+    "missing": 16
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11051305241951248,
+    0.10502540474417557,
+    0.09668131397970492,
+    0.08647641353697388,
+    0.06609415484525982,
+    0.03242354306792539,
+    0.022728955691869446,
+    0.007772888819831181,
+    0.00871456370376672,
+    0.0062262672418075815
+   ]
+  }
+ },
+ {
+  "index": 178,
+  "config": {
+   "duration": 10.0,
+   "seed": 1283998994,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.3892442070291413,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9894049304056634,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.36155801946853455,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0016233505440759685,
+    "latency": 0.03527410648263094,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.003378127258841376,
+     0.002040611902146514,
+     0.0030802480570845643
+    ],
+    "calib_rotvec_deg": [
+     -0.2671033230922724,
+     -0.17527233184590063,
+     -0.21517171462975565
+    ]
+   },
+   "drop": {
+    "dx": -0.013578917848913193,
+    "dy": -0.00890668279412167,
+    "height": 0.1695503783629582,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.34639061161241647,
+     -0.8766553744723564
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 1.927500000000145,
+   "bounces": 5,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.5289946841353265,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.39200917160770904,
+     1.5689674800782298,
+     0.5632214490905391,
+     0.3814585790677438,
+     0.33753456911248597,
+     1.338242756501536
+    ],
+    "peak_tcp_speed": 0.4304521486597286,
+    "peak_elbow_speed": 0.3144716448754401,
+    "peak_tcp_acc": 7.571713537487677,
+    "max_jacobian_cond": 14.989526487393709,
+    "tcp_over_speed_probe_share": 0.23328785811732605,
+    "min_margin": {
+     "elbow_deg": 29.91879641119849,
+     "wrist_deg": 19.577174040743667,
+     "limits_deg": 29.57670006295643,
+     "reach_m": 0.09473530924097101,
+     "inner_m": 0.1745025456293287,
+     "column_m": 0.07934926461081604
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 227,
+    "hidden": 110,
+    "missing": 14
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.11993154685490798,
+    0.13426501149135645,
+    0.1377677233138705,
+    0.1412676416145887,
+    0.15833221457234747
+   ]
+  }
+ },
+ {
+  "index": 179,
+  "config": {
+   "duration": 10.0,
+   "seed": 142916680,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4985830179475423,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.9365004391284183,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7757982964170477,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0008570354030618099,
+    "latency": 0.026000464216907125,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.0006618016815777353,
+     0.004619471910259523,
+     -0.0045358078326531975
+    ],
+    "calib_rotvec_deg": [
+     0.031175570419200754,
+     0.05408367227280872,
+     0.017638717711180352
+    ]
+   },
+   "drop": {
+    "dx": 0.02224395771649228,
+    "dy": 0.014335571705166212,
+    "height": 0.2880220594574481,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.7103208868881232,
+     0.4758016536702554
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 3.0525000000004736,
+   "bounces": 8,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.9186178216556996,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 27
+   },
+   "arm_clamp_ticks": 438,
+   "envelope": {
+    "peak_qd": [
+     0.5152679756907363,
+     3.141592653589793,
+     0.8996303300070476,
+     0.37123936065841523,
+     0.42913802337268825,
+     3.141592653589793
+    ],
+    "peak_tcp_speed": 1.0592402160669898,
+    "peak_elbow_speed": 0.6304994530346013,
+    "peak_tcp_acc": 54.80789055349976,
+    "max_jacobian_cond": 13.623668685702325,
+    "tcp_over_speed_probe_share": 0.2512315270935961,
+    "min_margin": {
+     "elbow_deg": 13.254989464605197,
+     "wrist_deg": 27.776633726662013,
+     "limits_deg": 23.25511803730909,
+     "reach_m": 0.12908703461511384,
+     "inner_m": 0.12477061361454309,
+     "column_m": 0.07837667334509152
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 310,
+    "hidden": 161,
+    "missing": 16
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.26327386667094393,
+    0.25870919497647815,
+    0.24267118911682511,
+    0.16465836371409248,
+    0.2173065797191361,
+    0.010294688337750824,
+    0.14014449450535443
+   ]
+  }
+ },
+ {
+  "index": 185,
+  "config": {
+   "duration": 10.0,
+   "seed": 35853653,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.4458992341551707,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.695959582459623,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.41316320799963463,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0009328780727156168,
+    "latency": 0.013832458249178295,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.0031763449474654934,
+     -0.0023716737959675618,
+     -0.004412289981441369
+    ],
+    "calib_rotvec_deg": [
+     0.04980687913101468,
+     -0.15620682813041625,
+     -0.024228850321962165
+    ]
+   },
+   "drop": {
+    "dx": 0.01687548489646118,
+    "dy": -0.01491189969068593,
+    "height": 0.1720944831696449,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.33535926740384436,
+     -0.7295564884888195
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 2.2760000000002614,
+   "bounces": 10,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.14924455342167062,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 0,
+   "envelope": {
+    "peak_qd": [
+     0.4008224723460101,
+     1.5482257594052218,
+     0.5506651302795669,
+     0.3641532611776229,
+     0.27139790230857175,
+     1.5021481594261128
+    ],
+    "peak_tcp_speed": 0.4163475049893091,
+    "peak_elbow_speed": 0.31015107074489817,
+    "peak_tcp_acc": 8.28299379348577,
+    "max_jacobian_cond": 13.43808872859706,
+    "tcp_over_speed_probe_share": 0.1573170731707317,
+    "min_margin": {
+     "elbow_deg": 19.287015891083843,
+     "wrist_deg": 19.8625316056051,
+     "limits_deg": 29.287144463787737,
+     "reach_m": 0.1356646894515357,
+     "inner_m": 0.13655662335748753,
+     "column_m": 0.079029915775165
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 209,
+    "hidden": 172,
+    "missing": 12
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.1267757038893092,
+    0.12973430520499388,
+    0.11615329307774813,
+    0.10575801986552469,
+    0.08782726156864945,
+    0.060811930615372045,
+    0.03688409235008028,
+    0.002045208243088459,
+    0.009376147485052277,
+    0.005100515539363526
+   ]
+  }
+ },
+ {
+  "index": 188,
+  "config": {
+   "duration": 10.0,
+   "seed": 409724044,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5321500762411496,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.7143301202198404,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7065196272908351,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0013789914462467854,
+    "latency": 0.0317776158311455,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     -0.00033631953538183074,
+     0.0002979728596756411,
+     -0.003720787797744025
+    ],
+    "calib_rotvec_deg": [
+     0.13071110973513467,
+     0.011086947673086586,
+     -0.14928477772399237
+    ]
+   },
+   "drop": {
+    "dx": 0.0060576033005421675,
+    "dy": 0.01573791391239321,
+    "height": 0.19447568891440173,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.04558534125222069,
+     0.4882399221132805
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "walk-off",
+   "survival_s": 1.9820000000001632,
+   "bounces": 9,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": -0.18142961836967905,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 59,
+   "envelope": {
+    "peak_qd": [
+     0.6015425341519076,
+     1.7279075210913373,
+     0.45873960526976454,
+     0.25188617393343254,
+     0.5490040698932925,
+     1.7724546936433994
+    ],
+    "peak_tcp_speed": 0.4959595170339235,
+    "peak_elbow_speed": 0.3462304215721102,
+    "peak_tcp_acc": 18.494254407175525,
+    "max_jacobian_cond": 13.893587398657553,
+    "tcp_over_speed_probe_share": 0.13386880856760375,
+    "min_margin": {
+     "elbow_deg": 29.70422360939078,
+     "wrist_deg": 29.404464233635462,
+     "limits_deg": 39.40399025584823,
+     "reach_m": 0.12149263890632017,
+     "inner_m": 0.1773909185574022,
+     "column_m": 0.07937115319684857
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 180,
+    "hidden": 165,
+    "missing": 13
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.12168713084796534,
+    0.10326777304169577,
+    0.0872939407909597,
+    0.07137445649074198,
+    0.04371345904065621,
+    0.013682937470511858,
+    0.031791076333345936,
+    0.002588487344345969,
+    0.002261925380252494
+   ]
+  }
+ },
+ {
+  "index": 195,
+  "config": {
+   "duration": 10.0,
+   "seed": 1242938774,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.509881538585162,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.6199945164163576,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.7598515452865122,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.001307426930863526,
+    "latency": 0.030323044672201024,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.0012923848068083707,
+     -0.0018350043376641491,
+     -0.004776439438958035
+    ],
+    "calib_rotvec_deg": [
+     0.010010200890494347,
+     -0.1347829784331139,
+     0.019471292648374335
+    ]
+   },
+   "drop": {
+    "dx": 0.002902241962654157,
+    "dy": -0.009453496196298532,
+    "height": 0.3814107736478993,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     -0.522467083066021,
+     0.13909294591182975
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": true,
+   "failure": "apex off-band",
+   "survival_s": 10.0,
+   "bounces": 23,
+   "apex_last3s": {
+    "n": 7,
+    "mean": 0.22334532337770097,
+    "min": 0.18062695674090629,
+    "max": 0.23869011140432134
+   },
+   "impact_speed_ratio_median": 0.9658174370405412,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 395,
+   "envelope": {
+    "peak_qd": [
+     0.47605168991893565,
+     1.947391681784555,
+     0.6996459410308908,
+     0.319008805375276,
+     0.44066186169530863,
+     1.9505334515470116
+    ],
+    "peak_tcp_speed": 0.572936081128481,
+    "peak_elbow_speed": 0.38986781469326814,
+    "peak_tcp_acc": 21.698574415739387,
+    "max_jacobian_cond": 14.846320076868443,
+    "tcp_over_speed_probe_share": 0.09487459105779716,
+    "min_margin": {
+     "elbow_deg": 27.896564632054073,
+     "wrist_deg": 25.092973106883296,
+     "limits_deg": 35.092499129096055,
+     "reach_m": 0.09811197367917124,
+     "inner_m": 0.16818872654505812,
+     "column_m": 0.0793685504078937
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 848,
+    "hidden": 412,
+    "missing": 60
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.2676089090153121,
+    0.25722237201475545,
+    0.24293541331583313,
+    0.24283052011748402,
+    0.24427746178427717,
+    0.23787190202570646,
+    0.23416614665880714,
+    0.23708158888257402,
+    0.23877924483675667,
+    0.25678208582479756,
+    0.24181984346541296,
+    0.24302914212647808,
+    0.23306208977585252,
+    0.235712679929576,
+    0.23857517519391747,
+    0.22075627801782305,
+    0.2316453407414037,
+    0.23485450150193998,
+    0.23869011140432134,
+    0.23002997845494588,
+    0.22681409678256664,
+    0.18062695674090629
+   ]
+  }
+ },
+ {
+  "index": 198,
+  "config": {
+   "duration": 10.0,
+   "seed": 883203279,
+   "control": {
+    "face_nominal": [
+     0.0,
+     0.4,
+     0.25
+    ],
+    "handle_heading_deg": 45.0,
+    "g": 9.81,
+    "ball_radius": 0.02,
+    "loop": {
+     "rate_hz": 250.0,
+     "stale_track_s": 0.25,
+     "park_speed": 0.1,
+     "park_tilt_speed_deg": 10.0
+    },
+    "predictor": {
+     "min_points": 4,
+     "release_drop": 0.01,
+     "release_fit_rms_max": 0.004,
+     "break_distance": 0.05
+    },
+    "mirror": {
+     "tau_lag": 0.04,
+     "h_target": 0.25,
+     "alpha_0": 0.099,
+     "energy_gain": 0.6,
+     "alpha_max": 0.3,
+     "refit_blend_s": 0.05,
+     "hold_share": 0.5,
+     "first_fall_ease": true,
+     "bridge": "rebound",
+     "turn": "cubic",
+     "blend_on": "new_flight",
+     "alpha_from": "fit",
+     "e_assumed": 0.85,
+     "rejoin_frac": 0.75
+    },
+    "lateral": {
+     "follow_box_radius": 0.055,
+     "follow_speed": 0.25,
+     "drift_gain": 0.3,
+     "tilt_max_deg": 6.0,
+     "tilt_slew_deg_s": 20.0,
+     "freeze_before_impact_s": 0.07,
+     "level_through_bounce": 0
+    },
+    "shaper": {
+     "enabled": true,
+     "acc_z": 5.0,
+     "acc_xy": 0.5,
+     "speed": 0.5,
+     "tilt_acc": 1.0
+    },
+    "guard": {
+     "box_half_xy": 0.1,
+     "box_below": 0.15,
+     "box_above": 0.1,
+     "tilt_max_deg": 10.0,
+     "qd_max": [
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793,
+      3.141592653589793
+     ],
+     "qdd_max": 25,
+     "joint_limiter": "braking_acc",
+     "brake_floor": 0.05,
+     "wrist_singular_margin_deg": 8.0,
+     "joint_limit_margin_deg": 2.0,
+     "reach_margin": 0.0,
+     "ik_iterations": 10,
+     "ik_tolerance": 0.0001
+    }
+   },
+   "physics": {
+    "dt": 0.0005,
+    "g": 9.81,
+    "ball_r": 0.02,
+    "ball_mass": 0.0027,
+    "cd": 0.5521339392603878,
+    "rho": 1.2,
+    "e_n": 0.85,
+    "e_t": 0.932534429551441,
+    "paddle_radius": 0.075,
+    "paddle_rc": null,
+    "cell": false
+   },
+   "arm": {
+    "lag": 0.04,
+    "dead_share": 0.6439325488649688,
+    "jitter": 0.002,
+    "qd_max": [
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793,
+     3.141592653589793
+    ],
+    "qdd_max": 25
+   },
+   "camera": {
+    "rate": 120.0,
+    "jitter": 0.001,
+    "late_frac": 0.04,
+    "alias_frac": 0.2,
+    "alias_stretch": 0.5,
+    "noise": 0.0012107136928964479,
+    "latency": 0.03167774149159081,
+    "dropout_window": 0.168,
+    "calib_offset": [
+     0.002466415462360769,
+     0.004814219653050732,
+     -0.004960427527064287
+    ],
+    "calib_rotvec_deg": [
+     0.031193410962507925,
+     -0.10113607747991468,
+     -0.021690840744673208
+    ]
+   },
+   "drop": {
+    "dx": -0.00028208746887393744,
+    "dy": 0.029536974649424223,
+    "height": 0.21883541152800717,
+    "t_settle": 1.0,
+    "tilt_bias_deg": [
+     0.33063758581127645,
+     0.411615891989934
+    ],
+    "slip_deg_per_hit": 0.0,
+    "slip_sd_deg": 0.0
+   }
+  },
+  "summary": {
+   "pass": false,
+   "survived": false,
+   "failure": "dead ball",
+   "survival_s": 3.514000000000218,
+   "bounces": 15,
+   "apex_last3s": {
+    "n": 0,
+    "mean": null,
+    "min": null,
+    "max": null
+   },
+   "impact_speed_ratio_median": 0.29612633852205716,
+   "guard_ticks": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "arm_clamp_ticks": 87,
+   "envelope": {
+    "peak_qd": [
+     0.34923943362288473,
+     1.6951228903238913,
+     0.5649023401456237,
+     0.3839355598369324,
+     0.3677968082814936,
+     1.7043389994876867
+    ],
+    "peak_tcp_speed": 0.48321563794994643,
+    "peak_elbow_speed": 0.3393636615718229,
+    "peak_tcp_acc": 12.815388213056641,
+    "max_jacobian_cond": 14.310478693130392,
+    "tcp_over_speed_probe_share": 0.22300884955752212,
+    "min_margin": {
+     "elbow_deg": 20.662975034252252,
+     "wrist_deg": 29.493910780596718,
+     "limits_deg": 30.663103606956145,
+     "reach_m": 0.11160647407583646,
+     "inner_m": 0.15341130124491426,
+     "column_m": 0.07921633380882653
+    },
+    "violation": false
+   },
+   "camera": {
+    "frames": 262,
+    "hidden": 260,
+    "missing": 20
+   },
+   "slip_tilt_end_deg": 0.0,
+   "apex_h": [
+    0.14321513339865938,
+    0.14880848504471675,
+    0.12858369955611298,
+    0.12478689747557128,
+    0.11754711361912668,
+    0.11323630294133968,
+    0.10201287139271226,
+    0.08376973208925237,
+    0.06975909369313915,
+    0.04557273162623715,
+    0.007969032609287163,
+    0.024270931609662594,
+    0.01928833861271173,
+    0.0006846929284299308,
+    0.00312650196064157
+   ]
+  }
+ }
+]

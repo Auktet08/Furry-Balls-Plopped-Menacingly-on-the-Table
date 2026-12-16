@@ -1,0 +1,95 @@
+{
+ "n": 200,
+ "seed": 0,
+ "rows": [
+  {
+   "variant": "noguard-a25",
+   "overrides": [
+    "control.guard.qdd_max=1000",
+    "arm.qdd_max=25"
+   ],
+   "n": 200,
+   "pass": 164,
+   "pass_rate": 0.82,
+   "failures": {
+    "walk-off": 18,
+    "dead ball": 15,
+    "apex off-band": 2,
+    "apex low": 1
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9842884838051814,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "runs_with_arm_clamp": 96,
+   "peak_tcp_speed": 1.0592402160665113,
+   "peak_tcp_acc": 75.40782810994891,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 11.523484823331037,
+    "wrist_deg": 18.154214793666963,
+    "limits_deg": 21.52361339603493,
+    "reach_m": 0.07010620672320289,
+    "inner_m": 0.11578419485942401,
+    "column_m": 0.0779629556415675
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  },
+  {
+   "variant": "unlimited",
+   "overrides": [
+    "control.guard.qdd_max=1000",
+    "arm.qdd_max=1000"
+   ],
+   "n": 200,
+   "pass": 173,
+   "pass_rate": 0.865,
+   "failures": {
+    "dead ball": 15,
+    "walk-off": 10,
+    "apex off-band": 1,
+    "apex low": 1
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.984030213668653,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 0
+   },
+   "runs_with_arm_clamp": 0,
+   "peak_tcp_speed": 0.5487712260536063,
+   "peak_tcp_acc": 25.893082472327812,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 11.520613896499592,
+    "wrist_deg": 18.154214793666963,
+    "limits_deg": 21.520742469203483,
+    "reach_m": 0.07010620672320289,
+    "inner_m": 0.11836832519656842,
+    "column_m": 0.07812415887824764
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 198
+   }
+  }
+ ],
+ "wall_s": 135.602339123001
+}

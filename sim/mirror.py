@@ -37,8 +37,13 @@ on the standard drops; sim/README.md, "Results"):
              "fit"   each flight's alpha from its own fitted apex, every tick (the predicted rebound's from its
                      predicted apex), so committing it at the apex never steps the command
 
-First-fall ease: on the first fall after a release the mirror term is scaled by s(t), 0 -> 1 (smoothstep), from the
-first fit to the command's contact, so the paddle doesn't jump when the first fit arrives.
+First-fall ease (first_fall_from): the paddle waits for a drop at z_start, and on the first fall after a release
+alpha eases (smoothstep) from the value that puts the mirror at z_start when the first fit arrives to the flight's
+own alpha at the command's contact, so the paddle neither jumps at the first fit nor misses the contact speed.
+  first_fall_from "nominal"    z_start = z_nom: alpha starts at 0, so the whole dip comes late in the fall and the
+                               face is still on its way back up (or down) when a low drop arrives
+                  "apex_pose"  z_start = z_nom - alpha_0 h_target, the mirror's own pose for a ball at the target
+                               apex: most drops need little or no ease (the code before the refactor)
 """
 
 import math
@@ -101,20 +106,24 @@ class MirrorLaw:
         check_choice(cfg, "turn", ("cubic", "hold"))
         check_choice(cfg, "blend_on", ("new_flight", "refit"))
         check_choice(cfg, "alpha_from", ("fit", "apex"))
+        check_choice(cfg, "first_fall_from", ("nominal", "apex_pose"))
         self.cfg = cfg
         self.z_nom = z_nom
         self.tau_lag = cfg.tau_lag
+        # where the paddle waits for a drop (the control loop parks it here)
+        self.z_start = z_nom - (cfg.alpha_0 * cfg.h_target if cfg.first_fall_from == "apex_pose" else 0.0)
         self.reset()
 
     def reset(self):
         self.alpha = self.cfg.alpha_0
-        self.z_cmd = self.z_nom           # the face height this law commands, base frame z, m
-        self.z_prev_curve = self.z_nom    # the command when the last blend started
+        self.z_cmd = self.z_start         # the face height this law commands, base frame z, m
+        self.z_prev_curve = self.z_start  # the command when the last blend started
         self.t_refit = -1e9               # when the last blend started
         self.contact_hold_until = -1e9    # turn "hold": the real-time hold's end ...
         self.hold_vz = 0.0                # ... the face's upward speed during it, m/s ...
         self.hold_armed_bounce = None     # ... and the bounce_idx whose contact it was started for
-        self.first_fall_t0 = None         # when the first fall's first fit arrived (start of the ease)
+        self.first_fall_t0 = None         # when the first fall's first fit arrived (start of the ease) ...
+        self.first_fall_alpha0 = None     # ... and the alpha that matched z_start then
         self.flight_idx = None            # bounce_idx of the predictor's arc as of the last tick
         self.current = None               # that arc's VerticalFlight
         self.previous = None              # the flight before it, if the current one launched from its contact
@@ -187,8 +196,8 @@ class MirrorLaw:
         if c.turn == "cubic":
             if previous is not None and f.t_hit is not None and previous.t_hit is not None:
                 return self.z_nom + self._turn(previous, f, tau)
-            s = self._first_fall_ease(t_now, flight) if on_current else 1.0
-            return self.z_nom - s * f.alpha * f.b(tau)
+            alpha = self._first_fall_alpha(t_now, flight, f) if on_current else f.alpha
+            return self.z_nom - alpha * f.b(tau)
 
         # turn "hold" (the design notes): once per bounce, at the first tick past the real predicted contact, keep
         # the paddle rising briefly so the arm's own filter doesn't reverse it early.
@@ -199,8 +208,8 @@ class MirrorLaw:
             self.hold_armed_bounce = flight.bounce_idx
         if t_now < self.contact_hold_until:
             return self.z_cmd + self.hold_vz * dt
-        s = self._first_fall_ease(t_now, flight) if on_current else 1.0
-        return self.z_nom - s * f.alpha * b_ahead
+        alpha = self._first_fall_alpha(t_now, flight, f) if on_current else f.alpha
+        return self.z_nom - alpha * b_ahead
 
     def _rebound(self, f):
         """The flight after f's contact by the impact law: e_assumed, the paddle rising at f.alpha x the incoming
@@ -238,15 +247,20 @@ class MirrorLaw:
             return False
         return 0.0 <= t_now - flight.t_impact <= 2 * self._dt_hint
 
-    def _first_fall_ease(self, t_now, flight):
-        """s(t) in [0, 1]: 1 except on the first fall (bounce 0), where it eases in from the first fit to the
-        command's contact (the predicted impact less the look-ahead)."""
+    def _first_fall_alpha(self, t_now, flight, f):
+        """f's alpha, eased on the first fall (bounce 0): smoothstep from the alpha that put the mirror at z_start
+        when the first fit arrived, to f.alpha at the command's contact (the predicted impact less the look-ahead).
+        The impact speed depends only on alpha at the contact, where the ball's height is 0."""
         if not self.cfg.first_fall_ease or flight.bounce_idx != 0 or flight.t_impact is None:
-            return 1.0
+            return f.alpha
         if self.first_fall_t0 is None:
             self.first_fall_t0 = t_now
-        t_contact_cmd = flight.t_impact - self.tau_lag
-        span = t_contact_cmd - self.first_fall_t0
+            b0 = f.b(t_now + self.tau_lag)
+            self.first_fall_alpha0 = clip((self.z_nom - self.z_start) / b0, 0.0, 1.0) if b0 > 0.01 else f.alpha
+            if self.z_start != self.z_nom:
+                self._start_blend(t_now)  # from z_start: covers what the clip on the start alpha leaves
+        span = flight.t_impact - self.tau_lag - self.first_fall_t0
         if span < 0.02:                   # too little time left to ease: plain mirror
-            return 1.0
-        return smoothstep((t_now - self.first_fall_t0) / span)
+            return f.alpha
+        a0 = self.first_fall_alpha0
+        return a0 + (f.alpha - a0) * smoothstep((t_now - self.first_fall_t0) / span)
