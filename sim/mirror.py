@@ -15,7 +15,8 @@ Owns (single writer):  alpha, z_cmd, the blend (z_prev_curve, t_refit), the post
                        and its record of the flight before the current one (for the turn at a contact).
 Read by:               the control loop (z_cmd, alpha).
 
-Choices (MirrorConfig), each with the design notes' behaviour first:
+Choices (MirrorConfig), each with the design notes' behaviour first (the defaults are the second of each, which won
+on the standard drops; sim/README.md, "Results"):
 
   bridge     what b is after the current arc's predicted contact, until the new flight has a fit of its own
              "old_arc"  the last fitted arc, extrapolated below the contact plane (the design notes). The command

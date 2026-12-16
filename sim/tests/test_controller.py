@@ -26,7 +26,7 @@ def test_follow_box_clamps_the_xy_target():
 
 
 def test_first_bounces_stay_level_even_with_sideways_speed():
-    c = ctrl()
+    c = ctrl(level_through_bounce=1)
     for idx in (0, 1):
         c.commit_at_apex(idx, [0, 0.40, 0.27], [0.3, 0.0, -2.2], V_OUT)
         np.testing.assert_allclose(c.tilt_target, [0, 0])
@@ -78,3 +78,4 @@ def test_reset_returns_to_nominal():
     np.testing.assert_array_equal(c.xy_cmd, XY_NOM)
     np.testing.assert_array_equal(c.tilt_cmd, [0, 0])
     assert c.prev_impact_xy is None
+

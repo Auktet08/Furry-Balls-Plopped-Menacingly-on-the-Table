@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from sim.geometry import PaddlePose, roll_pitch_from_normal, tilt_angle
+from sim.geometry import PaddlePose, roll_pitch_from_normal, stop_speed, tilt_angle
 
 
 class GuardFlag(enum.IntFlag):
@@ -49,8 +49,13 @@ class PoseGuard:
         self.arm = arm
         self.face_nominal = np.asarray(face_nominal, float)
         self.qd_max = np.asarray(cfg.qd_max, float)
-        self.q_cmd = np.array(q_start, float)
+        self.hold_at(q_start)
+
+    def hold_at(self, q):
+        """Start (again) from the arm at rest at joint angles q: the next targets are stepped from there."""
+        self.q_cmd = np.array(q, float)
         self.qd_cmd = np.zeros(6)
+        self.q_target_prev = None         # last tick's joint target before the clamps (its speed feeds "braking")
 
     def guard(self, pose, dt):
         """One tick: pose -> GuardResult."""
@@ -118,12 +123,27 @@ class PoseGuard:
 
     def limit_joint_step(self, q_raw, dt):
         """-> (q_cmd, qd_cmd, GuardFlag): the step toward q_raw within the acceleration, then the speed, clamp.
-        A rate limiter, not a planner: a target far away is approached at the limits and overshot (the arm
-        decelerates only after it passes)."""
-        flags = GuardFlag.OK
+
+        joint_limiter "rate" (the design notes): a plain rate limiter. A target out of reach is approached at the
+        limits and overshot, since the joint only starts to decelerate once it is past; behind the Cartesian shaper
+        the limit still binds on a quarter of the ticks (joint 2 needs ~4.8 rad/s^2 per m/s^2 at the working point),
+        and those overshoots throw the face centimetres off its path.
+        joint_limiter "braking" (the default): each joint closes on its target no faster than it can still brake to a
+        stop on it (sim/geometry.py stop_speed, relative to the target's own speed), so it never overshoots a still
+        target. Scaling every joint's change of speed by one factor instead (joints kept in step) was tried and
+        passed fewer drops (sim/README.md, "Results")."""
+        c = self.cfg
+        a = c.qdd_max
         qd_wanted = (q_raw - self.q_cmd) / dt
-        qd = np.clip(qd_wanted, self.qd_cmd - self.cfg.qdd_max * dt, self.qd_cmd + self.cfg.qdd_max * dt)
-        if np.any(qd != qd_wanted):
+        if c.joint_limiter == "braking":
+            target_speed = np.zeros(6) if self.q_target_prev is None else (q_raw - self.q_target_prev) / dt
+            gap = q_raw - self.q_cmd
+            closing = stop_speed(np.abs(gap), a, dt)
+            qd_wanted = target_speed + np.clip(gap / dt - target_speed, -closing, closing)
+        self.q_target_prev = np.array(q_raw, float)
+        flags = GuardFlag.OK
+        qd = np.clip(qd_wanted, self.qd_cmd - a * dt, self.qd_cmd + a * dt)
+        if np.any(np.abs(qd - qd_wanted) > 1e-12):
             flags |= GuardFlag.ACCEL_CLAMPED
         qd_fast = qd
         qd = np.clip(qd, -self.qd_max, self.qd_max)

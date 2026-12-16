@@ -30,8 +30,12 @@ class StubPredictor:
         return FlightPrediction(self.bounce_idx, self.t0, self.h0, self.t_impact, np.zeros(3), np.zeros(3))
 
 
+DESIGN_NOTES = dict(bridge="old_arc", turn="hold", blend_on="refit", alpha_from="apex")   # the notes' choices
+
+
 def law(**kw):
-    return MirrorLaw(MirrorConfig(**kw), Z_NOM)
+    """A MirrorLaw with the design notes' choices unless kw overrides them."""
+    return MirrorLaw(MirrorConfig(**{**DESIGN_NOTES, **kw}), Z_NOM)
 
 
 def test_plain_mirror_without_a_recent_refit():

@@ -26,7 +26,7 @@ Owns (single writer): the shaped pose and its rates. Never reset: it always star
 
 import numpy as np
 
-from sim.geometry import PaddlePose, roll_pitch_from_normal
+from sim.geometry import PaddlePose, roll_pitch_from_normal, stop_speed
 
 
 class RateLimitedTracker:
@@ -49,12 +49,9 @@ class RateLimitedTracker:
         self.target_prev = target.copy()
         gap = target - self.x
         # Landing on the target this tick needs gap / dt. Relative to the target's own speed, allow only what can
-        # still be braked to a stop within the gap at a_max. In discrete time: the largest v whose run of speeds
-        # v, v - a dt, ..., v - n a dt (each held one tick, the last no more than a dt) covers exactly |gap|.
-        g = np.abs(gap)
-        n = np.floor((np.sqrt(1 + 8 * g / (a * dt * dt)) - 1) / 2)
-        stop_speed = (g / dt + a * dt * n * (n + 1) / 2) / (n + 1)
-        v_want = target_speed + np.clip(gap / dt - target_speed, -stop_speed, stop_speed)
+        # still be braked to a stop within the gap at a_max.
+        closing = stop_speed(np.abs(gap), a, dt)
+        v_want = target_speed + np.clip(gap / dt - target_speed, -closing, closing)
         v = np.clip(v_want, self.v - a * dt, self.v + a * dt)
         v = np.clip(v, -self.v_max, self.v_max)
         self.limited = bool(np.any(np.abs(v - v_want) > 1e-12))

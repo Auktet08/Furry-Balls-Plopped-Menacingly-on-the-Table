@@ -182,8 +182,7 @@ class Lite6Backend:
             raise RuntimeError("the SDK's report thread is not delivering joint angles that match a direct read "
                                f"(report {_fmt_deg(self._latest_angles())} vs read {_fmt_deg(q_actual)}): "
                                f"is report port 30003 reachable?")
-        self.guard.q_cmd = q_actual.copy()
-        self.guard.qd_cmd = np.zeros(6)
+        self.guard.hold_at(q_actual)
         self.q_actual = q_actual
         self._consecutive_errors = 0
         self._t_last_send = None

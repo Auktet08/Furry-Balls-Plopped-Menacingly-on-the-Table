@@ -59,11 +59,15 @@ class MirrorConfig:
     refit_blend_s: float = 0.050      # T_b: a change of curve is blended in over this long, s
     hold_share: float = 0.5           # after a contact the paddle keeps rising for this share of tau_lag
     first_fall_ease: bool = True      # first fall after a drop: the mirror eases in from the park height
-    # How each piece works (sim/mirror.py's docstring); the first value of each is the design notes'.
-    bridge: str = "old_arc"           # after a predicted contact, until the new flight is fitted: "old_arc" | "rebound"
-    turn: str = "hold"                # the paddle's turn at a contact: "hold" | "cubic"
-    blend_on: str = "refit"           # blend on: "refit" (every refit) | "new_flight" (a new flight's first fit)
-    alpha_from: str = "apex"          # "apex" (committed once per bounce) | "fit" (from each flight's own fit)
+    # How each piece works (sim/mirror.py's docstring). Defaults: the winners of the comparison on the standard
+    # drops (sim/README.md, "Results"); the design notes' choice is the other one.
+    bridge: str = "rebound"           # after a predicted contact, until the new flight is fitted: "rebound" |
+                                      # "old_arc" (the design notes)
+    turn: str = "cubic"               # the paddle's turn at a contact: "cubic" | "hold" (the design notes)
+    blend_on: str = "new_flight"      # blend on: "new_flight" (a new flight's first fit) | "refit" (every refit,
+                                      # the design notes)
+    alpha_from: str = "fit"           # "fit" (from each flight's own fit) | "apex" (committed once per bounce, the
+                                      # design notes)
     e_assumed: float = 0.85           # bridge "rebound": the restitution the predicted rebound assumes
     rejoin_frac: float = 0.75         # turn "cubic": the paddle rejoins the new flight's mirror path by this share
                                       # of that flight
@@ -74,20 +78,22 @@ class LateralConfig:
     """The slow lateral and tilt controller (sim/controller.py): one commitment per bounce, near the apex."""
     follow_box_radius: float = 0.055  # r_box: the face centre follows the predicted impact point within this, m
     follow_speed: float = 0.25        # m/s: horizontal slew rate of the face centre
-    drift_gain: float = 0.15          # k_I: face tilt per metre of impact drift per bounce, rad/m
+    drift_gain: float = 0.3           # k_I: face tilt per metre of impact drift per bounce, rad/m (design notes:
+                                      # 0.15; 0.3 was the old controller's, and passes 10 points more)
     tilt_max_deg: float = 6.0         # face tilt clamp, per axis (roll, pitch)
     tilt_slew_deg_s: float = 20.0     # face tilt slew rate
     freeze_before_impact_s: float = 0.070   # no lateral or tilt motion this close before a predicted impact
-    level_through_bounce: int = 1     # bounces 0..this keep the face level (a hand drop's first frames can't
-                                      # measure sideways speed)
+    level_through_bounce: int = 0     # bounces 0..this keep the face level (a hand drop's first frames can't
+                                      # measure sideways speed). Design notes: 1; 0 passes 14 points more
 
 
 @dataclass
 class ShaperConfig:
     """The Cartesian target shaper (sim/shaper.py): the pose command's corners rounded off before the guard's IK, so
     the joints stay in step. Limits per axis of the face centre, and per component of the face normal."""
-    enabled: bool = False
-    acc_z: float = 5.0                # m/s^2, vertical (the Lite 6's 20 rad/s^2 allows about 5 at the working point)
+    enabled: bool = True              # (not in the design notes; without it no drop passes)
+    acc_z: float = 5.0                # m/s^2, vertical: what the mirror's turn at a contact needs (4 loses 7 points
+                                      # to dead balls), though at the working pose it asks ~24 rad/s^2 of joint 2
     acc_xy: float = 0.5               # m/s^2, horizontal per axis (4.5-6 rad/s^2 per m/s^2 sideways)
     speed: float = 0.5                # m/s per axis (the Lite 6's TCP speed limit)
     tilt_acc: float = 1.0             # rad/s^2 on each component of the face normal (small angles)
@@ -101,7 +107,11 @@ class GuardConfig:
     box_above: float = 0.10           # ... and this far above it, m
     tilt_max_deg: float = 10.0        # face tilt clamp (a backstop behind the lateral controller's own)
     qd_max: list = field(default_factory=lambda: list(LITE6_QD_MAX))     # joint speed clamp, rad/s
-    qdd_max: float = LITE6_QDD_MAX    # joint acceleration clamp, rad/s^2
+    qdd_max: float = LITE6_QDD_MAX    # joint acceleration clamp, rad/s^2. The datasheet's 20 binds on joint 2 when
+                                      # bouncing (~24 asked); 25 passes 10 points more in sim. Raise it only once
+                                      # the arm has run sim.motion_test's 2.5 Hz segment at 25 without a trip
+    joint_limiter: str = "braking"    # how the clamps act: "braking" (never closes faster than it can stop, so no
+                                      # overshoot) | "rate" (a plain rate limiter, the design notes; sim/guard.py)
     wrist_singular_margin_deg: float = 8.0   # joint 5 at least this far from 0 (wrist singularity)
     joint_limit_margin_deg: float = 2.0      # every joint at least this far inside its range
     reach_margin: float = 0.0         # wrist centre at least this far inside the reach rule (scene.ARM), m

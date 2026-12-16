@@ -13,6 +13,8 @@ from sim.guard import GuardFlag
 from sim.live import ControlLoop
 
 CFG = ControlConfig()
+CFG.shaper.enabled = False            # the loop's own logic, poses as the controllers built them (the shaper is
+                                      # tested on its own, and in the loop by test_the_shaper_sits_between_...)
 DT = CFG.dt
 G = CFG.g
 CAMERA_DT = 1 / 120
@@ -176,3 +178,15 @@ def test_a_stall_skips_the_missed_ticks_instead_of_replaying_them():
     assert result["skipped"] == 7                         # 30 ms late = 7 whole periods of 4 ms
     assert result["ticks"] + result["skipped"] == 25
     assert np.min(np.diff(ticks_at)) >= DT / 2            # never two ticks back to back
+
+
+def test_the_shaper_sits_between_the_controllers_and_the_backend():
+    cfg = ControlConfig()
+    cfg.shaper.enabled = True
+    backend = RecordingBackend()
+    loop = ControlLoop(cfg, backend, ScriptedSource(held_then_dropped(0.5, 0.25, 0.7)), ManualClock())
+    run_ticks(loop, 0.7)
+    sent = np.array([p.z for p in backend.poses])
+    acc = np.diff(sent, 2) / cfg.dt ** 2
+    assert np.max(np.abs(acc)) <= cfg.shaper.acc_z + 1e-6               # what reaches the guard is shaped
+    assert loop.pose_cmd.z == loop.mirror.z_cmd                         # what the controllers asked for is kept

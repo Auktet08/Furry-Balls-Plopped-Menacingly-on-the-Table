@@ -91,6 +91,15 @@ def move_toward(current, target, max_step):
     return current + clip_norm(target - current, max_step)
 
 
+def stop_speed(gap, a_max, dt):
+    """The fastest speed toward a target `gap` away (>= 0, per component) that can still be braked to a stop on it at
+    a_max, in discrete time: the largest v whose run of speeds v, v - a dt, ..., v - n a dt (each held one tick, the
+    last no more than a dt) covers exactly the gap. A limiter that never closes faster than this never overshoots."""
+    gap = np.asarray(gap, float)
+    n = np.floor((np.sqrt(1 + 8 * gap / (a_max * dt * dt)) - 1) / 2)
+    return (gap / dt + a_max * dt * n * (n + 1) / 2) / (n + 1)
+
+
 def smoothstep(x):
     """0 below 0, 1 above 1, 3x^2 - 2x^3 between (zero slope at both ends)."""
     x = min(1.0, max(0.0, x))

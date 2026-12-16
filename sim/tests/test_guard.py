@@ -88,3 +88,21 @@ def test_joint_clamps_bound_speed_and_acceleration(guard):
     assert r.flags & GuardFlag.ACCEL_CLAMPED
     assert np.all(np.abs(r.qd_cmd - prev_qd) <= cfg.qdd_max * DT + 1e-12)
     assert np.all(np.abs(r.qd_cmd) <= np.asarray(cfg.qd_max) + 1e-12)
+
+
+def test_rate_limiter_overshoots_a_far_target_and_braking_does_not(arm):
+    """A 6 cm jump of the target: the plain rate limiter runs past it; the braking limiter lands on it."""
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    peaks = {}
+    for limiter in ("rate", "braking"):
+        g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, CFG.face_nominal, q0)
+        target = park(dz=0.06)
+        q_goal = g.solve_ik(target)[0]
+        travel = [np.abs(g.guard(target, DT).q_cmd - q0) for _ in range(150)]
+        moving = np.abs(q_goal - q0) > 1e-3                            # joints that travel more than 0.06 deg
+        peaks[limiter] = np.max(np.array(travel)[:, moving] / np.abs(q_goal - q0)[moving])
+        if limiter == "braking":
+            np.testing.assert_allclose(g.q_cmd, q_goal, atol=1e-6)     # lands on it within 0.6 s
+    assert peaks["rate"] > 1.2                                         # >20% past the target on some joint
+    assert peaks["braking"] < 1.005                                    # never past it (the IK target itself shifts
+                                                                       # by ~0.02% as its seed moves)

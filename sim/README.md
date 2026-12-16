@@ -18,6 +18,7 @@ in [docs/history/sim-README-2026-12-15.md](../docs/history/sim-README-2026-12-15
                          v
               PROCESS 2: control loop (sim/live.py, 250 Hz)                  .venv
               BallPredictor ─> MirrorLaw (height) + LateralTiltController (xy, tilt) ─> PaddlePose
+              ─> PoseShaper (Cartesian acceleration limits: the corners rounded off, joints kept in step)
               ─> backend.send_pose_guarded(pose, dt): PoseGuard (box, tilt, IK, singularity, joint speed/accel)
                  ├─ MuJoCoSimBackend (sim/sim_backend.py): the command-path model of the arm's response
                  └─ Lite6Backend (sim/lite6_backend.py): xArm SDK, Mode 1, set_servo_angle_j
@@ -36,8 +37,10 @@ else:
     flight = predictor.predict_flight()
     once per bounce, at that flight's apex: mirror.update_energy_gain(apex height)   (alpha)
                                             lateral.commit_at_apex(...)               (xy target, tilt target)
-    z    = mirror.step(t)          z_nom - alpha * b(t + tau_lag), blended over 50 ms after a refit, contact hold
+    z    = mirror.step(t)          z_nom - alpha * b(t + tau_lag); past a predicted contact the predicted rebound,
+                                   joined along a cubic; blended over 50 ms when a new flight's fit takes over
     xy, tilt = lateral.step(t)     slew-limited toward the committed targets, frozen 70 ms before impact
+pose = shaper.step(pose)           acceleration-limited per axis, never overshooting (sim/shaper.py)
 send_pose_guarded(pose); log the cycle (sim/cycle_log.py)
 wait for t0 + (k+1) dt (a fixed schedule: lateness never accumulates)
 ```
@@ -49,6 +52,7 @@ wait for t0 + (k+1) dt (a fixed schedule: lateness never accumulates)
 | arc points, the fitted arc, bounce_idx | `BallPredictor` (sim/predictor.py) | rebound (points), stale track (all) |
 | alpha, z command, refit blend, contact hold | `MirrorLaw` (sim/mirror.py) | stale track |
 | xy and tilt targets and commands, drift integral | `LateralTiltController` (sim/controller.py) | stale track |
+| the shaped pose and its rates | `PoseShaper` (sim/shaper.py) | never (starts from where the paddle is) |
 | q_cmd, qd_cmd | `PoseGuard` inside the backend (sim/guard.py) | start-up only |
 | episode flag, last point time, last committed bounce | `ControlLoop` (sim/live.py) | episode start/end |
 
@@ -69,7 +73,8 @@ with drag, the analytic impact law of sim/impact.py, grip slip).
 | `predictor.py` | `BallPredictor`: release detection, arc fits, rebound and break detection, `eval_lookahead`, `predict_flight` |
 | `mirror.py` | `MirrorLaw`: the vertical mirror law with energy gain, refit blend, contact hold, first-fall ease |
 | `controller.py` | `LateralTiltController`: follow box, level first bounces, reflection tilt, drift integral, slews, freeze |
-| `guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps |
+| `shaper.py` | `PoseShaper`: the Cartesian target shaper between the controllers and the guard |
+| `guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps (overshoot-free) |
 | `backend.py` | The `ArmBackend` interface (`send_pose_guarded`, `shutdown`) and `ArmFeedback` |
 | `sim_backend.py` | `MuJoCoSimBackend`: guard -> command-path model (sim/command_path.py) |
 | `lite6_backend.py` | `Lite6Backend`: the real arm through the xArm SDK |
@@ -80,7 +85,8 @@ with drag, the analytic impact law of sim/impact.py, grip slip).
 | `live_send.py` | Process 1: track3d live or a recorded take -> transform -> bounce volume -> UDP |
 | `calibration.py`, `fit_transform.py` | The tracker-to-base transform; Kabsch fit from matched points (lab procedure in its docstring) |
 | `fit_lag.py` | Fit the arm's dead time and servo filter from a live run's cycle log |
-| `lite6_check.py` | Lab bring-up checks for the real arm (connection, kinematics, slow motions) |
+| `lite6_check.py` | Read-only checks of the real arm: identity, errors, TCP and FK against the model, RPY convention, start-move path |
+| `motion_test.py` | Scripted paddle motion without a ball (eased sines up to the shaper's limit), logged for `fit_lag` |
 | `scene.py` | The MuJoCo model (Menagerie Lite 6 + clamp + paddle), `Arm` (FK, IK, Jacobian, envelope), working pose |
 | `command_path.py` | The arm's response model: dead time + critically damped filter + joint clamps; `fit_from_log` |
 | `camera.py` | `SimCamera` |
@@ -105,11 +111,12 @@ with drag, the analytic impact law of sim/impact.py, grip slip).
 .venv/bin/python -m sim.live --backend sim --view
 .venv/bin/python -m sim.live_send replay runs/<track3d take> --repeat 3        # or: .venv-calib/... live ...
 
-# live, real arm (lab)
-.venv/bin/python -m sim.lite6_check --ip <arm ip>                   # bring-up checks first
+# live, real arm (lab; the full order is docs/lab-bringup-lite6.md)
+.venv/bin/python -m sim.lite6_check --ip <arm ip>                   # read-only: must say PASS
+.venv/bin/python -m sim.motion_test --backend lite6 --ip <arm ip> --scale 0.25
+.venv/bin/python -m sim.fit_lag sim/results/<stamp>-motion-lite6/cycles.npz   # then --set arm.lag=... in the sim
 .venv/bin/python -m sim.live --backend lite6 --ip <arm ip>
 .venv-calib/bin/python -m sim.live_send live --transform calib/tracker_to_base.json
-.venv/bin/python -m sim.fit_lag sim/results/<stamp>-live-lite6/cycles.npz     # then --set arm.lag=... in the sim
 ```
 
 Every live run writes `config.json`, `summary.json` (ticks, episodes, points received/lost, tick lateness) and
@@ -119,24 +126,66 @@ Every live run writes `config.json`, `summary.json` (ticks, episodes, points rec
 
 The standard 200 drops (seed 0): release within 3 cm of the face centre, 15–45 cm high, mount tilt ±1°, and the
 arm's dead-time share, restitution, drag, camera latency and noise and calibration error all drawn per drop. A run
-passes if the ball is still bouncing in band after 10 s.
+passes if the ball is still bouncing in band after 10 s. All rows: 250 Hz control loop, the simulated arm's
+response = dead time + servo filter (40 ms lag) with the Lite 6's joint clamps (180°/s, 20 rad/s²).
 
-| Code | Loop | Pass | Main failures | Folder |
-|---|---|---|---|---|
-| Before the refactor (`feat/lite6-arm`: mirror + Cartesian target shaper) | 500 Hz | 155/200 (77.5%) | walk-off 42 | baseline worktree, not committed |
-| Before the refactor | 250 Hz | 156/200 (78%) | walk-off 40 | baseline worktree, not committed |
-| Branch 1: the design pseudocode as written | 250 Hz | 0/200 | walk-off 189, apex runaway 7, dead ball 4 | `20261216-034857-arch1-pseudocode-n200` |
+### Where each version stands
 
-Why branch 1 fails (traced on single runs): the arm cannot follow the command.
+| Code | Pass | Main failures | Folder |
+|---|---|---|---|
+| Before the refactor (`feat/lite6-arm`: mirror + Cartesian shaper), 500 Hz | 155/200 (77.5%) | walk-off 42 | not committed (baseline worktree) |
+| Before the refactor, 250 Hz | 156/200 (78%) | walk-off 40 | not committed (baseline worktree) |
+| Branch 1 (`refactor/arch-pseudocode`): the design notes as written | 0/200 | walk-off 189, apex runaway 7, dead ball 4 | `20261216-034857-arch1-pseudocode-n200` |
+| **Branch 2 (`refactor/arch-combined`) defaults**, guard at the datasheet 20 rad/s² | **106/200 (53%)** | walk-off 65, off-band 14, dead ball 14 | `20261216-042750-arch2-combined-n200` |
+| Branch 2 with `control.guard.qdd_max=25` | 125/200 (62.5%) | walk-off 54, dead ball 16 | `20261216-042554-ladder6-guard-limit` |
 
-1. **Joint-by-joint clamps distort the path.** The guard's per-joint acceleration clamp (20 rad/s²) acts on almost
-   every tick of the stroke and on different joints by different amounts, so the face lags the command by 5–9 cm
-   and leaves the vertical line. That is the result `feat/lite6-arm` already found ("without the shaper: 0/200"):
-   the Lite 6 needs its motion shaped in Cartesian space before the IK.
-2. **Overshoot after contact.** Until the first post-contact fit, the old arc is extrapolated below the contact
-   plane, so the command keeps rising about 4.5 cm past contact.
-3. **The refit blend restarts every frame.** A 50 ms blend restarted on every refit (every camera frame) acts as a
-   50 ms lag filter on the mirror.
+### The ladder (branch 2, cumulative, same drops)
 
-Branch 2 (`refactor/arch-combined`) puts back the pieces earlier testing proved, one at a time, each compared on the
-same 200 drops.
+Each piece that earlier testing had proved, or that a trace pointed to, is a config switch. The design notes' choice
+stays selectable, so every row is a `sweep compare` variant on the same code.
+
+| Step | Pass | Main failures | Why |
+|---|---|---|---|
+| design notes as written | 0 | walk-off 189 | |
+| + target shaper (`control.shaper.enabled`) | 0 | walk-off 131, dead ball 68 | the paddle now follows its command in step, but the command itself is wrong after a contact (next rows) |
+| + blend only on a new flight (`mirror.blend_on`) | 0 | walk-off 136, dead ball 64 | a blend restarted on every refit (every frame) acts as a 50 ms lag filter |
+| + predicted-rebound bridge (`mirror.bridge`) | 29 | walk-off 158 | the old arc extrapolated below the contact plane kept the paddle rising ~4.5 cm for ~140 ms after each contact, so it was still coming down at the next one |
+| + cubic turn (`mirror.turn`) | 33 | walk-off 158 | impact speed ratio 0.83 → 0.98 |
+| + alpha from each flight's fit (`mirror.alpha_from`) | 33 | walk-off 156 | no step in the command when alpha is committed at the apex (b largest there) |
+| + drift gain 0.3 (`lateral.drift_gain`) | 43 | walk-off 148 | the old controller's gain |
+| + level face on the first bounce only (`lateral.level_through_bounce=0`) | 71 | walk-off 114 | a level second bounce lets the first bounce's sideways speed walk the ball off |
+| + overshoot-free joint limiter (`guard.joint_limiter=braking`) | **106** | walk-off 65 | see below |
+| (guard limit 25 or 30 rad/s² instead of 20) | 125 | walk-off 54 | same as no joint clamp at all (125) |
+
+Tried and dropped (same drops, on top of the row before): no lateral freeze before impact (69 vs 71); 6 frames
+before a rebound flight is fitted (92 vs 106); clamping the total tilt instead of each axis (no change: the 6° clamp
+never binds); shaper vertical limit 4 m/s² instead of 5 (92 vs 106: more dead balls, the turn at a contact needs the
+acceleration); scaling every joint's speed change together instead of each joint braking on its own (94 vs 106).
+
+### The guard's joint clamp
+
+The design notes put a joint speed and acceleration clamp in the backend, a plain rate limiter on the streamed
+targets. Two things make it the biggest single cost after the vertical fixes:
+- at the working pose joint 2 needs ~4.8 rad/s² per m/s² of vertical paddle acceleration, so the shaper's 5 m/s²
+  (which the turn at a contact needs) asks ~24 rad/s², above the datasheet's 20, on a quarter of the ticks;
+- a rate limiter that is behind its target only starts to decelerate once it is past it, so each of those stretches
+  ends in an overshoot. On drop 0 the guard's own joint 2 target swung 12° past the IK solution, and the face ended
+  6–8 cm above its command and tilted 10–14°.
+
+The "braking" limiter closes on each joint's target no faster than it can still stop on it (the shaper's own rule,
+per joint): 69 → 106. It still falls behind while the demand stays above the limit. At 25 rad/s² it never binds,
+and the guard then costs nothing (125, the same as no clamp).
+
+**Before raising the limit on the real arm**, run `sim.motion_test` with `--set control.guard.qdd_max=25`. Its
+2.5 Hz segment moves the paddle at the shaper's 5 m/s², asking ~24 rad/s² of joint 2. Watch for controller C-codes,
+and check in the cycle log that q_actual follows q_cmd. If the arm takes it, bounce with `control.guard.qdd_max=25`.
+
+### Still behind the old code (62.5% against 78% with the limit raised)
+
+Not found tonight. Pieces of the old controller not brought back:
+- its lateral moves were cosine moves timed from the commitment;
+- its drift integral used the measured impact positions (the camera's impact events), where the new one uses the
+  predicted ones;
+- its first fall started from the mirror's pose for the target apex, not the park height.
+
+The remaining failures are mostly walk-off: lateral, not vertical (impact speed ratio 0.98).
