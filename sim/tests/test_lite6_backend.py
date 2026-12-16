@@ -214,6 +214,31 @@ def test_ticks_bunched_up_by_a_stall_are_throttled_to_real_time(arm, q_start):
     assert fake_b.violations == []
 
 
+def test_joint_speed_stays_within_its_limit_in_real_time_when_ticks_jitter(arm, q_start):
+    """Sends alternately 1.25 and 0.75 dt apart (each on-time tick after a late one comes early): the joint speed
+    measured over the real spacing never exceeds qd_max. (Guarded with dt, the early tick's step would come out at
+    4/3 of it. The speed does ripple, 0.8-1.0 of the limit, since a late tick may not take a longer step.)"""
+    backend, fake = make(arm, q_start)
+    backend.connect()
+    steps = [1.25 * CFG.dt, 0.75 * CFG.dt]
+    t = [0.0]
+
+    def jittery_clock():
+        t[0] += steps[len(times) % 2]
+        return t[0]
+    backend._clock = jittery_clock
+    times, qs = [], []
+    far = park_pose().with_position(np.add(CFG.face_nominal, [0, 0, -0.12]))   # a long move: speed-limited
+    for _ in range(200):
+        backend.send_pose_guarded(far, CFG.dt)
+        times.append(t[0])
+        qs.append(backend.guard.q_cmd.copy())
+    spacing = np.diff(times)
+    speed = np.diff(np.array(qs), axis=0) / spacing[:, None]
+    assert np.max(np.abs(speed) / np.asarray(CFG.guard.qd_max)) <= 1 + 1e-9
+    assert np.max(np.abs(speed)) > 0.9 * min(CFG.guard.qd_max)                # the move reached the limit
+
+
 def test_repeated_sdk_error_codes_stop_the_arm(arm, q_start):
     backend, fake = make(arm, q_start, max_consecutive_errors=5)
     backend.connect()
@@ -271,6 +296,23 @@ def test_shutdown_is_idempotent(arm, q_start):
     assert fake.names.count("disconnect") == 1
     assert fake.calls.count(("set_state", (4,), {})) == 1
     assert fake.state == 4 and not fake.connected
+
+
+def test_a_second_ctrl_c_during_the_stop_still_stops_the_arm(arm, q_start):
+    """Ctrl+C pressed again while set_state(4) waits for its reply: the stop is retried, not abandoned with the arm
+    enabled, and nothing escapes to skip the caller's clean-up (the cycle log's flush)."""
+    backend, fake = make(arm, q_start)
+    backend.connect()
+    real_set_state, presses = fake.set_state, [1]
+
+    def set_state(state=0):
+        if state == 4 and presses:
+            presses.pop()
+            raise KeyboardInterrupt
+        return real_set_state(state)
+    fake.set_state = set_state
+    backend.shutdown()
+    assert fake.state == 4 and "disconnect" in fake.names and backend.api is None
 
 
 def test_shutdown_never_raises_when_the_connection_is_gone(arm, q_start):

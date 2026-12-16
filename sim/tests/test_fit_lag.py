@@ -1,5 +1,7 @@
 """fit_lag on a synthetic cycle log: the command-path model's own response is fitted back to its lag."""
 
+import json
+
 import numpy as np
 import pytest
 
@@ -41,3 +43,16 @@ def test_cli_writes_the_fit_next_to_the_log(tmp_path, capsys):
     main([str(synthetic_log(tmp_path / "cycles.npz", lag=0.064))])
     assert (tmp_path / "lag_fit.json").exists()
     assert "--set arm.lag=0.06" in capsys.readouterr().out
+
+
+def test_a_real_arm_log_has_the_report_age_taken_off(tmp_path, capsys):
+    """A log from a '-lite6' run folder: its q_actual is ~5 ms old at each tick, which is not arm lag."""
+    run = tmp_path / "20261217-090000-live-lite6"
+    run.mkdir()
+    main([str(synthetic_log(run / "cycles.npz", lag=0.050))])
+    out = capsys.readouterr().out
+    assert "--set arm.lag=0.045" in out
+    fit = json.loads((run / "lag_fit.json").read_text())
+    assert fit["lag_logged"] == pytest.approx(0.050, abs=0.002) and fit["report_age"] == 0.005
+    main([str(run / "cycles.npz"), "--report-age", "0"])                # the user's override wins
+    assert "--set arm.lag=0.05" in capsys.readouterr().out

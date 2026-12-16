@@ -20,8 +20,9 @@ Start-up, in order (connect()); any failure stops the arm (state 4), disconnects
 Every tick: guard, stream, read the latest joint angles from the SDK's report thread (arm.angles; a blocking
 get_servo_angle call each tick would add a second network round trip). The run stops (shutdown, then RuntimeError)
 on max_consecutive_errors non-zero SDK codes in a row, a non-zero controller error code, the arm paused or stopped
-(state 3-5), or a streamed target more than TRACKING_LIMIT_DEG from the reported angles. Ticks that bunch up (the
-loop catching up after a stall) are guarded with their real spacing, not dt (send_pose_guarded).
+(state 3-5), or a streamed target more than TRACKING_LIMIT_DEG from the reported angles. A tick that comes sooner
+than dt after the previous one (any tick after a late one) is guarded with its real spacing, not dt
+(send_pose_guarded), so the joint limits hold in real time.
 
 The report socket: the SDK's default ('rich', port 30002) reports at 5 Hz, so arm.angles would be up to 200 ms old.
 We open the real-time report ('real', port 30003, 100 Hz; xarm_ros's README calls it 'dev' and gives the rates). It
@@ -67,8 +68,9 @@ REPORT_AGREE_DEG = 0.5            # how well they must agree at start-up (the ar
 TRACKING_LIMIT_DEG = 20.0         # a streamed target this far from the reported angles stops the run. Normal
                                   # tracking error is the arm's lag at full joint speed: 40 ms x 180 deg/s = 7 deg
 PAUSED_OR_STOPPED = (3, 4, 5)     # controller states: 3 paused; 4 stopped; 5 also "not ready" in the SDK
-BURST_FRACTION = 0.5              # ticks closer together than this share of dt are a catch-up burst ...
-BURST_DT_FLOOR_S = 1e-4           # ... guarded with their real spacing (at least this), s
+STOP_TRIES = 3                    # set_state(4) attempts at shutdown
+MIN_SPACING_S = 1e-4              # a tick sooner than dt after the last is guarded with its real spacing, at least
+                                  # this, s
 
 
 def default_xarm_api(ip):
@@ -195,15 +197,17 @@ class Lite6Backend:
         plain attribute reads the report thread fills. Stops the arm and raises RuntimeError on the failures listed
         in the module docstring.
 
-        Burst throttle: a tick that comes less than BURST_FRACTION x dt after the previous one (a loop catching up
-        after a stall) is guarded with the wall-clock time since then instead of dt, so the guard's joint speed
-        and acceleration limits hold in real time. Ticks on schedule are guarded exactly as in simulation."""
+        Real-time limits: a tick that comes sooner than dt after the previous one (the on-time tick after a late
+        one, or a loop catching up after a stall) is guarded with the wall-clock time since then instead of dt, so
+        the guard's joint speed and acceleration limits hold in real time, not just per tick. A late tick keeps dt:
+        it may not take a longer step than a tick on schedule. Ticks exactly on schedule are guarded as in
+        simulation."""
         api = self.api
         if api is None:
             raise RuntimeError("Lite6Backend: connect() first (or the backend was shut down)")
         now = self._clock()
-        if self._t_last_send is not None and now - self._t_last_send < BURST_FRACTION * dt:
-            dt = max(now - self._t_last_send, BURST_DT_FLOOR_S)
+        if self._t_last_send is not None and now - self._t_last_send < dt:
+            dt = max(now - self._t_last_send, MIN_SPACING_S)
         self._t_last_send = now
         result = self.guard.guard(pose, dt)
         code = int(api.set_servo_angle_j(result.q_cmd.tolist(), is_radian=True))
@@ -226,14 +230,21 @@ class Lite6Backend:
     # -- stop -------------------------------------------------------------------------------------------------------
     def shutdown(self):
         """Stop the arm (state 4) and disconnect. Safe to call twice and before connect(); never raises (a lost
-        connection is logged: the controller then holds its last target)."""
+        connection is logged: the controller then holds its last target).
+
+        A Ctrl+C pressed while the stop is under way (people press it again when the arm doesn't stop at once) is
+        logged and swallowed: it counts as one failed try, and the stop is tried again rather than abandoned with the
+        arm still enabled in Mode 1."""
         api, self.api = self.api, None
         if api is None:
             return
         stopped = False
-        for _ in range(3):
+        for _ in range(STOP_TRIES):
             try:
                 code = api.set_state(4)
+            except KeyboardInterrupt:
+                log.warning("Lite6Backend.shutdown: Ctrl+C during the stop; trying the stop again")
+                continue
             except Exception as e:        # the connection may be gone already
                 log.warning("Lite6Backend.shutdown: set_state(4) raised %r", e)
                 break
@@ -243,7 +254,7 @@ class Lite6Backend:
             log.warning("Lite6Backend.shutdown: set_state(4) returned SDK code %s", code)
         try:
             api.disconnect()
-        except Exception as e:
+        except (Exception, KeyboardInterrupt) as e:
             log.warning("Lite6Backend.shutdown: disconnect raised %r", e)
         _say("stopped (state 4) and disconnected" if stopped else "disconnected (the stop command did not confirm)")
 

@@ -9,7 +9,9 @@ rate with no vision work on the loop.
     cycles.npz under sim/results/<stamp>-live-<backend>/.
 
 Every tick (ControlLoop.tick):
-  1. drain every queued ball point into the predictor; a refit or a new bounce tells the mirror to blend
+  1. drain every queued ball point into the predictor; a refit or a new bounce tells the mirror to blend; a new
+     release (the first drop, or a re-drop after the ball was caught or knocked) starts a fresh rally: the mirror,
+     the lateral controller and the apex commitment start over
   2. watchdog: no point for stale_track_s -> end the episode (reset predictor, mirror and lateral controller, run
      the garbage collector now) and ease the paddle back to its park pose
   3. active episode: once per bounce, at the flight's apex, commit alpha (mirror) and the xy/tilt targets (lateral);
@@ -22,12 +24,13 @@ The same loop runs simulated episodes (sim/world.py): there the ball source is t
 wait_until steps the physics. Only the backend, the ball source and the clock differ between home and lab.
 
 State ownership (each piece of state has exactly one writer):
-    predictor   arc_points, arc, bounce_idx               reset: rebound (points), stale track (all)
-    mirror      alpha, z_cmd, refit blend, contact hold   reset: stale track
-    lateral     xy/tilt targets and commands, integral    reset: stale track
+    predictor   arc_points, arc, bounce_idx, releases     reset: rebound (points), break from the arc or stale
+                                                          track (all but the release count)
+    mirror      alpha, z_cmd, refit blend, contact hold   reset: new release, stale track
+    lateral     xy/tilt targets and commands, integral    reset: new release, stale track
     shaper      the shaped pose and its rates             never (it starts from where the paddle is)
     backend     q_cmd, qd_cmd (guard), arm state          reset: start-up only
-    this loop   episode flag, last point time, the bounce last committed, the park ease
+    this loop   episode flag, last point time, the bounce last committed, the releases seen, the park ease
 """
 
 import argparse
@@ -69,6 +72,7 @@ class ControlLoop:
         self.episode_active = False
         self.t_last_point = -math.inf
         self.committed_bounce = None      # bounce_idx of the last apex commitment
+        self.releases_seen = 0            # the predictor's release count as of the last rally start
         self.pose_cmd = self.park_pose    # what the controllers asked for last tick (before the shaper)
         self.shaper = PoseShaper(cfg.shaper, self.park_pose, self.dt) if cfg.shaper.enabled else None
         self.episodes = 0
@@ -83,6 +87,8 @@ class ControlLoop:
         for t_cap, p_base in points:
             self.t_last_point = t_tick
             refit, new_bounce = self.predictor.ingest_point(t_cap, p_base)
+            if self.predictor.releases != self.releases_seen:
+                self._start_rally()                   # before the blend below, which is the new rally's first
             if refit or new_bounce:
                 self.mirror.on_refit(t_tick)          # blend onto the new curve (a new bounce: the new rising arc)
 
@@ -131,6 +137,17 @@ class ControlLoop:
         self.episode_active = True
         self.episodes += 1
         gc.disable()                                  # no collector pauses while the ball is in play
+
+    def _start_rally(self):
+        """A new release: nothing of an earlier rally may carry over (a caught ball keeps the track alive, so the
+        episode never ended: without this the re-drop would start from the old rally's mirror state, xy/tilt
+        commands and drift integral, and a catch before bounce 1's apex would skip the new bounce 0's commitment).
+        The paddle has been easing to park while the ball was held, and the fresh mirror and lateral commands start
+        from park."""
+        self.releases_seen = self.predictor.releases
+        self.committed_bounce = None
+        self.mirror.reset()
+        self.lateral.reset()
 
     def _end_episode(self):
         self.episode_active = False
@@ -182,8 +199,10 @@ class ControlLoop:
             pass
         finally:
             gc.enable()
-            self.backend.shutdown()                   # guaranteed stop on Ctrl+C or an exception
-            self.logger.flush()
+            try:
+                self.backend.shutdown()               # guaranteed stop on Ctrl+C or an exception
+            finally:
+                self.logger.flush()                   # the cycle log is written even if the stop is interrupted
         return {"ticks": ticks, "skipped": skipped, "late_s": np.asarray(late)}
 
 

@@ -10,6 +10,11 @@ What to log for a good fit: motion on several joints that is neither tiny (the e
 report's timing jitter swamp it) nor at the joint limits (the clamps would act). The bring-up's slow sine on the
 stroke axis (sim/lite6_check.py) is made for this.
 
+The logged q_actual is not fresh at its tick: on the Lite 6 it is the SDK report thread's latest, from a 100 Hz
+report, so on average about half a report period (5 ms) old, plus the network. That age is pure delay in the log,
+not in the arm, so it is taken off the fitted dead time: --report-age (default REAL_REPORT_AGE_S for a log from a
+'-lite6' run folder, 0 for a simulated arm's log, whose q_actual is exact).
+
 Prints the fit and the RunConfig overrides that put it into the sim:
     --set arm.lag=<L> --set arm.dead_share=<Td/L> --set control.mirror.tau_lag=<L>
 """
@@ -23,6 +28,8 @@ import numpy as np
 from sim.command_path import fit_from_log
 
 MIN_MOTION_RAD = 0.01           # the span of q_cmd (largest joint) below which the fit means nothing
+REAL_REPORT_AGE_S = 0.005       # mean age of the Lite 6's reported angles at a tick: half its 100 Hz report period
+                                # (the network's share, under a millisecond on a direct cable, is left in)
 
 
 def load_cycles(path, t_from=None, t_to=None):
@@ -58,13 +65,32 @@ def fit_cycle_log(path, t_from=None, t_to=None):
     return fit
 
 
+def correct_for_report_age(fit, age):
+    """The fit with the logged angles' age taken off its dead time and total lag (the raw values kept as *_logged).
+    The dead time is not taken below 0."""
+    out = dict(fit)
+    out["dead_logged"], out["lag_logged"], out["report_age"] = fit["dead"], fit["lag"], age
+    cut = min(age, fit["dead"])
+    out["dead"], out["lag"] = fit["dead"] - cut, fit["lag"] - cut
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("cycles", type=Path, help="a cycles.npz written by sim.live")
     ap.add_argument("--from", dest="t_from", type=float, help="ignore rows before this many s into the log")
     ap.add_argument("--to", dest="t_to", type=float, help="ignore rows after this many s into the log")
+    ap.add_argument("--report-age", type=float, help="mean age of the logged q_actual at its tick, s, taken off the "
+                    f"dead time (default: {REAL_REPORT_AGE_S} for a '-lite6' run folder, else 0)")
     a = ap.parse_args(argv)
     fit = fit_cycle_log(a.cycles, a.t_from, a.t_to)
+    age = a.report_age
+    if age is None:
+        age = REAL_REPORT_AGE_S if a.cycles.resolve().parent.name.endswith("-lite6") else 0.0
+    if age:
+        fit = correct_for_report_age(fit, age)
+        print(f"(q_actual taken as {1000 * age:.1f} ms old: dead time and lag reduced by that; "
+              f"--report-age to change)")
     print(json.dumps(fit, indent=2))
     share = fit["dead"] / fit["lag"] if fit["lag"] > 0 else 0.5
     print(f"\nlag {1000 * fit['lag']:.1f} ms = dead {1000 * fit['dead']:.1f} ms + 2 x tau {1000 * fit['tau']:.1f} ms, "

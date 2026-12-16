@@ -120,6 +120,52 @@ def test_alpha_and_lateral_targets_are_committed_once_per_bounce():
     assert loop.committed_bounce == 0
 
 
+def caught_then_dropped_again(t_release, drop_height, t_catch, t_redrop, t_end):
+    """Released at t_release, caught by hand at t_catch (held still where it was, in view the whole time), released
+    again at t_redrop and free falling until t_end."""
+    x, y, _ = CFG.face_nominal
+    z0 = CFG.contact_height + drop_height
+    z_caught = z0 - 0.5 * G * (t_catch - t_release) ** 2
+    pts = []
+    for t in np.arange(0.0, t_end, CAMERA_DT):
+        if t < t_catch:
+            s = max(0.0, t - t_release)
+            z = z0 - 0.5 * G * s * s
+        else:
+            s = max(0.0, t - t_redrop)
+            z = z_caught - 0.5 * G * s * s
+        pts.append((float(t), [x, y, z]))
+    return pts
+
+
+def test_a_catch_and_re_drop_starts_a_fresh_rally():
+    """The ball stays in view through a catch, so the episode never ends; the re-drop must still start over: the
+    new bounce 0 is committed again, and nothing of the first rally (lateral state, the mirror's first-fall ease)
+    carries over."""
+    backend = RecordingBackend()
+    t_catch, t_redrop, t_end = 0.6, 1.9, 2.0                           # caught before the first contact
+    source = ScriptedSource(caught_then_dropped_again(0.5, 0.25, t_catch, t_redrop, t_end))
+    loop = ControlLoop(CFG, backend, source, ManualClock())
+    commits, orig_commit = [], loop.lateral.commit_at_apex
+
+    def commit(idx, *rest):
+        commits.append(idx)
+        orig_commit(idx, *rest)
+    loop.lateral.commit_at_apex = commit
+    t_noticed = t_catch + 0.25                                         # (the refits lean toward the held points
+    run_ticks(loop, t_noticed)                                         # for a while before the break shows)
+    assert commits == [0] and not loop.predictor.in_flight             # first bounce 0 committed; then caught
+    loop.lateral.drift_integral[:] = 0.05                              # stand-ins for a long first rally's state
+    loop.lateral.xy_cmd = loop.lateral.xy_cmd + 0.03
+    for k in range(int(round(t_noticed / DT)), int(round(t_end / DT))):
+        loop.tick(k * DT)
+    assert loop.episodes == 1 and loop.episode_active                  # one episode throughout
+    assert loop.predictor.releases == 2
+    assert commits == [0, 0]                                           # the new bounce 0 was committed too
+    np.testing.assert_allclose(loop.lateral.drift_integral, 0.0)
+    assert loop.mirror.first_fall_t0 is not None and loop.mirror.first_fall_t0 >= t_redrop
+
+
 def test_stale_track_ends_the_episode_and_eases_back_to_park():
     backend = RecordingBackend()
     t_stop = 0.65                                                     # the camera loses the ball mid-fall

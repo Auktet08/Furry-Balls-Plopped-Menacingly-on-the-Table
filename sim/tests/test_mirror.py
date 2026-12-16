@@ -149,3 +149,9 @@ def test_alpha_from_fit_uses_the_flights_own_apex():
     pred = StubPredictor(h0=0.20)
     m.step(0.0, 0.004, pred)
     assert m.alpha == pytest.approx(0.099 + 0.6 * 0.05)
+
+
+@pytest.mark.parametrize("field_name", ["bridge", "turn", "blend_on", "alpha_from"])
+def test_an_unknown_option_name_is_refused(field_name):
+    with pytest.raises(ValueError, match=field_name):
+        MirrorLaw(MirrorConfig(**{field_name: "nonsense"}), 0.25)

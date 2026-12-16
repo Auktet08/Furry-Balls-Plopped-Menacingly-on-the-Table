@@ -52,10 +52,13 @@ class BallPredictor:
         self.cfg = cfg
         self.contact_height = contact_height
         self.g = g
+        self.releases = 0             # releases detected so far: the loop starts a fresh rally when this changes
+                                      # (a re-drop after a catch included; reset() never lowers it)
         self.reset()
 
     def reset(self):
-        """Forget everything (the control loop calls this when the track goes stale)."""
+        """Forget the ball (the control loop calls this when the track goes stale; ingest_point when the ball breaks
+        from its arc: caught or knocked)."""
         self.arc_points = []          # [(t_cap, p_base)] of the current flight only
         self.arc = None               # the current flight's fitted Arc (fit_params in the design notes)
         self.prediction = None        # FlightPrediction of self.arc, worked out once per refit
@@ -130,6 +133,7 @@ class BallPredictor:
                 or arc.apex_time() > near_top[-1] + RELEASE_TIME_SLACK_S):
             return False
         self.in_flight = True
+        self.releases += 1
         self.bounce_idx = 0
         self.held_points = []
         self.arc_points = falling

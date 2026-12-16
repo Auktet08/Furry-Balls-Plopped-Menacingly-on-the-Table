@@ -44,6 +44,7 @@ first fit to the command's contact, so the paddle doesn't jump when the first fi
 import math
 from dataclasses import dataclass
 
+from sim.config import check_choice
 from sim.geometry import clip, smoothstep
 
 MAX_CHAIN = 20          # predicted rebounds followed at most (a ball hidden for many bounces)
@@ -96,6 +97,10 @@ class VerticalFlight:
 class MirrorLaw:
     def __init__(self, cfg, z_nom):
         """cfg: MirrorConfig; z_nom: the face's nominal height (base frame z, m)."""
+        check_choice(cfg, "bridge", ("rebound", "old_arc"))
+        check_choice(cfg, "turn", ("cubic", "hold"))
+        check_choice(cfg, "blend_on", ("new_flight", "refit"))
+        check_choice(cfg, "alpha_from", ("fit", "apex"))
         self.cfg = cfg
         self.z_nom = z_nom
         self.tau_lag = cfg.tau_lag

@@ -106,3 +106,31 @@ def test_rate_limiter_overshoots_a_far_target_and_braking_does_not(arm):
     assert peaks["rate"] > 1.2                                         # >20% past the target on some joint
     assert peaks["braking"] < 1.005                                    # never past it (the IK target itself shifts
                                                                        # by ~0.02% as its seed moves)
+
+
+@pytest.mark.parametrize("limiter", ["rate", "braking", "braking_acc"])
+def test_rejected_ik_while_moving_brakes_the_joints_to_a_stop(arm, limiter):
+    """A held tick must stop the joints: the IK failing in the middle of a fast stroke may not leave them coasting
+    (with "braking" they once did, at whatever speed they had, toward the region the IK had rejected)."""
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, CFG.face_nominal, q0)
+    for k in range(40):                                                # a 0.3 m/s vertical stroke
+        g.guard(park(dz=0.3 * k * DT), DT)
+    qd_moving = np.max(np.abs(g.qd_cmd))
+    assert qd_moving > 0.5                                             # rad/s: well under way
+    g.solve_ik = lambda pose: (g.q_cmd + 1.0, False)
+    ticks_to_stop = math.ceil(qd_moving / (GuardConfig().qdd_max * DT)) + 1
+    for _ in range(ticks_to_stop):
+        r = g.guard(park(dz=0.15), DT)
+        assert r.flags & GuardFlag.IK_FAILED
+    np.testing.assert_allclose(g.qd_cmd, 0.0, atol=1e-9)
+    q_stopped = g.q_cmd.copy()
+    for _ in range(50):                                                # and it stays put
+        g.guard(park(dz=0.15), DT)
+    np.testing.assert_allclose(g.q_cmd, q_stopped, atol=1e-12)
+
+
+def test_an_unknown_limiter_name_is_refused(arm):
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    with pytest.raises(ValueError, match="joint_limiter = 'in_step'"):
+        PoseGuard(GuardConfig(joint_limiter="in_step"), arm, CFG.face_nominal, q0)

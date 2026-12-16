@@ -19,7 +19,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from sim.config import check_choice
 from sim.geometry import PaddlePose, roll_pitch_from_normal, stop_speed, tilt_angle
+
+JOINT_LIMITERS = ("braking", "braking_acc", "rate")     # GuardConfig.joint_limiter (limit_joint_step)
 
 
 class GuardFlag(enum.IntFlag):
@@ -45,6 +48,7 @@ class PoseGuard:
     def __init__(self, cfg, arm, face_nominal, q_start):
         """cfg: GuardConfig; arm: scene.Arm (kinematics of the Lite 6 with its paddle); face_nominal: the box's
         centre (base frame, m); q_start: the arm's joint angles at the start (the first seed and hold position)."""
+        check_choice(cfg, "joint_limiter", JOINT_LIMITERS)
         self.cfg = cfg
         self.arm = arm
         self.face_nominal = np.asarray(face_nominal, float)
@@ -56,6 +60,7 @@ class PoseGuard:
         self.q_cmd = np.array(q, float)
         self.qd_cmd = np.zeros(6)
         self.q_target_prev = None         # last tick's joint target before the clamps (its speed feeds "braking")
+        self.target_speed_prev = None     # ... and that target's speed (its change feeds "braking_acc")
 
     def guard(self, pose, dt):
         """One tick: pose -> GuardResult."""
@@ -69,15 +74,24 @@ class PoseGuard:
         q_raw, solved = self.solve_ik(pose)
         if not solved:
             flags |= GuardFlag.IK_FAILED
-            q_raw = self.q_cmd.copy()
+            q_raw = self._hold_target()
         elif not self.is_safe_configuration(q_raw):
             flags |= GuardFlag.NEAR_SINGULARITY
-            q_raw = self.q_cmd.copy()
+            q_raw = self._hold_target()
 
         # 3. Joint speed and acceleration clamps.
         q_cmd, qd_cmd, clamp_flags = self.limit_joint_step(q_raw, dt)
         self.q_cmd, self.qd_cmd = q_cmd, qd_cmd
         return GuardResult(q_cmd.copy(), qd_cmd.copy(), flags | clamp_flags, pose)
+
+    def _hold_target(self):
+        """A rejected tick's joint target: the last streamed angles, standing still. The limiters then brake every
+        joint to a stop. ("braking" reads a target's speed from its change since last tick: without marking the held
+        target still, that speed would be the joint's own and the joint would coast on into the region the IK just
+        rejected.)"""
+        self.q_target_prev = self.q_cmd.copy()
+        self.target_speed_prev = None
+        return self.q_cmd.copy()
 
     # -- the three steps ----------------------------------------------------------------------------------------------
     def clamp_pose(self, pose):
@@ -135,11 +149,17 @@ class PoseGuard:
         c = self.cfg
         a = c.qdd_max
         qd_wanted = (q_raw - self.q_cmd) / dt
-        if c.joint_limiter == "braking":
+        if c.joint_limiter in ("braking", "braking_acc"):
             target_speed = np.zeros(6) if self.q_target_prev is None else (q_raw - self.q_target_prev) / dt
             gap = q_raw - self.q_cmd
-            closing = stop_speed(np.abs(gap), a, dt)
+            a_brake = np.full(6, a)
+            if c.joint_limiter == "braking_acc" and self.target_speed_prev is not None:
+                # The gap closes under the joint's deceleration less the target's own acceleration toward it.
+                target_acc = (target_speed - self.target_speed_prev) / dt
+                a_brake = np.clip(a + target_acc * np.sign(gap), c.brake_floor * a, a)
+            closing = stop_speed(np.abs(gap), a_brake, dt)
             qd_wanted = target_speed + np.clip(gap / dt - target_speed, -closing, closing)
+            self.target_speed_prev = target_speed
         self.q_target_prev = np.array(q_raw, float)
         flags = GuardFlag.OK
         qd = np.clip(qd_wanted, self.qd_cmd - a * dt, self.qd_cmd + a * dt)

@@ -112,6 +112,8 @@ class GuardConfig:
                                       # the arm has run sim.motion_test's 2.5 Hz segment at 25 without a trip
     joint_limiter: str = "braking"    # how the clamps act: "braking" (never closes faster than it can stop, so no
                                       # overshoot) | "rate" (a plain rate limiter, the design notes; sim/guard.py)
+                                      # | "braking_acc" (braking less the target's own acceleration toward the joint)
+    brake_floor: float = 0.2          # "braking_acc": braking never counted below this share of qdd_max
     wrist_singular_margin_deg: float = 8.0   # joint 5 at least this far from 0 (wrist singularity)
     joint_limit_margin_deg: float = 2.0      # every joint at least this far inside its range
     reach_margin: float = 0.0         # wrist centre at least this far inside the reach rule (scene.ARM), m
@@ -239,6 +241,14 @@ class RunConfig:
 
     def copy(self):
         return RunConfig.from_dict(self.to_dict())
+
+
+def check_choice(cfg, field_name, choices):
+    """Raise ValueError unless cfg.<field_name> is one of choices (a misspelt or retired option, say "in_step" from
+    an old config.json, would otherwise quietly run as some other mode)."""
+    value = getattr(cfg, field_name)
+    if value not in choices:
+        raise ValueError(f"{type(cfg).__name__}.{field_name} = {value!r}: expected one of {', '.join(choices)}")
 
 
 def save_config(cfg, path):
