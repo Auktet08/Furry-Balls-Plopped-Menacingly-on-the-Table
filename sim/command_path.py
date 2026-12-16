@@ -1,4 +1,6 @@
-"""servoJ-like command path: the 500 Hz joint targets the controller sends become the arm's actual joint motion.
+"""The simulated arm's response: the joint targets the control loop streams become the arm's actual joint motion.
+A model of what the Lite 6's servo mode does with set_servo_angle_j targets, to be fitted to a logged target/actual
+stream from the real arm (fit_from_log; sim/fit_lag.py runs it on a cycle log).
 
 Per joint, in order:
   1. dead time Td (a ring buffer, read with linear interpolation; optional +/- jitter per tick)
@@ -32,9 +34,10 @@ def split_lag(lag, share):
 
 
 class CommandPath:
-    def __init__(self, cfg, q0, rng=None):
+    def __init__(self, cfg, dt, q0, rng=None):
+        """cfg: ArmResponseConfig; dt: control period (one step() per tick), s; q0: joint angles at rest."""
         self.cfg = cfg
-        self.dt = cfg.dt
+        self.dt = dt
         self.Td, self.tau = split_lag(cfg.lag, cfg.dead_share)
         self.rng = rng if rng is not None else np.random.default_rng(0)
         self.Phi = _phi(self.tau, self.dt) if self.tau > 1e-9 else None
