@@ -18,3 +18,10 @@ notes can go in this folder too.
   shrinking the robot.
 - **Keep-in vs keep-out:** `keep_in` is the box the TCP must stay inside.
   `keep_out` is everything the arm, gripper and paddle must never touch.
+
+## From the CAD
+
+`bounds.yaml` was filled in from the cell CAD (`*.STEP`, in this folder) with
+`step_boxes.py`, which prints every placed part as a box in the base frame.
+Run it again when the layout changes. The arm in the CAD is a UR3e stand-in
+for MuJoCo testing; the Lite 6 takes its mount.

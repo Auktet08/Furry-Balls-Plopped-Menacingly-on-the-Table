@@ -1,17 +1,27 @@
 # Workspace bounds for the UFACTORY Lite 6 bouncer arm. See README.md for frame and units.
-# Fill in the TODOs; delete example entries you don't need.
+#
+# Source: "Finalized Design - Coordinated with Doug Ball (1).STEP" (SolidWorks
+# 2025, mm, Y-up). Boxes come from step_boxes.py: each one is the axis-aligned
+# box around the part, so it is a bit bigger than the part itself. The arm in
+# that CAD is a UR3e stand-in for testing the MuJoCo sim; it is not an
+# obstacle and gets swapped for the Lite 6 at the same mount.
 
 arm: ufactory_lite6
-frame: lite6_base          # +z up; record +x/+y room directions below
+frame: lite6_base
+# Origin: bottom centre of the arm base on the riser plate
+# (CAD mm X 526.35, Y 1336.4, Z 1223.95). The base sits 7 mm into the plate
+# in the CAD, so the real mount face may be up to 7 mm higher.
 axes:
-  plus_x: TODO             # e.g. "toward the window"
-  plus_y: TODO
+  plus_z: up (CAD +Y)
+  plus_y: from the riser toward the tub (CAD +Z)
+  plus_x: CAD -X (right-handed)
 units: { length: m, angle: deg }
-measured_by: TODO
-measured_on: TODO          # YYYY-MM-DD
+measured_by: CAD (step_boxes.py)
+measured_on: 2026-12-16
 default_margin: 0.05       # added to every obstacle unless it sets its own
 
 # The TCP (paddle face) must stay inside this box.
+# TODO: not in the CAD. Lite 6 reach is 440 mm.
 keep_in:
   min: [TODO, TODO, TODO]
   max: [TODO, TODO, TODO]
@@ -19,15 +29,59 @@ keep_in:
 # Infinite planes the arm must stay on the positive side of (normal points
 # into the allowed side).
 planes:
-  - name: table_top
-    point: [0.0, 0.0, TODO]
+  - name: floor
+    point: [0.0, 0.0, -0.395]
     normal: [0.0, 0.0, 1.0]
-    notes: ""
+    notes: bottom of the frame's levelling feet
 
-# Objects nothing may touch.
+# Objects nothing may touch. Vention frame first, then tub and travel system.
 keep_out:
-  - name: example_monitor
-    min: [TODO, TODO, TODO]
-    max: [TODO, TODO, TODO]
-    margin: 0.05
-    notes: ""
+  - name: riser
+    min: [-0.090, -0.135, -0.336]
+    max: [0.090, 0.090, 0.007]
+    margin: 0.0
+    notes: >-
+      Robot plate, posts and rails under the arm base. The base stands on it,
+      so no margin here; the default margin applies to the links above it.
+  - name: frame_front_top_rail
+    min: [-0.585, 0.045, -0.066]
+    max: [0.315, 0.090, -0.021]
+    notes: 810 mm rail across the frame in front of the riser; top at z -0.021
+  - name: frame_side_plus_x
+    min: [0.270, 0.045, -0.336]
+    max: [0.315, 0.450, -0.021]
+    notes: top rail, posts and bottom rail on the +x side
+  - name: frame_side_minus_x
+    min: [-0.585, 0.045, -0.336]
+    max: [-0.540, 0.450, -0.021]
+    notes: top rail, posts and bottom rail on the -x side
+  - name: tub
+    min: [-0.516, 0.076, -0.395]
+    max: [0.246, 0.568, -0.087]
+    notes: >-
+      2975 base internal tub, rim at z -0.087. Modelled solid, which also
+      covers the travel system base plate inside it. TODO: if the tool is
+      meant to go into the tub, replace this with its walls.
+  - name: travel_support_width_plus_x
+    min: [0.094, 0.431, -0.362]
+    max: [0.315, 0.450, -0.006]
+  - name: travel_support_width_minus_x
+    min: [-0.585, 0.431, -0.362]
+    max: [-0.364, 0.450, -0.006]
+  - name: travel_support_length_plus_x
+    min: [0.094, 0.045, -0.362]
+    max: [0.132, 0.151, -0.006]
+  - name: travel_support_length_mid
+    min: [-0.154, 0.045, -0.362]
+    max: [-0.116, 0.151, -0.006]
+  - name: travel_support_length_minus_x
+    min: [-0.403, 0.045, -0.362]
+    max: [-0.364, 0.151, -0.006]
+
+# Not placed in the cell CAD, so not an obstacle yet.
+# "1.5'' Transducer Holder Assembly_Rev2 (1).STEP" (SolidWorks 2021, mm):
+# an R&D base with two 1.5 in transducer holders, overall 90 x 284 x 355 mm.
+# TODO: say where it goes (on the tool, or fixed in the cell).
+unplaced:
+  - name: transducer_holder_assembly
+    size: [0.090, 0.284, 0.355]
