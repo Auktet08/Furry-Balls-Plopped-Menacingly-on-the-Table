@@ -32,6 +32,7 @@ State ownership (each piece of state has exactly one writer):
 
 import argparse
 import gc
+import logging
 import math
 from pathlib import Path
 
@@ -151,16 +152,27 @@ class ControlLoop:
     def run(self, duration=None, should_stop=None, on_tick=None):
         """Tick every control period until `duration` s have passed, should_stop(t) is true, or Ctrl+C. The backend
         is always shut down and the log always written, whatever ends the loop. on_tick(k, t) runs after each tick
-        (the viewer). -> {"ticks", "late_s" (per tick lateness)}."""
+        (the viewer). -> {"ticks" (run), "skipped" (missed whole periods), "late_s" (per tick lateness)}.
+
+        A stall (the OS, the network) longer than a whole period skips the missed ticks instead of running them back
+        to back: replayed ticks would stream several guarded steps within one period, faster than the guard's joint
+        limits assume."""
         late = []
         t0 = self.clock.now()
-        k = 0
+        k = 0                                         # schedule index: tick k is due at t0 + k dt
+        ticks = skipped = 0
         try:
             while duration is None or k * self.dt < duration:
                 t_due = t0 + k * self.dt
                 t_tick = self.clock.wait_until(t_due)
+                missed = int((t_tick - t_due) // self.dt)
+                if missed > 0:                        # this tick is a whole period or more late: catch up
+                    skipped += missed
+                    k += missed
+                    t_due = t0 + k * self.dt
                 late.append(t_tick - t_due)
                 self.tick(t_tick)
+                ticks += 1
                 if on_tick is not None:
                     on_tick(k, t_tick)
                 k += 1
@@ -172,7 +184,7 @@ class ControlLoop:
             gc.enable()
             self.backend.shutdown()                   # guaranteed stop on Ctrl+C or an exception
             self.logger.flush()
-        return {"ticks": k, "late_s": np.asarray(late)}
+        return {"ticks": ticks, "skipped": skipped, "late_s": np.asarray(late)}
 
 
 # -- command line ------------------------------------------------------------------------------------------------------
@@ -229,7 +241,9 @@ def main(argv=None):
     ap.add_argument("--ip", help="lite6: the arm's IP address (default: Lite6Config.ip)")
     ap.add_argument("--log", help="cycle log .npz (default: sim/results/<stamp>-live-<backend>/cycles.npz)")
     ap.add_argument("--view", action="store_true", help="sim: draw the ghost arm and the ball in the MuJoCo viewer")
+    ap.add_argument("--yes", action="store_true", help="lite6: don't ask before the slow move to the start pose")
     a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     cfg = config_from_args(a)
     out = Path(a.log).parent if a.log else new_result_dir(f"live-{a.backend}")
@@ -238,28 +252,35 @@ def main(argv=None):
 
     arm = scene.Arm(scene.model_for(cfg.physics))
     q_start = scene.start_q(arm.m, cfg.control.face_nominal, cfg.control.handle_heading_deg)
+    if a.backend == "lite6" and not a.yes:
+        input("The arm will enable and move slowly to the start pose (J3 can travel up to ~260 deg). "
+              "Hand on the e-stop, then press Enter (Ctrl+C to abort) ")
     source = UdpBallSource(port=a.port)
     print(f"listening for ball points on udp://127.0.0.1:{a.port}")
-    backend = build_backend(a.backend, cfg, arm, q_start, a.ip)
-    print(f"process priority: {raise_process_priority()}")
-
-    loop = ControlLoop(cfg.control, backend, source, RealClock(), CycleLogger(log_path))
-    on_tick, close_viewer = ghost_viewer(arm, backend, loop) if a.view else (None, None)
-    print(f"control loop at {cfg.control.loop.rate_hz:.0f} Hz on the {a.backend} backend; Ctrl+C to stop")
-    try:
+    backend, close_viewer = None, None
+    try:                              # from here on, whatever happens, the arm is stopped (backend.shutdown)
+        backend = build_backend(a.backend, cfg, arm, q_start, a.ip)
+        print(f"process priority: {raise_process_priority()}")
+        loop = ControlLoop(cfg.control, backend, source, RealClock(), CycleLogger(log_path))
+        on_tick, close_viewer = ghost_viewer(arm, backend, loop) if a.view else (None, None)
+        print(f"control loop at {cfg.control.loop.rate_hz:.0f} Hz on the {a.backend} backend; Ctrl+C to stop")
         result = loop.run(duration=a.seconds or None, on_tick=on_tick)   # shuts the backend down, writes the log
     finally:
+        if backend is not None:
+            backend.shutdown()        # idempotent: a no-op after loop.run's own shutdown
         source.close()
         if close_viewer is not None:
             close_viewer()
 
     late_ms = 1000 * result["late_s"]
-    report = {"backend": a.backend, "ticks": result["ticks"], "episodes": loop.episodes,
+    report = {"backend": a.backend, "ticks": result["ticks"], "skipped_ticks": result["skipped"],
+              "episodes": loop.episodes,
               "points_received": source.received, "points_lost": source.lost,
               "late_ms": {"p50": float(np.percentile(late_ms, 50)), "p99": float(np.percentile(late_ms, 99)),
                           "max": float(late_ms.max())} if len(late_ms) else None}
     write_json(out / "summary.json", report)
-    print(f"{report['ticks']} ticks, {report['episodes']} episodes, {source.received} points ({source.lost} lost)")
+    print(f"{report['ticks']} ticks ({result['skipped']} skipped after stalls), {report['episodes']} episodes, "
+          f"{source.received} points ({source.lost} lost)")
     if report["late_ms"]:
         lm = report["late_ms"]
         print(f"tick lateness ms: p50 {lm['p50']:.2f}  p99 {lm['p99']:.2f}  max {lm['max']:.2f}")
