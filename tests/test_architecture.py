@@ -58,6 +58,12 @@ def offenders(modules, banned, top_level_only=False):
 
 def test_the_package_is_where_the_rules_look():
     assert "bouncer.control.loop" in MODULES and "bouncer.vision.pipeline" in MODULES and len(MODULES) > 40
+    assert "bouncer.pickplace.demo" in MODULES
+
+
+# The two tasks. Bounce: the controller (control/) and its simulator (sim/). Pick-and-place: pickplace/.
+BOUNCE = [m for m in MODULES if under(m, "bouncer.control", "bouncer.sim")]
+PICKPLACE = [m for m in MODULES if under(m, "bouncer.pickplace")]
 
 
 # The controller: everything in control/ but live.py (the control process's command, which builds the backends).
@@ -65,8 +71,8 @@ CONTROL = [m for m in MODULES if under(m, "bouncer.control") and m != "bouncer.c
 
 
 def test_the_controller_imports_no_hardware_simulator_or_vision():
-    banned = ["bouncer.robot", "bouncer.vision", "bouncer.sim", "bouncer.tools",
-              "socket", "cv2", "xarm", "mujoco", "aniposelib"]
+    banned = ["bouncer.robot", "bouncer.vision", "bouncer.sim", "bouncer.tools", "bouncer.pickplace",
+              "socket", "cv2", "xarm", "mujoco", "aniposelib", "OCP"]
     assert offenders(CONTROL, banned) == []
 
 
@@ -76,18 +82,39 @@ SHARED = ["bouncer.ball_link", "bouncer.config", "bouncer.geometry", "bouncer.pa
 
 def test_the_shared_modules_import_no_subpackage():
     """Both processes import these, so they must not drag either side's code in."""
-    subpackages = ["bouncer.control", "bouncer.robot", "bouncer.vision", "bouncer.sim", "bouncer.tools"]
+    subpackages = ["bouncer.control", "bouncer.robot", "bouncer.vision", "bouncer.sim", "bouncer.tools",
+                   "bouncer.pickplace"]
     assert offenders(SHARED, subpackages) == []
 
 
 def test_vision_shares_only_the_link_config_and_geometry_with_the_control_side():
     vision = [m for m in MODULES if under(m, "bouncer.vision")]
-    assert offenders(vision, ["bouncer.control", "bouncer.robot", "bouncer.sim", "bouncer.tools"]) == []
+    assert offenders(vision, ["bouncer.control", "bouncer.robot", "bouncer.sim", "bouncer.tools",
+                              "bouncer.pickplace"]) == []
 
 
 def test_the_arm_side_knows_nothing_of_the_controller_simulator_or_vision():
     robot = [m for m in MODULES if under(m, "bouncer.robot")]
-    assert offenders(robot, ["bouncer.control", "bouncer.vision", "bouncer.sim", "bouncer.tools"]) == []
+    assert offenders(robot, ["bouncer.control", "bouncer.vision", "bouncer.sim", "bouncer.tools",
+                             "bouncer.pickplace"]) == []
+
+
+def test_the_two_tasks_stay_apart():
+    """Bounce and pick-and-place never import each other: what both need belongs in robot/, vision/ or the shared
+    modules, written for any task."""
+    assert offenders(PICKPLACE, ["bouncer.control", "bouncer.sim", "bouncer.tools"]) == []
+    assert offenders(BOUNCE, ["bouncer.pickplace"]) == []
+
+
+def test_nothing_outside_pickplace_imports_it():
+    """The command table (bouncer/__main__.py) names its modules as strings; nothing else reaches into the task."""
+    assert offenders([m for m in MODULES if m not in PICKPLACE], ["bouncer.pickplace"]) == []
+
+
+def test_only_the_cell_mesh_tool_imports_opencascade_and_only_inside_functions():
+    allowed = ["bouncer.tools.cell_meshes"]
+    assert offenders([m for m in MODULES if m not in allowed], ["OCP"]) == []
+    assert offenders(allowed, ["OCP"], top_level_only=True) == []         # --help and the tests run without it
 
 
 def test_only_the_lite6_backend_and_the_tools_import_the_xarm_sdk_and_only_inside_functions():
@@ -105,6 +132,11 @@ def test_no_module_imports_tests_or_spike_or_loads_code_by_path(name):
     syspath = [n for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr == "path"
                and isinstance(n.value, ast.Name) and n.value.id == "sys"]
     assert syspath == [], "sys.path is not touched inside the package"
+
+
+def test_only_paths_works_out_file_locations():
+    """Every location comes from bouncer/paths.py, so a module can move inside the package without losing its data."""
+    assert [m for m, p in MODULES.items() if m != "bouncer.paths" and "__file__" in p.read_text()] == []
 
 
 def test_the_rules_catch_a_violation(tmp_path):

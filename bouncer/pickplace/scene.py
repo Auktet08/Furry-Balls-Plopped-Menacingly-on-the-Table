@@ -13,6 +13,9 @@ Frames. World = the Lite 6's own base frame, as the xArm SDK reports poses: orig
 +y to the left. The cell geometry is written in the cell frame of workspace_bounds/bounds.yaml (+y from the riser
 into the case, +x to the right, same origin) inside a `cell` body turned -90 deg about z, so the CAD numbers stay as
 the CAD gives them: world (x, y) = cell (y, -x).
+UNVERIFIED: this mounting (base +x into the case) has not been checked on the real arm, and the bounce side
+(bounds.yaml, ControlConfig.face_nominal, tools/lite6_check.py) assumes base +y into the case instead. Every
+dimension below is from the CAD or a datasheet until measured: docs/measurements-to-verify.md.
 
 Sources: frame, plate and brackets from the cell CAD ("Finalized Design - Coordinated with Doug Ball (1).STEP", read
 with workspace_bounds/step_boxes.py); the case from Pelican's shells (2975-base_internal_tub.stp,
@@ -26,18 +29,17 @@ xArm Gripper as Menagerie models it for the xArm 7), attached at the Lite 6 flan
 Payload: the xArm Gripper weighs ~800 g (0.75 kg in this model) and the can ~0.38 kg. The Lite 6 is rated for
 600 g, so the real arm would be carrying about twice its rating. The sim does not enforce payload.
 
-Run:  .venv/bin/python -m pickplace.scene            (viewer; arm and gripper sliders in the Control panel)
-      .venv/bin/python -m pickplace.scene --check    (headless: builds, works the gripper, prints a few facts)
+Run:  python -m bouncer pick-scene            (viewer; arm and gripper sliders in the Control panel)
+      python -m bouncer pick-scene --check    (headless: builds, works the gripper, prints a few facts)
 """
 
 import argparse
 import math
-from pathlib import Path
 
 import mujoco
 import numpy as np
 
-MENAGERIE = Path(__file__).resolve().parent.parent / "third_party/mujoco_menagerie"
+from bouncer.paths import MENAGERIE
 
 CELL_QUAT = [math.cos(-math.pi / 4), 0, 0, math.sin(-math.pi / 4)]   # cell frame -> world (Lite 6) frame
 
@@ -236,7 +238,8 @@ def check():
         print(f"gripper {label:6s} (ctrl {ctrl:3d}): pad gap {pad_gap(m, d) * 1000:5.1f} mm"
               f"  (can {CAN['r'] * 2000:.0f} mm)")
     print(f"tcp at home {np.round(d.site('gripper/tcp').xpos, 3)} m (world); case rim z {CASE_RIM_Z:.4f},"
-          f" case floor z {CASE_FLOOR_Z:.3f}, plate top z {PLATE[1][2]:.3f}; thirds split at cell x {LEFT_THIRD_X:.4f}, {RIGHT_THIRD_X:.4f}")
+          f" case floor z {CASE_FLOOR_Z:.3f}, plate top z {PLATE[1][2]:.3f};"
+          f" thirds split at cell x {LEFT_THIRD_X:.4f}, {RIGHT_THIRD_X:.4f}")
     start = cell_to_world(*CAN["cell_xy"], PLATE[1][2] + CAN["h"] / 2)
     print(f"can after 3 s: centre {np.round(d.body('can').xpos, 4)} m world (started {np.round(start, 4)},"
           f" cell xy {CAN['cell_xy']})")
@@ -248,10 +251,10 @@ def check():
     print(f"arm touching the cell at home: {sorted(hits) or 'nothing'}")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bouncer pick-scene", description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="headless check instead of the viewer")
-    if ap.parse_args().check:
+    if ap.parse_args(argv).check:
         return check()
     import mujoco.viewer
     m = build()

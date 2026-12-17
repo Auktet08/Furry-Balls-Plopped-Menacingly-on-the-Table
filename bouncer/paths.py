@@ -11,3 +11,5 @@ CALIB = ROOT / "calib"                                  # stereo calibrations, t
 CONFIG = ROOT / "config"                                # tuned, machine-specific settings
 MENAGERIE = ROOT / "third_party" / "mujoco_menagerie"   # git submodule (the Lite 6 model)
 BOUNDS = ROOT / "workspace_bounds" / "bounds.yaml"      # the cell's keep-out boxes
+CELL_CAD = ROOT / "workspace_bounds" / "Finalized Design - Coordinated with Doug Ball (1).STEP"   # the cell CAD
+CELL_MESHES = ROOT / "workspace_bounds" / "meshes" / "cell"   # the cell CAD tessellated (cell_meshes.py; not in git)

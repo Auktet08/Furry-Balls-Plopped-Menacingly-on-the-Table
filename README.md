@@ -1,6 +1,14 @@
-# Lite 6 ping-pong bouncer
+# Lite 6 cell: stereo pick-and-place and ping-pong bouncing
 
-A UFACTORY Lite 6 arm keeps a hand-dropped ping-pong ball bouncing on a paddle for 10 seconds or more. The paddle
+One UFACTORY Lite 6 arm and two stereo cameras, with two tasks on the same foundations: **pick-and-place** (the arm
+lifts a can out of a Pelican case and sets it down elsewhere; planned and simulated in MuJoCo so far) and **ping-pong
+bouncing**. Stereo triangulation and arm motion live in shared, task-neutral layers, and each task sits on top of
+them; [`CLAUDE.md`](CLAUDE.md) has the rules that keep it so, for Claude and for people. **Nothing about the real
+arm or cell is verified yet**: [`docs/measurements-to-verify.md`](docs/measurements-to-verify.md) lists every
+physical value the code assumes.
+
+The bouncing task: a UFACTORY Lite 6 arm keeps a hand-dropped ping-pong ball bouncing on a paddle for 10 seconds or
+more. The paddle
 is a standard flat one, held by its handle in a light clamp on the flange. Two world-fixed Arducam B0332 global-shutter
 cameras track the ball, and a mirror law moves the paddle against the ball's predicted height. Everything that
 doesn't need the arm is built and tested at home (cameras, tracking, MuJoCo, the live loop) before one lab
@@ -20,6 +28,8 @@ UR10e; the record before the split is in `docs/history/sim-README-2026-12-15.md`
 
 | File | What it is |
 |---|---|
+| `CLAUDE.md` | How to work in this repository: the layers, where new code goes, the checks before a commit |
+| `docs/measurements-to-verify.md` | Every physical value the code assumes, where it lives, and whether it is measured (none are yet) |
 | `docs/architecture.md` | The software: processes, packages and layers, the ball link, time, threads, safety, testing |
 | `docs/control-and-simulation.md` | The control code and the MuJoCo simulation it is tested in: how it works, how to run it, results |
 | `docs/lab-bringup-lite6.md` | First day on the real arm, step by step |
@@ -37,11 +47,18 @@ Plans and notes written before 2026-12-17 name files by their old paths (`sim/<n
 
 ## Layout
 
-- `bouncer/`: the package. `control/` (predictor, mirror law, lateral controller, shaper, the 250 Hz loop),
-  `robot/` (guard, Lite 6 backend), `vision/` (cameras, ball detector, stereo tracker, bounce events, takes, the
-  vision sender, tracker-to-base transform), `sim/` (the MuJoCo
-  simulation of the arm, paddle, ball and camera stream, with sweeps), `tools/` (lab and analysis commands), and
-  shared modules at the top (config, geometry, the MuJoCo scene, the ball link).
+- `bouncer/`: the package, in layers (`CLAUDE.md` section 2).
+  - Shared modules at the top: paths, config, geometry, the MuJoCo scene, the ball link, results.
+  - Task-neutral layers: `robot/` (guard, Lite 6 backend) and `vision/` (cameras, ball detector, stereo tracker,
+    bounce events, takes, the vision sender, tracker-to-base transform). Both still carry bounce-only assumptions
+    (`CLAUDE.md` section 4).
+  - The bounce task: `control/` (predictor, mirror law, lateral controller, shaper, the 250 Hz loop) and `sim/` (the
+    MuJoCo simulation of the arm, paddle, ball and camera stream, with sweeps).
+  - The pick-and-place task: `pickplace/` (the cell, the Lite 6 with the xArm Gripper and the can in MuJoCo; the
+    planned and simulated pick).
+  - `tools/`: lab and analysis commands, including the cell CAD meshes and viewer.
+- `workspace_bounds/`: the cell: CAD (the cell's STEP, the transducer holder, Pelican's case shells), `bounds.yaml`
+  and its generated meshes (`meshes/`, not in git).
 - `tests/`: unit tests, no hardware needed.
 - `results/`: result folders of sim studies and live runs, the evidence behind the defaults.
 - `config/`: tuned, machine-specific settings (the detector's `detect_params.json`).
@@ -63,8 +80,13 @@ python3.12 -m venv .venv
                                                  # (opencv-python-headless on a server)
 .venv/bin/python -m pytest                       # unit tests, no hardware needed
 .venv/bin/python -m bouncer sim --label try      # one simulated bounce episode on the Lite 6
+.venv/bin/python -m bouncer pick-demo --check    # plan and simulate the pick-and-place once
 .venv/bin/python -m bouncer                      # every command
 ```
+
+`bouncer cell-meshes` needs OpenCascade's Python bindings (`pip install -e ".[cad]"`, cadquery-ocp; run on
+2026-12-17 with cadquery-ocp 8.0.1.1 on Python 3.12). If there is no wheel for the control venv's Python, give it a
+venv of its own.
 
 The camera venv (`.venv-calib`, Python 3.12 with aniposelib and OpenCV 4) is set up as in
 `docs/plans/anipose-setup.md`; add the package to it with `.venv-calib/bin/pip install -e ".[vision]"` (numpy and
@@ -72,7 +94,8 @@ cv2-enumerate-cameras, which finds the Arducams by USB port on Windows). On Wind
 `.venv\Scripts\python`.
 
 Developed with Python 3.12-3.14, MuJoCo 4.1.0 and NumPy 2.5 on an Apple Silicon Mac, then on the lab machine's
-Windows and WSL2. The Menagerie submodule is the whole repository; the sim needs only `ufactory_lite6/`.
+Windows and WSL2. The Menagerie submodule is the whole repository; the package needs only `ufactory_lite6/` (the arm)
+and `ufactory_xarm7/` (the gripper's `hand.xml`, for pick-and-place).
 
 ## Commands
 
@@ -94,6 +117,10 @@ Every command is `python -m bouncer <command>` (or `bouncer <command>` once inst
 | simulation (`.venv`) | `sim` | One simulated bounce episode (`--view`, video) |
 | | `sweep` | Studies over the standard drops: `sweep dropset` is the regression test for the control path |
 | | `r8-real` | The predictor on recorded real flights against the sim's camera model |
+| pick-and-place (`.venv`) | `pick-scene` | The pick-and-place scene in the viewer, or `--check` (builds it, works the gripper, prints a few facts) |
+| | `pick-demo` | Plan the pick and place of the can and simulate it (viewer, or `--check` once headless) |
+| the cell | `cell-view` | The cell exactly as the CAD draws it, from the generated meshes (`--render out.png` offscreen) |
+| | `cell-meshes` | Tessellate the cell CAD into `workspace_bounds/meshes/cell/` (needs the `cad` extra) |
 
 ## Development
 
@@ -101,11 +128,12 @@ Every command is `python -m bouncer <command>` (or `bouncer <command>` once inst
 .venv/bin/python -m pytest                                  # unit tests, the layering rules, the tracker golden test
 .venv/bin/ruff check bouncer tests                          # lint (pyproject.toml); no reformatter
 SIM_PROCS=16 .venv/bin/python -m bouncer sweep dropset      # the 200 standard drops: 141/200 at the defaults
+.venv/bin/python -m bouncer pick-demo --check               # the pick ends 0.8 mm from its mark, no stray contacts
 ```
 
 CI (`.github/workflows/ci.yml`) runs the first two on every push. A change to the control path must also leave the
 200 drops unchanged, drop by drop (compare `runs.json` with the last result folder). The layering rules
-(`docs/architecture.md`, section 4) are checked by `tests/test_architecture.py`.
+(`docs/architecture.md`, section 4, and `CLAUDE.md` section 2) are checked by `tests/test_architecture.py`.
 
 ## License
 

@@ -123,13 +123,24 @@ bouncer/
     sender.py      the vision process's command line: bounce volume, UDP sender, replay
   sim/             the simulator: world, simulated camera, impact law, arm response model, sim backend,
                    one episode (run.py), studies over the standard drops (sweep.py)
+  pickplace/       the pick-and-place task (sim only so far)
+    scene.py       MuJoCo cell (CAD dimensions), Lite 6 + xArm Gripper, the can; `bouncer pick-scene`
+    demo.py        IK, straight tool lines, cell checks at every pose, then the physics run; `bouncer pick-demo`
   tools/           lab and analysis commands: lite6_check, motion_test, fit_lag, fit_transform, r8_real,
-                   latency_check, cam_check, detect_tune
+                   latency_check, cam_check, detect_tune, cell_meshes (the cell CAD tessellated; OpenCascade),
+                   cell_view (the cell as the CAD draws it)
 tests/             unit tests, the architecture rules, the tracker equivalence test
 results/           result folders (sim studies, live runs): the evidence behind every default
 config/            tuned, machine-specific settings (detector cutoffs)
 spike/             experiments and demos; they import the package, nothing imports them
+workspace_bounds/  the cell: CAD, bounds.yaml, generated meshes (meshes/, not in git)
 ```
+
+Two tasks share the arm and the cameras: bounce (`control/` + `sim/`) and pick-and-place (`pickplace/`). They sit
+on `robot/`, `vision/` and the shared modules, and never import each other; what both need moves down a layer.
+`robot/` and `vision/` were written for the bounce task and still carry its assumptions (a `PaddlePose` interface,
+a guard box around the bounce point, a ball-only tracker); pick-and-place doesn't use them yet. `CLAUDE.md`
+section 4 lists that debt and its targets.
 
 Layering rules, checked by `tests/test_architecture.py` (it reads every module's imports with `ast`):
 
@@ -142,7 +153,10 @@ Layering rules, checked by `tests/test_architecture.py` (it reads every module's
 - `robot/` never imports `control/`, `vision/`, `sim/` or `tools/` (the simulator depends on the arm side, not the
   other way round);
 - only `robot/lite6.py` and the tools import the xArm SDK, and they import it inside functions, so the simulator
-  and the tests never need it;
+  and the tests never need it; likewise OpenCascade, only in `tools/cell_meshes.py`;
+- the two tasks never import each other (`control/` and `sim/` against `pickplace/`), and nothing outside
+  `pickplace/` imports it;
+- only `paths.py` works out file locations (`__file__`); everything else asks it;
 - nothing in `bouncer/` imports from `tests/` or `spike/`, touches `sys.path` or loads modules by file path.
 
 The single-writer rule for the control state (which module owns which state, and when it resets) is in
@@ -229,8 +243,10 @@ up, on stderr), and a command's own results (status lines, summaries) are printe
 - The standard 200 drops (`python -m bouncer sweep dropset`) are the acceptance test for anything that touches the
   control path: a structural change must leave every drop's outcome unchanged.
 - Hardware steps, in order, are `docs/lab-bringup-lite6.md`.
+- `python -m bouncer pick-demo --check` plans and simulates the pick-and-place once (~6 s); the can should end on
+  its mark (0.8 mm off on 2026-12-17) with no contacts but gripper-can and can-plate.
 - CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.12 and 3.14 on every push and pull request,
-  with only the Lite 6 folder of the menagerie submodule. The 200 drops are not in CI (about a minute on 16 cores):
+  with only the Lite 6 and xArm 7 (gripper) folders of the menagerie submodule. The 200 drops are not in CI (about a minute on 16 cores):
   run them by hand for any change to the control path.
 
 ## 11. Where the old files went
@@ -255,3 +271,6 @@ Documents written before this layout (the plans, `docs/history/`, CAMERAS.md's o
 | `sim/tests/` | `tests/` |
 | `sim/README.md` | `docs/control-and-simulation.md` |
 | `python -m sim.<module> ...` | `python -m bouncer <command> ...` |
+| `pickplace/scene.py`, `demo.py` (2026-12-17, made on `refactor/arch-combined`) | `bouncer/pickplace/` (same names; `bouncer pick-scene`, `pick-demo`) |
+| `pickplace/cad_meshes.py`, `cad_scene.py` | `bouncer/tools/cell_meshes.py`, `cell_view.py` (`bouncer cell-meshes`, `cell-view`) |
+| `pickplace/meshes/cell/` | `workspace_bounds/meshes/cell/` (generated, not in git) |

@@ -1,16 +1,19 @@
 """Tessellate the cell CAD into meshes for MuJoCo: every placed part except the arm the CAD draws (a UR3e).
 
-Needs OpenCascade's Python bindings (`pip install cadquery-ocp`), which the project .venv does not have:
+Needs OpenCascade's Python bindings (`pip install -e ".[cad]"`, i.e. cadquery-ocp), which the control venv does not
+have; they are imported inside the functions, so `--help` works without them:
 
-    <python with OCP> -m pickplace.cad_meshes ["workspace_bounds/Finalized Design - Coordinated with Doug Ball (1).STEP"]
+    <python with OCP> -m bouncer cell-meshes [STEP file]      (default: the cell CAD in workspace_bounds/)
 
-Writes one binary STL per part to pickplace/meshes/cell/ and a manifest.json listing them. The vertices are written
+Writes one binary STL per part to workspace_bounds/meshes/cell/ (generated, not in git) and a manifest.json listing
+them; `bouncer cell-view` shows them. The meshes belong to the cell, not to one task. The vertices are written
 where the CAD puts them; nothing is moved, scaled or replaced. The only changes are units and axes, to the cell frame of
 workspace_bounds/bounds.yaml: metres, +z up (CAD +Y), +y from the riser toward the case (CAD +Z), +x = CAD -X. The
 origin is the bottom centre of the arm base drawn on the robot plate (step_boxes.BASE): a point in the CAD, not a
 claim about where the real Lite 6 stands.
 """
 
+import argparse
 import json
 import re
 import struct
@@ -18,23 +21,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from OCP.BRep import BRep_Tool
-from OCP.BRepMesh import BRepMesh_IncrementalMesh
-from OCP.OCP.collections import Sequence_TDF_Label
-from OCP.STEPCAFControl import STEPCAFControl_Reader
-from OCP.TCollection import TCollection_ExtendedString
-from OCP.TDataStd import TDataStd_Name
-from OCP.TDF import TDF_Label
-from OCP.TDocStd import TDocStd_Document
-from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
-from OCP.TopExp import TopExp_Explorer
-from OCP.TopLoc import TopLoc_Location
-from OCP.TopoDS import TopoDS
-from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
-ROOT = Path(__file__).resolve().parent.parent
-STEP = ROOT / "workspace_bounds/Finalized Design - Coordinated with Doug Ball (1).STEP"
-OUT = Path(__file__).resolve().parent / "meshes/cell"
+from bouncer import paths
+
+STEP = paths.CELL_CAD
+OUT = paths.CELL_MESHES
 
 BASE = (526.35, 1336.4, 1223.95)   # CAD mm; the same point as workspace_bounds/step_boxes.py
 SKIP = ("0_1.STEP.SLDASM",)        # the UR3e and its mount assembly
@@ -58,6 +49,13 @@ def to_cell(p):
 
 def triangles(shape):
     """All triangles of a located shape, CAD mm, outward winding: (N, 3, 3)."""
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.TopoDS import TopoDS
+
     BRepMesh_IncrementalMesh(shape, LINEAR_DEFLECTION, False, ANGULAR_DEFLECTION, True)
     tris = []
     exp = TopExp_Explorer(shape, TopAbs_FACE)
@@ -91,7 +89,17 @@ def write_stl(path, tris):
         f.write(rec.tobytes())
 
 
-def main(step=STEP):
+def tessellate(step=STEP):
+    """Read the STEP, write the meshes and the manifest to OUT."""
+    from OCP.OCP.collections import Sequence_TDF_Label
+    from OCP.STEPCAFControl import STEPCAFControl_Reader
+    from OCP.TCollection import TCollection_ExtendedString
+    from OCP.TDataStd import TDataStd_Name
+    from OCP.TDF import TDF_Label
+    from OCP.TDocStd import TDocStd_Document
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.XCAFDoc import XCAFDoc_DocumentTool
+
     doc = TDocStd_Document(TCollection_ExtendedString("doc"))
     reader = STEPCAFControl_Reader()
     reader.SetNameMode(True)
@@ -151,5 +159,16 @@ def main(step=STEP):
     print(f"wrote {len(manifest['parts'])} parts to {OUT} (skipped {skipped})")
 
 
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bouncer cell-meshes", description=__doc__.splitlines()[0])
+    ap.add_argument("step", nargs="?", default=str(STEP), help="the cell CAD (default: %(default)s)")
+    args = ap.parse_args(argv)
+    try:
+        import OCP  # noqa: F401
+    except ImportError:
+        sys.exit("cell-meshes needs OpenCascade's Python bindings: pip install -e \".[cad]\" (cadquery-ocp)")
+    tessellate(args.step)
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main()

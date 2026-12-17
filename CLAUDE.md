@@ -1,0 +1,102 @@
+# CLAUDE.md: how to work in this repository
+
+One UFACTORY Lite 6 arm, one cell, two stereo cameras, and two tasks built on the same foundations: **stereo
+pick-and-place first, then ping-pong bouncing**. Both rest on 3D stereo triangulation and arm motion, so those live
+in shared, task-neutral layers, and each task sits on top of them. These rules keep it that way. People: the same
+rules apply to you; `docs/architecture.md` explains the design behind them.
+
+## 1. Nothing about the real arm or cell is verified
+
+- No check has been run on the real Lite 6. Every frame, dimension, offset, mass and placement comes from CAD, a
+  datasheet or a guess until the user measures it. The list, with where each value lives, is
+  `docs/measurements-to-verify.md`.
+- Known conflict: `bouncer/pickplace/scene.py` puts the base's +x into the case, while `workspace_bounds/bounds.yaml`,
+  the bounce code and `lite6-check` assume +y. Don't resolve it in code; the measurement decides.
+- Don't describe a simulation result as true of the real arm. Say "in simulation".
+- When two sources disagree on a physical value, don't pick one: add or update the row in
+  `docs/measurements-to-verify.md` and ask the user.
+- Any new physical value (a size, a pose, a mass, an offset) gets a row in that file with its source.
+- Never run anything against a real arm IP (`live --backend lite6`, `motion-test --backend lite6`, `lite6-check`
+  without `--fake`) on your own. The user runs those, at the arm, with a hand on the e-stop.
+
+## 2. The layers
+
+```
+            bouncer/__main__.py            the command table: the only module that names every command
+   ┌──────────────── tasks ─────────────────┐
+   control/ + sim/          pickplace/              tools/   lab and analysis commands
+   (bounce)                 (pick-and-place)                 (may use any layer below)
+   └───────────────────┬────────────────────┘
+          robot/                 vision/          task-neutral hardware layers: the arm, the cameras
+   shared modules: paths, config, geometry, scene, ball_link, results
+```
+
+What may import what (enforced by `tests/test_architecture.py`; a new boundary gets a test there in the same commit):
+
+1. The shared modules import no subpackage.
+2. `robot/` and `vision/` import only the shared modules: never a task, `sim/` or `tools/`.
+3. **The two tasks never import each other.** Bounce is `control/` + `sim/`; pick-and-place is `pickplace/`.
+   Nothing outside `pickplace/` imports it.
+4. `control/` (except `live.py`, its command) is pure: no `robot/`, `vision/`, `sim/`, `tools/`, sockets, OpenCV,
+   MuJoCo, the xArm SDK, aniposelib or OpenCascade.
+5. Hardware and heavy libraries are imported inside functions, in the one module that needs them: the xArm SDK in
+   `robot/lite6.py` and `tools/`; OpenCascade (`OCP`) in `tools/cell_meshes.py`. `--help` and the tests run without
+   them.
+6. Nothing in `bouncer/` imports `tests/` or `spike/`, touches `sys.path` or loads a module by file path.
+7. File locations come from `bouncer/paths.py`, never from `Path(__file__)` arithmetic.
+
+## 3. Where new code goes
+
+| The code is... | It goes in |
+|---|---|
+| Used by one task only | That task: `control/` or `sim/` (bounce), `pickplace/` (pick-and-place) |
+| Needed by both tasks: cameras, calibration, triangulation, camera-to-base transforms, kinematics, the arm driver, the safety guard, cell geometry | `robot/`, `vision/` or a shared module, written for any task: no `PaddlePose`, ball, can or bounce-config assumptions in it |
+| Already in a task and now needed by the other | Move it down a layer first, in its own commit, then use it from both. Never import across tasks |
+| A command | A module with `main(argv=None)` and `argparse.ArgumentParser(prog="bouncer <command>")`, registered in `COMMANDS` in `bouncer/__main__.py`, listed in the README's Commands table (`tests/test_cli.py` checks all three) |
+| An experiment or one-off demo | `spike/` (it may import the package; nothing imports it) |
+| A setting | A dataclass field in `bouncer/config.py` with its unit in the name or comment; JSON configs refuse unknown keys |
+| Cell data | `workspace_bounds/` (`bounds.yaml`, the CAD); generated meshes in `workspace_bounds/meshes/` (not in git) |
+| Evidence for a default | A result folder in `results/` (`bouncer.results.new_result_dir`) |
+| Calibrations, takes, model weights, vendor manuals | Kept local (`calib/`, `runs/`, `models/`, `docs/manuals/`); never committed |
+
+## 4. Known debt: move it toward the layers, never away
+
+These predate the rules. When you touch one, move it a step toward its target in its own commit, and don't add to it.
+
+- **`robot/` only knows the paddle.** `ArmBackend.send_pose_guarded` takes a `PaddlePose`; `PoseGuard` clamps to a
+  box around the bounce point and to a tilt from +z (a gripper pointing down would be clamped); `Lite6Backend` takes
+  the bounce `ControlConfig` and sets payload and TCP from the paddle. Pick-and-place doesn't use `robot/` yet: it
+  has its own `Kinematics` in `pickplace/demo.py`. Target: a `Tool` (geometry, TCP, payload), a general pose, a guard
+  configured per task, and Mode 0 point-to-point moves plus the gripper in the driver.
+- **Two arm models.** `bouncer/scene.py` (Lite 6 + paddle, `Arm`) and `pickplace/scene.py` (Lite 6 + gripper).
+  `scene.Arm` doesn't check the names it looks up: a missing site silently becomes index -1. Target: one model
+  builder that attaches a `Tool`, and an `Arm` that fails on a missing name.
+- **The cell is described three times**: `workspace_bounds/bounds.yaml`, the constants in `pickplace/scene.py`, and
+  the CAD meshes. Target: one cell description that every scene, the guard and `lite6-check` read. Reconcile only
+  after the user's measurements (section 1).
+- **`vision/` only knows the ball.** `Tracker3D` pairs one point per camera per frame, and the tracking pipeline
+  builds bounce events itself. Pick-and-place will need a static object triangulated through
+  `vision/stereo.Stereo` (no time sync: the object doesn't move). Target: detectors and listeners per task, the
+  stereo core shared.
+- **Stale facts**: the simulator's camera latency default (25 ms; measured ~40 ms plus pairing); `ARM.md` and the
+  older plans describe a UR10e; `spike/` scripts load the UR5e.
+
+## 5. Checks before a commit
+
+- `python -m pytest` and `ruff check bouncer tests` (ruff pinned to 0.17.x; `uvx ruff@0.17.7 check bouncer tests`
+  if it isn't installed). No reformatter over the tree.
+- A change to the bounce control path (`control/`, `robot/guard.py`, `sim/`) must leave the 200 standard drops
+  unchanged drop by drop: `python -m bouncer sweep dropset`, then compare `runs.json` with the latest regression
+  folder in `results/`. A change meant to alter behaviour needs a result folder that shows the effect. Ask before
+  skipping it.
+- A change to pick-and-place: `python -m bouncer pick-demo --check` still ends with the can on its mark and no
+  contacts other than gripper-can and can-plate.
+- Docs follow the code in the same commit: `docs/architecture.md` (layers and contracts), the README's command
+  table, `docs/measurements-to-verify.md` for physical values.
+
+## 6. Branches and commits
+
+- `main` is the one line of work. Do new work on a short-lived branch off `main` and merge it back; no long-lived
+  parallel lines. The old lines are kept as tags `archive/*`.
+- Commit messages say what changed and why, and name the evidence (test, result folder) for any change in
+  behaviour. Pushing, deleting branches or tags, and rewriting history need the user's go-ahead.

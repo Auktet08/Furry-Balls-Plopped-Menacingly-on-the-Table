@@ -27,6 +27,10 @@ COMMANDS = {
     "cam-check": ("bouncer.tools.cam_check", "both cameras side by side: frame rate, order, focus"),
     "detect-tune": ("bouncer.tools.detect_tune", "tune the ball detector's settings on both cameras"),
     "latency-check": ("bouncer.tools.latency_check", "the cameras' glass-to-stamp latency from screen flashes"),
+    "pick-scene": ("bouncer.pickplace.scene", "the pick-and-place scene (Lite 6, gripper, can, cell) in the viewer"),
+    "pick-demo": ("bouncer.pickplace.demo", "plan and simulate the pick-and-place of the can"),
+    "cell-meshes": ("bouncer.tools.cell_meshes", "tessellate the cell CAD into meshes (needs the cad extra)"),
+    "cell-view": ("bouncer.tools.cell_view", "the cell exactly as the CAD draws it, from the meshes"),
 }
 
 

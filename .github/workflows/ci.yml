@@ -21,15 +21,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Only the Lite 6 model from the menagerie submodule (the whole repository is ~2 GB): a blobless clone at the
-      # pinned commit with just ufactory_lite6/ checked out.
-      - name: Lite 6 model (mujoco_menagerie, sparse)
+      # Only the models the package uses from the menagerie submodule (the whole repository is ~2 GB): a blobless
+      # clone at the pinned commit with just ufactory_lite6/ (the arm) and ufactory_xarm7/ (its gripper, hand.xml,
+      # for pick-and-place) checked out.
+      - name: Lite 6 and gripper models (mujoco_menagerie, sparse)
         run: |
           sha=$(git ls-tree HEAD third_party/mujoco_menagerie | awk '{print $3}')
           url=$(git config -f .gitmodules submodule.third_party/mujoco_menagerie.url)
           rm -rf third_party/mujoco_menagerie
           git clone --filter=blob:none --no-checkout "$url" third_party/mujoco_menagerie
-          git -C third_party/mujoco_menagerie sparse-checkout set ufactory_lite6
+          git -C third_party/mujoco_menagerie sparse-checkout set ufactory_lite6 ufactory_xarm7
           git -C third_party/mujoco_menagerie checkout --quiet "$sha"
 
       - uses: actions/setup-python@v7

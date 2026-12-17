@@ -26,3 +26,11 @@ notes can go in this folder too.
 Run it again when the layout changes. The CAD draws a UR3e model on the riser;
 the cell's arm is the Lite 6 on that mount, so the drawn arm is not an obstacle.
 To see the Lite 6 in the cell: `.venv/bin/python -m bouncer sim --view --set physics.cell=true`.
+
+`python -m bouncer cell-meshes` tessellates the same CAD part by part into `meshes/cell/` (generated, not in git;
+needs the `cad` extra) and `python -m bouncer cell-view` shows it, to compare the CAD with the real cell. The two
+Pelican files (`2975-base_internal_tub.stp`, `2975-lid_internal_tub.stp`) are the case's shells, which
+the case dimensions in `bouncer/pickplace/scene.py` were measured from.
+
+**Nothing in this folder is verified against the real cell yet**, including which way the arm's base frame faces
+(see `docs/measurements-to-verify.md`).

@@ -1,8 +1,9 @@
 """The cell exactly as the CAD draws it, without an arm: frame, travel plate and brackets, and the Pelican iM2975 base.
 
 Every shape is a mesh tessellated from "Finalized Design - Coordinated with Doug Ball (1).STEP" by
-pickplace/cad_meshes.py, at the place the CAD puts it. Nothing is moved or approximated. The case is the one the CAD
-places, which is Pelican's 2975-base_internal_tub.stp (same volume, area and size as the file in workspace_bounds/).
+`bouncer cell-meshes` (bouncer/tools/cell_meshes.py) into workspace_bounds/meshes/cell/, at the place the CAD puts
+it. Nothing is moved or approximated. The case is the one the CAD places, which is Pelican's
+2975-base_internal_tub.stp (same volume, area and size as the file in workspace_bounds/).
 Left out: the arm the CAD draws (a UR3e), and the lid, which the CAD does not place.
 
 Frame: the cell frame of workspace_bounds/bounds.yaml, in metres. +z up, +y from the riser toward the case, +x to the
@@ -11,8 +12,11 @@ The floor plane is at the bottom of the levelling feet.
 
 Geom groups (toggle them in the viewer's Group panel): 0 frame and floor, 1 travel plate and brackets, 2 case.
 
-Run:  .venv/bin/python -m pickplace.cad_scene                  (viewer)
-      .venv/bin/python -m pickplace.cad_scene --render out.png (offscreen; needs MUJOCO_GL=egl under WSL)
+The CAD is not checked against the real cell yet (docs/measurements-to-verify.md); comparing the two is what this
+viewer is for.
+
+Run:  python -m bouncer cell-view                  (viewer)
+      python -m bouncer cell-view --render out.png (offscreen; needs MUJOCO_GL=egl under WSL)
 """
 
 import argparse
@@ -22,7 +26,9 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-MESHES = Path(__file__).resolve().parent / "meshes/cell"
+from bouncer import paths
+
+MESHES = paths.CELL_MESHES
 
 GROUPS = {"frame": 0, "travel": 1, "case": 2}
 RGBA = {"frame": [0.72, 0.74, 0.78, 1], "travel": [0.45, 0.50, 0.58, 1], "case": [0.15, 0.15, 0.15, 0.55]}
@@ -31,7 +37,7 @@ RGBA = {"frame": [0.72, 0.74, 0.78, 1], "travel": [0.45, 0.50, 0.58, 1], "case":
 def load_manifest():
     path = MESHES / "manifest.json"
     if not path.exists():
-        raise SystemExit(f"{path} is missing: run pickplace/cad_meshes.py with a python that has cadquery-ocp")
+        raise SystemExit(f"{path} is missing: run `bouncer cell-meshes` with a python that has cadquery-ocp")
     return json.loads(path.read_text())
 
 
@@ -84,10 +90,10 @@ def render(path, width=960, height=720):
     print(f"wrote {path}: {m.ngeom} geoms, {m.nmesh} meshes, {m.nmeshface} triangles")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bouncer cell-view", description=__doc__.splitlines()[0])
     ap.add_argument("--render", metavar="PNG", help="render four views to a PNG instead of opening the viewer")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.render:
         return render(args.render)
     import mujoco.viewer

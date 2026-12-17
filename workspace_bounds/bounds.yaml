@@ -1,5 +1,9 @@
 # Workspace bounds for the UFACTORY Lite 6 bouncer arm. See README.md for frame and units.
 #
+# UNVERIFIED (2026-12-17): nothing here has been checked against the real cell. "frame: lite6_base" assumes the
+# arm's base +y points into the tub; bouncer/pickplace/scene.py assumes base +x does. The measurement decides:
+# docs/measurements-to-verify.md.
+#
 # Source: "Finalized Design - Coordinated with Doug Ball (1).STEP" (SolidWorks
 # 2025, mm, Y-up). Boxes come from step_boxes.py: each one is the axis-aligned
 # box around the part, so it is a bit bigger than the part itself. The CAD

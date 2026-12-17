@@ -1,17 +1,20 @@
 """Pick-and-place demo: the Lite 6 lifts the can off the travel plate in the left third and sets it down in the middle.
 
-A demo on the scene as it stands in pickplace/scene.py, cell dimensions from the CAD; it gets re-planned once the cell
-is measured. The motion is planned before the run: inverse kinematics for each pose, straight tool-centre lines for
-the approach, lift, set-down and back-off, joint-space moves for the rest, and a check that the arm and gripper
-touch nothing in the cell at every planned pose. The run is then simulated with physics: the arm follows the plan through its position
-actuators and the gripper holds the can by friction alone.
+A demo on the scene as it stands in bouncer/pickplace/scene.py, cell dimensions from the CAD; it gets re-planned once
+the cell is measured. The motion is planned before the run: inverse kinematics for each pose, straight tool-centre
+lines for the approach, lift, set-down and back-off, joint-space moves for the rest, and a check that the arm and
+gripper touch nothing in the cell at every planned pose. The run is then simulated with physics: the arm follows the
+plan through its position actuators and the gripper holds the can by friction alone.
 
 Sequence: home -> above the can -> down to it -> close -> lift -> carry over the place mark -> set down -> open ->
 back off -> home. Approach, lift, set-down and back-off run along the tool axis, which is upright or leans up to
 30 deg away from the arm.
 
-Run:  .venv/bin/python -m pickplace.demo           (viewer; the demo repeats until the window is closed)
-      .venv/bin/python -m pickplace.demo --check   (headless: plans, simulates once, prints what happened)
+Planning and simulation only: nothing here talks to the real arm, and the cell it plans in is unverified
+(docs/measurements-to-verify.md).
+
+Run:  python -m bouncer pick-demo           (viewer; the demo repeats until the window is closed)
+      python -m bouncer pick-demo --check   (headless: plans, simulates once, prints what happened)
 """
 
 import argparse
@@ -21,7 +24,7 @@ import time
 import mujoco
 import numpy as np
 
-from pickplace import scene as sc
+from bouncer.pickplace import scene as sc
 
 PAD_UP = 0.130       # m, pad centres this far up the can when it is gripped. Lower, the can's top runs into the
                      # gripper body: at 0.110 the body's collision hull is 12 mm into the can; 0.125 is the lowest clear
@@ -245,7 +248,7 @@ def plan(q_home):
         carry = "joint space"
         q_over, ok = kin.ik(p_place - LIFT * R_place[:, 2], R_place, pl.q, iters=1000)
         if not ok:
-            raise RuntimeError("carry: no IK solution above the place mark near the lifted pose")
+            raise RuntimeError("carry: no IK solution above the place mark near the lifted pose") from None
         pl.joint_move(q_over, "carry")
     pl.line_move(p_place, R_place, "set down")
     pl.gripper(0, GRIP_OPEN_S, "open")
@@ -253,7 +256,8 @@ def plan(q_home):
     pl.joint_move(np.array(q_home, float), "home")
     pl.hold(1.0, "done")
     ends = {label: samples[-1] for _, samples, _, _, label in pl.segments}
-    info = {"tilt_pick": tilt_pick, "tilt_place": tilt_place, "q_pick_deg": np.degrees(ends["down to the can"]).round(1),
+    info = {"tilt_pick": tilt_pick, "tilt_place": tilt_place,
+            "q_pick_deg": np.degrees(ends["down to the can"]).round(1),
             "q_place_deg": np.degrees(ends["set down"]).round(1), "carry": carry}
     return pl, info
 
@@ -329,7 +333,8 @@ def report(m, d, pl, info, mon):
           f" {info['tilt_place']} deg at the place mark")
     print(f"  carry as a {info['carry']}; joints at the grasp (deg) {info['q_pick_deg'].tolist()},"
           f" at the set-down {info['q_place_deg'].tolist()}")
-    print(f"can: lifted {(mon.can_z_max - start[2]) * 1000:.0f} mm at most; ends {np.linalg.norm(d.xpos[can.id][:2] - target[:2]) * 1000:.1f} mm"
+    off = np.linalg.norm(d.xpos[can.id][:2] - target[:2])
+    print(f"can: lifted {(mon.can_z_max - start[2]) * 1000:.0f} mm at most; ends {off * 1000:.1f} mm"
           f" from the place mark, {(d.xpos[can.id][2] - target[2]) * 1000:+.1f} mm in height,"
           f" tilted {math.degrees(math.acos(min(1.0, up[2]))):.1f} deg")
     if mon.events:
@@ -340,10 +345,10 @@ def report(m, d, pl, info, mon):
         print("contacts other than gripper-can and can-plate: none")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bouncer pick-demo", description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="plan and simulate once headless, then print what happened")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     m = sc.build()
     d = mujoco.MjData(m)
     reset(m, d)

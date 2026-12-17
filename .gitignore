@@ -17,6 +17,12 @@ runs/
 calib/
 models/
 
+# Generated: the cell CAD tessellated by `bouncer cell-meshes`
+workspace_bounds/meshes/
+
+# Windows "downloaded from the internet" markers that come along with files copied from Windows
+*:Zone.Identifier
+
 # Copyrighted vendor manuals and papers (sources are listed in ARM.md section 1)
 docs/manuals/
 docs/papers/
