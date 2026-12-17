@@ -7,6 +7,7 @@ late stamps; docs/plans/anipose-setup.md "Reader/worker threads".) The main thre
 """
 
 import collections
+import os
 import platform
 import re
 import subprocess
@@ -68,7 +69,43 @@ def find_arducams():
             print(f"warning: Arducam USB ports {ports} (video indexes {[found[p] for p in ports]}) do not match "
                   "CAM_A_PORT/CAM_B_PORT in cams.py; opening them in port order, camA/camB may be swapped")
             return [found[p] for p in ports]
+    if platform.system() == "Windows":
+        found = _windows_arducams()
+        if found:
+            a = [i for p, i in found if CAM_A_WIN and CAM_A_WIN.lower() in p.lower()]
+            b = [i for p, i in found if CAM_B_WIN and CAM_B_WIN.lower() in p.lower()]
+            if len(a) == 1 and len(b) == 1 and a != b:
+                return [a[0], b[0]]
+            print("warning: Arducam device paths do not match CAM_A_WIN/CAM_B_WIN in cams.py; opening them in "
+                  "listing order, camA/camB may be swapped. Paths (OpenCV index: path):")
+            for p, i in found:
+                print(f"  {i}: {p}")
+            return [i for _, i in found]
+        print("warning: no Arducam found (plugged in? cv2-enumerate-cameras installed in this venv?); trying "
+              "indexes 0 and 1, which may include the laptop's own webcam")
     return [0, 1]
+
+
+# Windows: both boards report the same serial, so tell them apart by a piece of the device path that differs
+# between them (it follows the USB port). Set these from the paths find_arducams() prints, then keep each camera
+# in its port. None = listing order.
+# OMEN 16 laptop, 2026-12-16: one camera on each USB controller. Assigned in listing order; check in cam_check
+# that camA is the left panel (as you face the cameras) and swap the two strings if not.
+CAM_A_WIN = "7&2355927a&"
+CAM_B_WIN = "7&d92fe27&"
+ARDUCAM_VID, ARDUCAM_PID = 0x0C45, 0x6366   # from the macOS unique IDs above (...0c456366)
+
+
+def _windows_arducams():
+    """-> [(device path, OpenCV index)] for each Arducam on the Windows capture backend, in listing order.
+
+    Uses the cv2-enumerate-cameras package, which lists the backend's devices with the same index OpenCV uses."""
+    try:
+        from cv2_enumerate_cameras import enumerate_cameras
+    except ImportError:
+        return []
+    return [(c.path, c.index) for c in enumerate_cameras(_backend())
+            if (c.vid, c.pid) == (ARDUCAM_VID, ARDUCAM_PID) or "arducam" in (c.name or "").lower()]
 
 
 # Linux (including WSL2 with usbipd): both boards report the same serial, so a camera is known by the USB port it
@@ -107,7 +144,9 @@ def _backend():
     if system == "Darwin":
         return cv2.CAP_AVFOUNDATION
     if system == "Windows":
-        return cv2.CAP_MSMF
+        # DirectShow by default: it takes the MJPG/120 fps request reliably. BOUNCER_CAM_BACKEND=msmf tries Media
+        # Foundation instead (compare with cam_check --headless if frames come late).
+        return cv2.CAP_MSMF if os.environ.get("BOUNCER_CAM_BACKEND", "").lower() == "msmf" else cv2.CAP_DSHOW
     return cv2.CAP_V4L2
 
 
@@ -134,6 +173,9 @@ class Camera:
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
         self.cap.set(cv2.CAP_PROP_FPS, fps)
+        # Again, last: Windows DirectShow resets the format to YUY2 (~10 fps) when size or fps is set after it
+        # (measured 2026-12-16: MJPG set last gives 120 fps, set first gives 11 fps).
+        self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self.process = process
         self.on_frame = None  # optional function(t, gray), called in the reader thread after process (recording)
         self.history = collections.deque(maxlen=history_len)  # (seq, t, result), appended by the reader thread

@@ -342,7 +342,8 @@ def listen(port, clearance, force, viewer=True):
     import socket
     import subprocess
     import sys
-    mjpython = Path(sys.executable).with_name("mjpython")
+    # mjpython exists only on macOS (the viewer needs the main thread there); elsewhere plain python runs it.
+    mjpython = Path(sys.executable).with_name("mjpython") if sys.platform == "darwin" else Path(sys.executable)
     proc = subprocess.Popen([str(mjpython), str(Path(__file__).resolve()), "--idle-viewer"]) if viewer else None
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(("127.0.0.1", port))

@@ -59,10 +59,10 @@ Arducam's external-trigger guide was linked from WL (`arducam.com/docs/uvc-camer
 
 | Item | Value | Notes |
 |---|---|---|
-| Both cameras enumerate and stream together on the Windows laptop | _?_ on Windows. **On the MacBook (2026-12-12): yes**, both through one Anker USB-C hub (shared USB 2.0 link), each about 117–121 fps at 1280×800 alone and together, a few late frames (max interval 18–32 ms) | Plan R1, step 1. Mac result; Windows still to run |
+| Both cameras enumerate and stream together on the Windows laptop | **Windows (OMEN 16, 2026-12-16): yes**, one camera on each of the laptop's two AMD USB controllers, DirectShow, 1280×800 MJPG: about 101–112 fps each, median interval 9.0–9.7 ms, longest gap 13–27 ms, 0–4 late frames per 2 s. MJPG must be set *after* size and fps on DirectShow (set first it falls back to YUY2, 11 fps). Media Foundation repeats frames: ~112 reads/s but only 60 unique, gaps to 73 ms, and takes ~20 s to open, so it is not used. One camera alone measured 113–120 fps; why two run ~10% short of 120 (not USB, not duplicates, not battery) is open. **On the MacBook (2026-12-12): yes**, both through one Anker USB-C hub (shared USB 2.0 link), each about 117–121 fps at 1280×800 alone and together, a few late frames (max interval 18–32 ms) | Plan R1, step 1. Mac result; Windows still to run |
 | Achieved fps and frame-interval jitter, 1280×800 MJPG | Mac, rough: 120 fps, median interval 8.0–8.1 ms. Jitter not yet measured properly | Settles the 120 vs 100 fps conflict: **120 fps**, at least on macOS |
 | Achieved fps, 640×400 MJPG | _?_ | Is 640×400 binned (full FOV) or cropped? |
-| Dropped frames with both cameras running | _?_ | Same USB controller vs separate controllers |
+| Dropped frames with both cameras running | Windows, separate controllers: no repeated frames, a few late ones (see the Windows row above). Mac, one hub: 4.1% late, longest gap 55 ms | Same USB controller vs separate controllers |
 | MJPG decode time per frame on the laptop | _?_ | |
 | Glass-to-glass latency (event to decoded frame) | _?_ | |
 | Timing offset between the two cameras, free-running | _?_ on Windows. **Mac (2026-12-13), from 91 floor impacts timed in both cameras: left − right = +0.3 ms median, 1.1 ms standard deviation**, no drift within a take. This is the difference in pipeline delay, not the exposure phase, which the per-frame timestamps absorb | Decides whether hardware sync is needed (plan R4) |
