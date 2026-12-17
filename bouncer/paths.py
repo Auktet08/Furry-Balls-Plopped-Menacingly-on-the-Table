@@ -11,8 +11,9 @@ shares one copy (docs/adr/0002-parallel-lanes.md):
     BOUNCER_MENAGERIE=<folder>   the MuJoCo Menagerie checkout to read the arm models from, instead of the submodule
 
 Unset or empty, everything is where it always was. What git holds (results/, config/, the cell CAD and bounds.yaml)
-stays in the checkout either way: a branch commits its own result folders. A Windows interpreter started from WSL sees these
-variables only when WSLENV lists them, with /p to translate the path: WSLENV=BOUNCER_DATA/p:BOUNCER_MENAGERIE/p.
+stays in the checkout either way: a branch commits its own result folders. A Windows interpreter started from WSL
+sees these variables only when WSLENV lists them, with /p to translate the path:
+WSLENV=BOUNCER_DATA/p:BOUNCER_MENAGERIE/p.
 """
 
 import os
