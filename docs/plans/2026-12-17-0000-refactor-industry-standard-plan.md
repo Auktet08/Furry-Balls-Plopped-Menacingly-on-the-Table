@@ -103,9 +103,10 @@ Python. This plan is the refactor that follows from it.
 | U7 Docs | 970619f | Done, with a command-line test (every command's `--help`; the README lists them all). |
 | U8 Review | 0c92221 | Done: one correctness pass over f13af77..HEAD. Fixed: a camera callback cleared by another thread between the check and the call (a crash at shut-down, also in `latency-check`). Added: a take written by the live tracker reads back through every reader. 200 drops: 141/200, every drop identical to the baseline apart from wall time (`results/20261216-232817-refactor-regression`). 295 tests pass. |
 | Camera check, 2026-12-17 | (this commit) | The cameras were plugged into the laptop. Both Arducams through the package on Windows (`cam-check --headless`): 800×600 MJPG at 2 ms, 120.6 fps each, none dropped or repeated. `track --headless` with a stand-in calibration (nominal intrinsics) starts, takes the background and stops cleanly; the tracking thread takes 0.12–0.18 ms per frame. Found: Windows hands the frames over on a 16 ms tick, so arrival stamps run 0–12 ms late (standard deviation 3 ms); numbers in CAMERAS.md §4 (timestamp row). Not done: tracking with a real calibration (the cameras were off the bar, and no calibration is on this machine) and `latency-check`. |
+| Merge into `main`, 2026-12-17 | 231a6a8 | Pick-and-place from `refactor/arch-combined` merged and moved into the package as `bouncer/pickplace/`; repo rules in `CLAUDE.md`; old branches kept as tags `archive/*`. First CI run on GitHub ([50079657364](https://github.com/Auktet08/Furry-Balls-Plopped-Menacingly-on-the-Table/actions/runs/50079657364)): ruff clean and 310 tests passed, none skipped, on Python 3.12 and 3.14. |
 
-Not verified: tracking with a real 800×600 calibration, `latency-check` and the arm (the last section), and the CI
-workflow on GitHub itself (its steps were run locally).
+Not verified: tracking with a real 800×600 calibration, `latency-check` and the arm (the last section). The CI
+workflow has run on GitHub since (merge row above).
 
 ## Out of scope
 
