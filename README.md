@@ -34,6 +34,8 @@ UR10e; the record before the split is in `docs/history/sim-README-2026-12-15.md`
 | `docs/control-and-simulation.md` | The control code and the MuJoCo simulation it is tested in: how it works, how to run it, results |
 | `docs/lab-bringup-lite6.md` | First day on the real arm, step by step |
 | `docs/adr/0001-ros2-evaluation.md` | Why the bouncer doesn't run on ROS 2 (yet), and when to revisit |
+| `docs/adr/0002-parallel-lanes.md` | Stereo, pick-and-place and bounce developed in parallel: three lanes on one `main` (proposed) |
+| `docs/plans/2026-12-17-1200-refactor-parallel-lanes-phase0-plan.md` | Phase 0: what lands on `main` before the lanes start |
 | `docs/plans/2026-12-12-1722-feat-ur5e-bouncer-home-to-lab-plan.md` | The main plan: requirements, gates and dated status |
 | `docs/plans/2026-12-13-2101-feat-mujoco-bounce-sim-plan.md` | The simulation plan |
 | `ARM.md` | UR10e reference: hardware, kinematics, safety, ur_rtde/servoJ, simulation (not yet updated for the Lite 6) |
