@@ -23,7 +23,6 @@ from bouncer.vision.stereo import MAXGAP, REPROJ_MAX, RUN_GAP, VEL_N, Tracker3D,
 
 log = logging.getLogger(__name__)
 
-ROOT = str(paths.ROOT)
 
 
 class VideoRecorder:
@@ -183,7 +182,7 @@ def save_take(d, pts, raw, params, session, cg, b_delay, lock_info=None, evs=(),
     rep["events"] = summarize_events(list(evs))
     if video:
         rep["video"] = video
-    rep.update({"session": os.path.relpath(session, ROOT), "detect": vars(params),
+    rep.update({"session": os.path.relpath(session, paths.CALIB.parent), "detect": vars(params),   # calib/<session>
                 "camB_delay_ms_used": b_delay * 1000, "delay_lock": lock_info,
                 "REPROJ_MAX": REPROJ_MAX, "MAXGAP": MAXGAP, "RUN_GAP": RUN_GAP, "VEL_N": VEL_N})
     with open(os.path.join(d, "report.json"), "w") as f:

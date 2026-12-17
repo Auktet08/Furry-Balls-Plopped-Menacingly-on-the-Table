@@ -193,6 +193,9 @@ Version 1 packets (no send time) are refused and counted, so an old sender can't
 
 **Files**
 
+`calib/` and `runs/` are under `$BOUNCER_DATA` when it is set, and in the checkout otherwise (`bouncer/paths.py`),
+so every worktree can read the same calibrations and takes.
+
 | File | Written by | Read by |
 |---|---|---|
 | `results/<stamp>-<label>/config.json` (RunConfig) | every sim run and live run | `--config`; unknown keys are an error |

@@ -73,7 +73,7 @@ you fix debt, delete its line. Never add a line to make a test pass; move the co
 | A setting | A dataclass field with its unit in the name or comment; JSON configs refuse unknown keys. In its task's `config.py` (`bouncer/bounce/config.py`; pick-and-place: in `pickplace/`), or in `bouncer/config.py` only if the arm or cameras need it whatever the task |
 | Cell data | `workspace_bounds/` (`bounds.yaml`, the CAD); generated meshes in `workspace_bounds/meshes/` (not in git) |
 | Evidence for a default | A result folder in `results/` (`bouncer.results.new_result_dir`) |
-| Calibrations, takes, model weights, vendor manuals | Kept local (`calib/`, `runs/`, `models/`, `docs/manuals/`); never committed |
+| Calibrations, takes, model weights, vendor manuals | Kept local (`calib/`, `runs/`, `models/`, `docs/manuals/`), or under `$BOUNCER_DATA` to share them between worktrees (section 6); never committed |
 
 ## 4. Known debt: move it toward the layers, never away
 
@@ -127,3 +127,9 @@ The import-level part is listed in `KNOWN_DEBT` (section 2). The plan that clear
   parallel lines. The old lines are kept as tags `archive/*`.
 - Commit messages say what changed and why, and name the evidence (test, result folder) for any change in
   behaviour. Pushing, deleting branches or tags, and rewriting history need the user's go-ahead.
+- **Worktrees** for work in parallel: one per branch, `git worktree add ../<repo>-<lane> -b <lane>/<topic> main`.
+  Run commands there as `python -m bouncer` from the worktree's root (the `bouncer` console script runs the
+  checkout it was installed from). Point `BOUNCER_DATA` at the main checkout and `BOUNCER_MENAGERIE` at its
+  `third_party/mujoco_menagerie`, so every worktree reads one copy of the calibrations, takes, cell meshes and arm
+  models (`bouncer/paths.py`). A Windows interpreter started from WSL also needs
+  `WSLENV=BOUNCER_DATA/p:BOUNCER_MENAGERIE/p`.

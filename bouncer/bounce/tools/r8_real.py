@@ -46,7 +46,6 @@ from bouncer.bounce.sim.world import fly
 from bouncer.results import new_result_dir, write_json
 from bouncer.vision import events
 
-ROOT = paths.ROOT
 G = 9.81
 ARC_MIN = PredictorConfig().min_points      # frames of a flight before the predictor gives a prediction
 EDGE_S = 0.012                              # s; frames this close before an impact's low point are left out
@@ -59,7 +58,7 @@ POS_MM = 20.0
 
 
 def tracked_takes():
-    return sorted(p for p in (ROOT / "runs").glob("*track3d*") if (p / "track.csv").exists())
+    return sorted(p for p in paths.RUNS.glob("*track3d*") if (p / "track.csv").exists())
 
 
 def at_height(T, P, z_hit, g_free):

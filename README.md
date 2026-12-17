@@ -135,9 +135,23 @@ SIM_PROCS=16 .venv/bin/python -m bouncer sweep dropset      # the 200 standard d
 ```
 
 CI (`.github/workflows/ci.yml`) runs the first two on every push. A change to the control path must also leave the
-200 drops unchanged, drop by drop (compare `runs.json` with the last result folder). The layering rules
+200 drops unchanged, drop by drop (`sweep dropset --baseline results/<the latest regression folder>`). The layering rules
 (`CLAUDE.md` section 2; the reasons in `docs/architecture.md` section 4) are checked by `tests/test_architecture.py`,
 with the debt not yet cleared listed there (`KNOWN_DEBT`).
+
+Work in parallel (stereo, pick-and-place and bounce at once, `docs/adr/0002-parallel-lanes.md`) uses one git
+worktree per branch. What git doesn't hold can be shared by all of them, from the main checkout:
+
+```bash
+git worktree add ../bouncer-stereo -b stereo/<topic> main
+export BOUNCER_DATA=$PWD BOUNCER_MENAGERIE=$PWD/third_party/mujoco_menagerie   # run in the main checkout
+cd ../bouncer-stereo && $BOUNCER_DATA/.venv/bin/python -m bouncer sim --label try    # that worktree's code
+```
+
+`calib/`, `runs/` and the cell meshes then come from the main checkout, and the arm models from its submodule
+(`bouncer/paths.py`). Run commands as `python -m bouncer` from the worktree's root: the `bouncer` console script
+runs the checkout it was installed from. From WSL to a Windows interpreter, also set
+`WSLENV=BOUNCER_DATA/p:BOUNCER_MENAGERIE/p`.
 
 ## License
 

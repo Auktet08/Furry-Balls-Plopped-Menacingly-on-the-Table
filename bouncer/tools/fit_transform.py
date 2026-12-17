@@ -58,6 +58,7 @@ import time
 
 import numpy as np
 
+from bouncer import paths
 from bouncer.vision.track_file import take_points
 from bouncer.vision.transform import fit_from_points
 
@@ -113,7 +114,8 @@ def take_median(take):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="bouncer fit-transform", description=__doc__.split("\n\n")[0])
     ap.add_argument("pairs", nargs="?", help="CSV of matched points (columns above)")
-    ap.add_argument("--out", default="calib/tracker_to_base.json", help="where to write the transform")
+    ap.add_argument("--out", default=str(paths.CALIB / "tracker_to_base.json"),
+                    help="where to write the transform (default: %(default)s)")
     ap.add_argument("--max-rms-mm", type=float, default=5.0, help="refuse to write above this rms, mm")
     ap.add_argument("--force", action="store_true", help="write even above --max-rms-mm")
     ap.add_argument("--median", nargs="+", metavar="TAKE", help="print each take's median point and stop")
