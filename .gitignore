@@ -1,9 +1,13 @@
-# Python environments and caches
+# Python environments, caches and build output
 .venv/
 .venv-calib/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 *.pyc
+*.egg-info/
+build/
+dist/
 
 # macOS
 .DS_Store

@@ -19,7 +19,7 @@ is plain `python`.
   `cams.py`, from the device paths `find_arducams()` prints; keep each camera in its port.
 - `calib/`, `runs/` and `models/` are not on this machine: copy them from the Mac, or recalibrate.
 - Camera latency: `spike/latency_check.py` (screen flashes, camera stamps), results in `CAMERAS.md`.
-- Live loop (`sim.live`, ghost, 500 Hz) on a synthetic drop replay, nothing else running: tick compute
+- Live loop (`bouncer live`, ghost, 500 Hz) on a synthetic drop replay, nothing else running: tick compute
   p50 0.74 ms, p99 1.7 ms (Mac 0.3 / 0.95), 17 of 10,000 ticks over 2 ms late, no points lost. Re-check with
   the cameras and tracker running.
 

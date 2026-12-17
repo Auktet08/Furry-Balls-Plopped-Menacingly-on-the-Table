@@ -14,7 +14,7 @@
 |---|---|---|
 | Native Windows for the cameras, not WSL2 + usbipd | Done on 2026-12-16 (commit 1fd0828): WSL needs usbipd and adds delay | Docs and the inter-process link now follow it (see "The clock problem" below) |
 | DirectShow, MJPG, fixed exposure, one camera per USB controller | Done (`spike/cams.py`, CAMERAS.md: MJPG set last, 2 ms exposure, ~105-121 fps each) | Unchanged, moved into the package |
-| Contracts in their own package, no overloaded fields | One 40-byte UDP packet with magic and version (`sim/ball_link.py`) | Version 2: adds the send time, so stamps survive a change of clock (below) |
+| Contracts in their own package, no overloaded fields | One 40-byte UDP packet with magic and version (`bouncer/ball_link.py`) | Version 2: adds the send time, so stamps survive a change of clock (below) |
 | Collapsed hot path: raw frames never cross a process boundary | Done, and more collapsed than the note: capture, detection, pairing and triangulation all run in one process; only 3D points leave it | Unchanged |
 | A capture thread per camera that stamps frames on arrival | Done (`cams.Camera` reader threads stamp with `perf_counter`) | Unchanged |
 | The executor stays responsive: nothing slow sits on the hot path | **Not done.** The stereo tracker is driven from the OpenCV window loop (`track3d.live`, behind `cv2.waitKey(5)` and the drawing), so every 3D point waits for the window | Fixed: a tracking thread emits each point as soon as its frames are in; the window only reads snapshots |
@@ -50,7 +50,7 @@
    laptop that has one lab weekend.
 4. **The control side, which the note doesn't cover, should not go into a Python executor.** The 250 Hz Mode 1
    stream to the Lite 6 runs on a fixed schedule with no allocation per tick and the garbage collector off in play
-   (`sim/live.py`). A Python ROS 2 timer callback on Windows would add scheduling jitter to the loop that streams
+   (`bouncer/control/loop.py`). A Python ROS 2 timer callback on Windows would add scheduling jitter to the loop that streams
    joint targets to the arm.
 5. **What ROS 2 would buy is tooling, not control quality:** rosbag/MCAP recording, Foxglove/RViz views, standard
    messages, TF. The repository records its own takes (`track.csv`, raw 2D detections, events, video) and cycle

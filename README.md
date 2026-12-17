@@ -12,15 +12,19 @@ is the sim's default arm, with a light handle clamp in place of the Hand-E (the 
 alone weighs 1.07 kg), and a target shaper that keeps the paddle's motion inside the Lite 6's joint
 acceleration limit. **Since 2026-12-16 the code is Lite 6 only and split into two processes** (a vision sender
 and a 250 Hz control loop joined by local UDP); the same control loop drives the simulated arm and the real one.
-See `sim/README.md`. `ARM.md` and the plans still describe the UR10e; the record before the split is in
-`docs/history/sim-README-2026-12-15.md`.
+**Since 2026-12-17 the code is one Python package, `bouncer`**, with one command line (`python -m bouncer`).
+See `docs/architecture.md` and `docs/control-and-simulation.md`. `ARM.md` and the plans still describe the
+UR10e; the record before the split is in `docs/history/sim-README-2026-12-15.md`.
 
 ## Where to start
 
 | File | What it is |
 |---|---|
+| `docs/architecture.md` | The software: processes, packages and layers, the ball link, time, threads, safety, testing |
+| `docs/control-and-simulation.md` | The control code and the MuJoCo simulation it is tested in: how it works, how to run it, results |
+| `docs/lab-bringup-lite6.md` | First day on the real arm, step by step |
+| `docs/adr/0001-ros2-evaluation.md` | Why the bouncer doesn't run on ROS 2 (yet), and when to revisit |
 | `docs/plans/2026-12-12-1722-feat-ur5e-bouncer-home-to-lab-plan.md` | The main plan: requirements, gates and dated status |
-| `sim/README.md` | The control code (two processes) and the MuJoCo simulation it is tested in: architecture, how to run, results |
 | `docs/plans/2026-12-13-2101-feat-mujoco-bounce-sim-plan.md` | The simulation plan |
 | `ARM.md` | UR10e reference: hardware, kinematics, safety, ur_rtde/servoJ, simulation (not yet updated for the Lite 6) |
 | `CAMERAS.md` | Camera reference and measured camera facts |
@@ -28,11 +32,17 @@ See `sim/README.md`. `ARM.md` and the plans still describe the UR10e; the record
 | `spike/README.md` | Camera, tracking and early MuJoCo scripts |
 | `docs/lab-owner-request.md` | Draft questions for the lab arm's owner |
 
+Plans and notes written before 2026-12-17 name files by their old paths (`sim/<name>.py`, `sim/results/`);
+`docs/architecture.md` section 11 maps them to the package.
+
 ## Layout
 
-- `sim/`: the control code (vision sender, control loop, Lite 6 backend) and the MuJoCo simulation of the arm,
-  paddle, ball and camera stream it is tested in, with sweeps, result folders (`sim/results/`) and tests
-  (`sim/tests/`).
+- `bouncer/`: the package. `control/` (predictor, mirror law, lateral controller, shaper, the 250 Hz loop),
+  `robot/` (guard, Lite 6 backend), `vision/` (the vision sender, tracker-to-base transform), `sim/` (the MuJoCo
+  simulation of the arm, paddle, ball and camera stream, with sweeps), `tools/` (lab and analysis commands), and
+  shared modules at the top (config, geometry, the MuJoCo scene, the ball link).
+- `tests/`: unit tests, no hardware needed.
+- `results/`: result folders of sim studies and live runs, the evidence behind the defaults.
 - `spike/`: camera capture, ball detection, stereo tracking (`track3d.py`), bounce events (`events.py`), replays
   and the path-check demo. These scripts still load the UR5e model.
 - `third_party/mujoco_menagerie`: a Git submodule (MuJoCo Menagerie, for the Lite 6 model).
@@ -46,13 +56,19 @@ get them). Documents refer to these paths as they are on the development machine
 ```bash
 git clone --recurse-submodules <this repo>
 python3.12 -m venv .venv
-.venv/bin/pip install mujoco numpy pytest opencv-python matplotlib xarm-python-sdk   # ultralytics too, for SAM 2
-.venv/bin/python -m pytest sim/tests          # unit tests, no hardware needed
-.venv/bin/python -m sim.run --label try       # one simulated bounce episode on the Lite 6
+.venv/bin/pip install -e ".[control,dev]"        # numpy, MuJoCo, PyYAML, xArm SDK, pytest, ruff
+.venv/bin/pip install opencv-python              # for --video and the spike scripts (headless on a server)
+.venv/bin/python -m pytest                       # unit tests, no hardware needed
+.venv/bin/python -m bouncer sim --label try      # one simulated bounce episode on the Lite 6
+.venv/bin/python -m bouncer                      # every command
 ```
 
-Developed with Python 3.12, MuJoCo 4.1.0 and NumPy 2.5 on an Apple Silicon Mac, then on the lab machine's WSL2.
-The Menagerie submodule is the whole repository; the sim needs only `ufactory_lite6/`.
+The camera venv (`.venv-calib`, Python 3.12 with aniposelib and OpenCV 4) is set up as in
+`docs/plans/anipose-setup.md`; add the package to it with `.venv-calib/bin/pip install -e .` (numpy only). On
+Windows `.venv/bin/python` is `.venv\Scripts\python`.
+
+Developed with Python 3.12-3.14, MuJoCo 4.1.0 and NumPy 2.5 on an Apple Silicon Mac, then on the lab machine's
+Windows and WSL2. The Menagerie submodule is the whole repository; the sim needs only `ufactory_lite6/`.
 
 ## License
 

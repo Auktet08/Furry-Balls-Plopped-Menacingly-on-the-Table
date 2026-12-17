@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bouncer"
+version = "0.1.0"
+description = "A UFACTORY Lite 6 arm that keeps a ping-pong ball bouncing on a paddle: stereo tracking, a 250 Hz control loop and its MuJoCo simulation"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2"]
+
+[project.optional-dependencies]
+# The control process, the simulator and the Lite 6 backend (mujoco: the arm model and the sim; xarm: the real arm).
+control = ["mujoco>=3.3", "PyYAML>=6", "xarm-python-sdk>=1.15"]
+# The cameras and the tracker. Install OpenCV yourself, one build per venv: opencv-python (with GUI) where the
+# tracker's window runs, opencv-python-headless elsewhere, opencv-python<5 in the calibration venv (aniposelib).
+vision = ["cv2-enumerate-cameras"]
+dev = ["pytest>=8", "ruff>=0.15"]
+
+[project.scripts]
+bouncer = "bouncer.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["bouncer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["third_party", "spike", "docs", "results"]

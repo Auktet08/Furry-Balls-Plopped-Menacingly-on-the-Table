@@ -25,4 +25,4 @@ notes can go in this folder too.
 `step_boxes.py`, which prints every placed part as a box in the base frame.
 Run it again when the layout changes. The CAD draws a UR3e model on the riser;
 the cell's arm is the Lite 6 on that mount, so the drawn arm is not an obstacle.
-To see the Lite 6 in the cell: `.venv/bin/python -m sim.run --view --cell`.
+To see the Lite 6 in the cell: `.venv/bin/python -m bouncer sim --view --set physics.cell=true`.

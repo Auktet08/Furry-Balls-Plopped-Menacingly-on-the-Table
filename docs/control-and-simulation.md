@@ -1,0 +1,263 @@
+# Control and simulation: the bouncer's control code, and the MuJoCo simulation it is tested in
+
+One UFACTORY Lite 6 bounces a ping-pong ball on a paddle, watched by a stereo camera bar. The same control loop drives
+the simulated arm at home and the real arm in the lab. Only three plug-ins change: the ball source, the arm backend
+and the clock.
+
+The code is the `bouncer` package (layout and rules: [architecture.md](architecture.md)); this document is how it
+works and what the simulation found. The record before this layout (rhythm strategy, UR10e/UR5e, the staged
+controller, every study up to 2026-12-15) is in [history/sim-README-2026-12-15.md](history/sim-README-2026-12-15.md);
+it names files by their old paths (`sim/<name>.py`; [architecture.md](architecture.md) section 11 maps them). Result
+folders, old and new, are in `results/`.
+
+## 1. Architecture: two processes
+
+```
+  cameras ──> PROCESS 1: vision sender (bouncer/vision/sender.py, ~120 Hz)   .venv-calib (cv2, aniposelib)
+              spike/track3d.py's stereo tracker -> tracker-to-base transform (bouncer/vision/transform.py)
+              -> bounce-volume check -> one UDP packet per point (bouncer/ball_link.py: seq, t_cap, t_send, x, y, z)
+                         │  127.0.0.1:5006, non-blocking, a few µs
+                         v
+              PROCESS 2: control loop (bouncer/control/loop.py, 250 Hz)      .venv
+              BallPredictor ─> MirrorLaw (height) + LateralTiltController (xy, tilt) ─> PaddlePose
+              ─> PoseShaper (Cartesian acceleration limits: the corners rounded off, joints kept in step)
+              ─> backend.send_pose_guarded(pose, dt): PoseGuard (box, tilt, IK, singularity, joint speed/accel)
+                 ├─ MuJoCoSimBackend (bouncer/sim/backend.py): the command-path model of the arm's response
+                 └─ Lite6Backend (bouncer/robot/lite6.py): xArm SDK, Mode 1, set_servo_angle_j
+```
+
+The cameras run on native Windows (2026-12-16), so the vision process does too. The control process can run on
+Windows as well (one `perf_counter` clock, `127.0.0.1`; the simplest) or inside WSL2 (mirrored networking, or
+`bouncer send ... --host <WSL address>` with `bouncer live --bind 0.0.0.0` in NAT mode). Either way each packet
+carries its capture and send times on the vision process's clock, and the control process maps them onto its own
+clock (link version 2, bouncer/ball_link.py), drops points older than 0.5 s, and discards what queued during the
+arm's start move.
+
+### One control tick (`ControlLoop.tick`, bouncer/control/loop.py)
+
+```
+drain every queued ball point -> predictor.ingest_point -> on a refit or a new bounce: mirror.on_refit
+if no point for stale_track_s (250 ms): end the episode (reset predictor, mirror, lateral; gc.enable + collect)
+                                         and ease the paddle back to its park pose
+else:
+    flight = predictor.predict_flight()
+    once per bounce, at that flight's apex: mirror.update_energy_gain(apex height)   (alpha)
+                                            lateral.commit_at_apex(...)               (xy target, tilt target)
+    z    = mirror.step(t)          z_nom - alpha * b(t + tau_lag); past a predicted contact the predicted rebound,
+                                   joined along a cubic; blended over 50 ms when a new flight's fit takes over
+    xy, tilt = lateral.step(t)     slew-limited toward the committed targets, frozen 70 ms before impact
+pose = shaper.step(pose)           acceleration-limited per axis, never overshooting (bouncer/control/shaper.py)
+send_pose_guarded(pose); log the cycle (bouncer/control/cycle_log.py)
+wait for t0 + (k+1) dt (a fixed schedule: lateness never accumulates)
+```
+
+### Who writes what (one writer per piece of state)
+
+| State | Writer | Reset |
+|---|---|---|
+| arc points, the fitted arc, bounce_idx | `BallPredictor` (control/predictor.py) | rebound (points), stale track (all) |
+| alpha, z command, refit blend, contact hold | `MirrorLaw` (control/mirror.py) | stale track |
+| xy and tilt targets and commands, drift integral | `LateralTiltController` (control/lateral.py) | stale track |
+| the shaped pose and its rates | `PoseShaper` (control/shaper.py) | never (starts from where the paddle is) |
+| q_cmd, qd_cmd | `PoseGuard` inside the backend (robot/guard.py) | start-up only |
+| episode flag, last point time, last committed bounce | `ControlLoop` (control/loop.py) | episode start/end |
+
+### In simulation
+
+`bouncer/sim/world.py` runs the *same* `ControlLoop`. Its ball source is the simulated camera (`SimCamera`,
+bouncer/sim/camera.py: missing frames, stamp jitter and alias, the paddle-hidden window around contacts, noise,
+calibration error, latency), its backend is `MuJoCoSimBackend`, and its clock's `wait_until` steps the physics
+(0.5 ms steps: ballistic flight with drag, the analytic impact law of bouncer/sim/impact.py, grip slip).
+
+## 2. Files
+
+All under `bouncer/`. Tests are in `tests/`, one file per module or command (`tests/fakes.py` holds the control
+loop's fake plug-ins).
+
+| File | What it is |
+|---|---|
+| `config.py` | Every setting, as dataclasses: `ControlConfig` (loop, predictor, mirror, lateral, guard), `Lite6Config`, and for the sim `RunConfig` (control + physics + arm response + camera + drop). JSON save/load refuses unknown keys. `--config`/`--set`/`--seed` for every command that takes a RunConfig. |
+| `geometry.py` | `PaddlePose` (x, y, z, roll, pitch, yaw; normal = Ry(pitch) Rx(roll) z), rotations, `move_toward`, `smoothstep` |
+| `scene.py` | The MuJoCo model (Menagerie Lite 6 + clamp + paddle), `Arm` (FK, IK, Jacobian, envelope), working pose |
+| `ball_link.py` | The UDP link: packet format v2, `BallSender`, `UdpBallSource` (clock mapping, loss and staleness counting) |
+| `paths.py`, `results.py` | Where things live (results/, runs/, calib/, config/, the Menagerie); result folders and their JSON |
+| `control/ballistics.py` | `Arc` (fixed-g flight) and `fit_arc`; drag; the steady bounce that gives alpha_0 |
+| `control/predictor.py` | `BallPredictor`: release detection, arc fits, rebound and break detection, `eval_lookahead`, `predict_flight` |
+| `control/mirror.py` | `MirrorLaw`: the vertical mirror law with energy gain, refit blend, predicted-rebound bridge, cubic turn at a contact, first-fall ease from where the paddle waits |
+| `control/lateral.py` | `LateralTiltController`: follow box, level first bounces, reflection tilt, drift integral, slews, freeze |
+| `control/shaper.py` | `PoseShaper`: the Cartesian target shaper between the controllers and the guard |
+| `control/loop.py` | `ControlLoop`: one tick, episodes, the fixed schedule, shutdown |
+| `control/live.py` | `bouncer live`: the control process (`--backend sim` ghost / `--backend lite6`) |
+| `control/realtime.py` | `RealClock` (sleep, then spin the last 0.5 ms), `raise_process_priority` |
+| `control/cycle_log.py` | `CycleLogger`: per-tick columns preallocated, one .npz at the end |
+| `robot/backend.py` | The `ArmBackend` interface (`send_pose_guarded`, `shutdown`) and `ArmFeedback` |
+| `robot/guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps (braking: no overshoot on a steady target, and it allows for the target's own acceleration) |
+| `robot/lite6.py` | `Lite6Backend`: the real arm through the xArm SDK |
+| `robot/fake_xarm.py` | `FakeXArmAPI`: the SDK's calls the backend and `lite6-check` use, for tests and `lite6-check --fake` |
+| `vision/sender.py` | `bouncer send`: track3d live or a recorded take -> transform -> bounce volume -> UDP |
+| `vision/transform.py` | `RigidTransform`: the tracker-to-base transform and its JSON file |
+| `sim/backend.py` | `MuJoCoSimBackend`: guard -> command-path model (sim/command_path.py) |
+| `sim/command_path.py` | The arm's response model: dead time + critically damped filter + joint clamps; `fit_from_log` |
+| `sim/camera.py` | `SimCamera` |
+| `sim/impact.py` | Ball-paddle impact law (normal and tangential restitution, moving tilted face) |
+| `sim/world.py` | `SimWorld`, `SimClock`, `run_episode`, the episode summary |
+| `sim/run.py` | `bouncer sim`: one simulated episode (summary, cycle log, optional video or viewer) |
+| `sim/sweep.py` | `bouncer sweep`: the standard drop set and the studies built on it (`compare` for side-by-side variants) |
+| `tools/fit_transform.py` | Kabsch fit of the tracker-to-base transform from matched points (lab procedure in its docstring) |
+| `tools/fit_lag.py` | Fit the arm's dead time and servo filter from a live run's cycle log |
+| `tools/lite6_check.py` | Read-only checks of the real arm: identity, errors, TCP and FK against the model, RPY convention, start-move path |
+| `tools/motion_test.py` | Scripted paddle motion without a ball, logged: eased sines inside the datasheet limits for first motions and `fit-lag`, and `--probe` strokes (~22 and ~27 rad/s² on joint 2) that measure how much joint acceleration the arm follows |
+| `tools/r8_real.py` | The predictor's fixed-g fit on recorded real flights vs the sim camera (needs `runs/`) |
+
+## 3. How to run
+
+Every command is `python -m bouncer <command>` (or `bouncer <command>` after `pip install -e .`); `--help` on any
+of them lists its options.
+
+```
+.venv/bin/python -m pytest                                          # unit tests (no hardware, no runs/)
+
+# simulation
+.venv/bin/python -m bouncer sim --label try --video                 # one episode -> results/<stamp>-try/
+.venv/bin/python -m bouncer sim --set control.mirror.tau_lag=0.05 --view
+.venv/bin/python -m bouncer sweep dropset                           # the standard 200 drops (~1 min on 14 cores)
+.venv/bin/python -m bouncer sweep compare --variant base "" --variant lag50 "control.mirror.tau_lag=0.05"
+
+# live, ghost arm (real or replayed ball, simulated arm)
+.venv/bin/python -m bouncer live --backend sim --view
+.venv/bin/python -m bouncer send replay runs/<track3d take> --repeat 3        # or: .venv-calib/... send live ...
+
+# live, real arm (lab; the full order is docs/lab-bringup-lite6.md)
+.venv/bin/python -m bouncer lite6-check --ip <arm ip>               # read-only: must say PASS
+.venv/bin/python -m bouncer motion-test --backend lite6 --ip <arm ip> --scale 0.25
+.venv/bin/python -m bouncer fit-lag results/<stamp>-motion-lite6/cycles.npz   # then --set arm.lag=... in the sim
+.venv/bin/python -m bouncer motion-test --backend lite6 --ip <arm ip> --probe --set control.guard.qdd_max=25
+.venv/bin/python -m bouncer live --backend lite6 --ip <arm ip>
+.venv-calib/bin/python -m bouncer send live --transform calib/tracker_to_base.json
+```
+
+On Windows `.venv/bin/python` is `.venv\Scripts\python`. Every live run writes `config.json`, `summary.json`
+(ticks, episodes, points received/lost/too old, tick lateness, the clock offset) and `cycles.npz` under
+`results/<stamp>-live-<backend>/`.
+
+## 4. Results
+
+The standard 200 drops (seed 0): release within 3 cm of the face centre, 15–45 cm high, mount tilt ±1°, and the
+arm's dead-time share, restitution, drag, camera latency and noise and calibration error all drawn per drop. A run
+passes if the ball is still bouncing in band after 10 s. All rows: 250 Hz control loop, the simulated arm's
+response = dead time (±2 ms jitter) + servo filter (40 ms lag) with the Lite 6's joint clamps (180°/s, 20 rad/s²),
+unless a row says otherwise. Differences of a few drops are within the set's noise.
+
+### Where each version stands
+
+| Code | Pass | Main failures | Folder |
+|---|---|---|---|
+| Before the refactor (`feat/lite6-arm`: mirror + Cartesian shaper), 500 Hz | 155/200 (77.5%) | walk-off 42 | `20261216-033217-old-500hz-n200` |
+| Before the refactor, 250 Hz | 156/200 (78%) | walk-off 40 | `20261216-033320-old-250hz-n200` |
+| Branch 1 (`refactor/arch-pseudocode`): the design notes as written | 0/200 | walk-off 189, apex runaway 7, dead ball 4 | `20261216-034857-arch1-pseudocode-n200` |
+| **Branch 2 (`refactor/arch-combined`) defaults**: guard at the datasheet 20 rad/s², the simulated arm clamping at 20 too | **141/200 (70.5%)** | walk-off 50, off-band 7 | `20261216-053539-final-limits` |
+| Branch 2, guard and arm at 25 | 190/200 (95%) | walk-off 6 | `20261216-052316-first-fall-apex-pose` |
+| Before the refactor, its arm at 25 / 30 | 192 / 196 (96 / 98%) | off-band 5, walk-off 3 / walk-off 2 | `20261216-050825-old-250hz-a25`, `-051108-old-250hz-a30` |
+| Branch 2, guard and arm at 30 | 196/200 (98%) | walk-off 2, off-band 2 | `20261216-053539-final-limits` |
+
+The old code had no joint clamp in its guard: only the simulated arm's own clamp limited it. Branch 2 with no
+guard clamp either: 146 with the arm at 20, 188 at 25 (`like-for-like-old`). With an arm that can do 25 rad/s² or
+more the two codes are level (188 or 190 against 192, a few drops apart). At the datasheet's 20, branch 2 trails
+by 15: the guard's clamp costs 5 of them (141 against 146), and the other 10 (146 against 156, mostly walk-offs in
+both) are not traced yet. Most walk-offs at 20 come from the simulated arm's jitter ("Joint acceleration" below),
+so the lab probe decides how much of this gap is real.
+
+### The ladder (branch 2, cumulative, same drops)
+
+Each piece that earlier testing had proved, or that a trace pointed to, is a config switch. The design notes' choice
+stays selectable, so every row is a `sweep compare` variant on the same code.
+
+| Step | Pass | Main failures | Why |
+|---|---|---|---|
+| design notes as written | 0 | walk-off 189 | |
+| + target shaper (`control.shaper.enabled`) | 0 | walk-off 131, dead ball 68 | the paddle now follows its command in step, but the command itself is wrong after a contact (next rows) |
+| + blend only on a new flight (`mirror.blend_on`) | 0 | walk-off 136, dead ball 64 | a blend restarted on every refit (every frame) acts as a 50 ms lag filter |
+| + predicted-rebound bridge (`mirror.bridge`) | 29 | walk-off 158 | the old arc extrapolated below the contact plane kept the paddle rising ~4.5 cm for ~140 ms after each contact, so it was still coming down at the next one |
+| + cubic turn (`mirror.turn`) | 33 | walk-off 158 | impact speed ratio 0.83 → 0.98 |
+| + alpha from each flight's fit (`mirror.alpha_from`) | 33 | walk-off 156 | no step in the command when alpha is committed at the apex (b largest there) |
+| + drift gain 0.3 (`lateral.drift_gain`) | 43 | walk-off 148 | the old controller's gain |
+| + level face on the first bounce only (`lateral.level_through_bounce=0`) | 71 | walk-off 114 | a level second bounce lets the first bounce's sideways speed walk the ball off |
+| + overshoot-free joint limiter (`guard.joint_limiter=braking`) | 106 | walk-off 65 | see "The guard's joint clamp" |
+| + braking that allows for the target's own acceleration (`guard.joint_limiter=braking_acc`, `brake_floor=0.05`) | 121 | walk-off 59, dead ball 12 | the same section |
+| + the first fall from the mirror's apex pose (`mirror.first_fall_from=apex_pose`) | **141** | walk-off 50 | see "Dead balls" |
+
+Tried and dropped (same drops, on top of the row before): no lateral freeze before impact (69 vs 71); 6 frames
+before a rebound flight is fitted (92 vs 106); clamping the total tilt instead of each axis (no change: the 6° clamp
+never binds); shaper vertical limit 4 m/s² instead of 5 (92 vs 106: more dead balls, the turn at a contact needs the
+acceleration); scaling every joint's speed change together instead of each joint braking on its own (94 vs 106);
+faster sideways moves, shaper `acc_xy` 1 / 2 / 5 m/s² instead of 0.5 (82 / 59 / 2 vs 106: sideways acceleration
+adds to the joints' load); shaper vertical limit 4.5 with `braking_acc` (116 vs 121); `brake_floor` 0.01 / 0.1 /
+0.2 / 0.5 (125 / 121 / 115 / 108; 0.05 is the middle of the flat part). With the last row in place, "braking"
+instead of "braking_acc" passes 122 against 141.
+
+### Dead balls: where the paddle waits for a drop
+
+At 25/25 before the last row, all 15 dead balls were low drops (15–22 cm against the 25 cm target). The paddle
+waited at the nominal height, so the first-fall ease had to bring the mirror term in from 0: the whole dip came late
+in the fall, and one arm lag before the contact the command was still going down (on a 15 cm drop: −0.02 m/s where
+the mirror wants +0.21). The ball met a paddle that wasn't rising, left with less energy than it came with, the
+predicted rebound (which assumes the paddle rose) was too high, and every later contact repeated it (drop 50: paddle
+speed at contact ~0 where 0.27 m/s was asked; dead after 6 bounces). The code before the refactor waited at the
+mirror's own pose for a ball at the target apex, alpha_0 × h_target = 2.5 cm below nominal, and eased alpha from the
+value that matches it: most drops then need little or no ease. Brought back as `mirror.first_fall_from=apex_pose`:
+dead balls 15 → 0, and walk-offs 17 → 6, since many were the knock-on of a bad first contact (25/25: 164 → 190;
+no joint clamps at all: 173 → 195).
+
+### The guard's joint clamp
+
+The design notes put a joint speed and acceleration clamp in the backend, a plain rate limiter on the streamed
+targets. At the datasheet's 20 rad/s² it is the biggest single cost after the vertical fixes:
+- bouncing asks up to ~24 rad/s² of joint 2 on about a quarter of the ticks (a pure vertical stroke asks ~3.75
+  rad/s² per m/s² of paddle acceleration; the rest comes with the sideways and tilt moves);
+- a rate limiter that is behind its target only starts to decelerate once it is past it, so each of those stretches
+  ends in an overshoot. On drop 0 the guard's own joint 2 target swung 12° past the IK solution, and the face ended
+  6–8 cm above its command and tilted 10–14°.
+
+"braking" closes on each joint's target no faster than it can still stop on it (the shaper's own rule, per joint):
+69 → 106. It assumes the target keeps its speed while the joint brakes. The shaped command reversing at a contact
+breaks that: it accelerates toward the joint harder than the joint can, the joint overshoots, chases back, and the
+guard settles into a bang-bang swing (on drop 0: joint 2 between ±3 rad/s, the face ±75 mm around a ±30 mm
+command, the acceleration clamp acting on every tick). "braking_acc" counts on only the braking left after the
+target's own acceleration toward the joint (never below `brake_floor` × the limit): 106 → 121 (122 → 141 with the
+apex-pose first fall). On a 2 cm, 3 Hz stroke (27 rad/s² asked) the worst joint error is 3.7° against 6.6°
+("braking") and 17.5° ("rate").
+
+### Joint acceleration: the setting that matters most
+
+Guard and simulated arm at the same limit (branch 2 defaults otherwise):
+
+| limit, rad/s² | 20 | 22 | 25 | 30 |
+|---|---|---|---|---|
+| pass of 200 | 141 | 169 | 190 | 196 |
+
+At 20, much of the loss is the simulated arm, not the controller. Its model (dead time with ±2 ms jitter, servo
+filter, then a hard clamp at its limit) is pessimistic at exactly that point: when the guard's command rides at the
+limit, the jitter alone pushes the filtered command past the arm's clamp, which then overshoots like the old rate
+limiter (the motion test's probe on the simulated arm: 17° of tracking error where the lag explains 4°, sometimes
+still swinging after the motion stops, in two of three runs; the third tracked within 3.75°). Holding the
+controller fixed at guard 20:
+
+| the simulated arm | pass |
+|---|---|
+| clamps at 20, 2 ms jitter (the default) | 141 |
+| clamps at 20, no jitter | 184 |
+| follows the guard (no clamp of its own) | 183 |
+| clamps at 25 (an arm with headroom over the datasheet) | 180 |
+| guard 18 against an arm at 20 (a margin) | 124 |
+
+And with an arm that does 25: guard 20 / 22 / 23 / 25 pass 180 / 187 / 187 / 190, so the guard can sit at what the
+arm follows, with no margin below it. A margin below an arm that can't do more doesn't help either: 18 against
+20 loses authority (124 against 141). Which of these rows the real arm is, `bouncer motion-test --probe` measures
+(docs/lab-bringup-lite6.md, step 3): the 2.75 and 3 Hz strokes ask ~22 and ~27 rad/s², and the report compares each
+segment's worst tracking error with what the lag alone explains.
+
+The lag matters less: a real lag of 50 ms against the 40 the controller assumes takes 25/25 from 190 to 187. Fit it
+(`bouncer fit-lag`) all the same.
+
+The remaining failures at 20/20 are mostly walk-off (50); without the arm's jitter they fall to 7, so most of them
+are the arm-model effect above. At 25/25: walk-off 6, off-band 2, period doubling 2.

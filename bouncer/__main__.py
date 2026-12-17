@@ -1,0 +1,44 @@
+"""One entry point for every command: `python -m bouncer <command> [options]`, or `bouncer <command>` once the
+package is installed (pip install -e .). Each command's --help lists its options.
+"""
+
+import importlib
+import sys
+
+# command -> (module with a main(argv) function, one line for the list)
+COMMANDS = {
+    "live": ("bouncer.control.live", "the control process: ball link in, paddle poses to the arm or the sim ghost"),
+    "send": ("bouncer.vision.sender", "the vision sender: tracker points to the control process (live or a replay)"),
+    "sim": ("bouncer.sim.run", "one simulated bounce episode"),
+    "sweep": ("bouncer.sim.sweep", "simulation studies: the drop set, variant comparisons, sensitivity"),
+    "lite6-check": ("bouncer.tools.lite6_check", "read-only checks of the Lite 6 before a live run"),
+    "motion-test": ("bouncer.tools.motion_test", "a scripted paddle motion through the control loop"),
+    "fit-lag": ("bouncer.tools.fit_lag", "fit the command path's lag from a cycle log"),
+    "fit-transform": ("bouncer.tools.fit_transform", "fit the tracker-to-base transform from paired points"),
+    "r8-real": ("bouncer.tools.r8_real", "the predictor on recorded real flights against the sim's camera model"),
+}
+
+
+def usage():
+    width = max(map(len, COMMANDS))
+    lines = [f"  {name:{width}s}  {text}" for name, (_, text) in COMMANDS.items()]
+    return ("usage: bouncer <command> [options]   (python -m bouncer <command> from the repository)\n\n"
+            "commands:\n" + "\n".join(lines))
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if not argv or argv[0] in ("-h", "--help"):
+        print(usage(), file=sys.stdout if argv else sys.stderr)
+        return 0 if argv else 2
+    command, rest = argv[0], argv[1:]
+    if command not in COMMANDS:
+        print(f"bouncer: unknown command {command!r}\n\n{usage()}", file=sys.stderr)
+        return 2
+    module = importlib.import_module(COMMANDS[command][0])
+    result = module.main(rest)
+    return result if isinstance(result, int) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

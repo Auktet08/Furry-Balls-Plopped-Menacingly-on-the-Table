@@ -218,3 +218,26 @@ the bounce volume and stamp latency as `send` options.
   control path: a structural change must leave every drop's outcome unchanged.
 - Hardware steps, in order, are `docs/lab-bringup-lite6.md`.
 - CI (`.github/workflows/ci.yml`) runs ruff and pytest on every push.
+
+## 11. Where the old files went
+
+Documents written before this layout (the plans, `docs/history/`, CAMERAS.md's older notes) name the old paths.
+
+| Old | New |
+|---|---|
+| `sim/config.py`, `geometry.py`, `scene.py`, `ball_link.py` | `bouncer/` (same names) |
+| `sim/ballistics.py`, `predictor.py`, `mirror.py`, `shaper.py`, `realtime.py`, `cycle_log.py` | `bouncer/control/` (same names) |
+| `sim/controller.py` | `bouncer/control/lateral.py` |
+| `sim/live.py` | `bouncer/control/loop.py` (`ControlLoop`) and `bouncer/control/live.py` (the command line: `bouncer live`) |
+| `sim/backend.py`, `guard.py` | `bouncer/robot/` (same names) |
+| `sim/lite6_backend.py` | `bouncer/robot/lite6.py` |
+| `sim/tests/fake_xarm.py` | `bouncer/robot/fake_xarm.py` |
+| `sim/live_send.py` | `bouncer/vision/sender.py` (`bouncer send`) |
+| `sim/calibration.py` | `bouncer/vision/transform.py` |
+| `sim/world.py`, `camera.py`, `impact.py`, `command_path.py`, `run.py`, `sweep.py` | `bouncer/sim/` (same names; `bouncer sim`, `bouncer sweep`) |
+| `sim/sim_backend.py` | `bouncer/sim/backend.py` |
+| `sim/lite6_check.py`, `motion_test.py`, `fit_lag.py`, `fit_transform.py`, `r8_real.py` | `bouncer/tools/` (same names; `bouncer lite6-check`, `motion-test`, `fit-lag`, `fit-transform`, `r8-real`) |
+| `sim/results/` | `results/` |
+| `sim/tests/` | `tests/` |
+| `sim/README.md` | `docs/control-and-simulation.md` |
+| `python -m sim.<module> ...` | `python -m bouncer <command> ...` |

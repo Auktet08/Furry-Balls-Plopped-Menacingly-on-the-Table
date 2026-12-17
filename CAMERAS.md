@@ -108,7 +108,7 @@ Arducam's external-trigger guide was linked from WL (`arducam.com/docs/uvc-camer
 - **Names and sides (2026-12-13, user): camA and camB.** Facing the cameras, camA is on the left; seen from behind the bar, camB is on the left and camA on the right. Hand test in `cam_check` confirmed it: covering camB darkened the camB panel. The calibration agrees: camB is ~792 mm from camA, to camA's image-left, with the cameras toed in ~41°. camA is OpenCV index 0 and the left panel in every viewer. These names replace cam0/cam1, "index 0/1" and LEFT_UID/RIGHT_UID; an earlier note here had the sides backwards (left/right was read from both sides, and the index order came from ffmpeg, which is unstable). Set in `cams.NAMES`; label the cameras physically A and B.
 **Capture mode chosen 2026-12-16: 800×600 MJPG, 2 ms exposure** (`cams.py`). In the sim with each mode's measured
 latency, frame rate and noise scaled by pixels per degree (1.09 mm at 1280×800): 800×600 passes 113/200 drops,
-1280×800 85, 640×480 64, 320×240 0 (`sim/results/20261216-220220-camera-mode-choice`). Lower modes lose more to
+1280×800 85, 640×480 64, 320×240 0 (`results/20261216-220220-camera-mode-choice`). Lower modes lose more to
 noise than they gain in latency. The 4:3 modes crop the sides (about 58° wide instead of 69°) and keep the full
 sensor height, so the nominal focal length is 933 × height/800 px (`cams.F_PX`, 700 px at 800×600). On DirectShow
 a 1280×720 request returns 640×480. At 800×600 both cameras average ~121 fps but arrive unevenly: median interval
