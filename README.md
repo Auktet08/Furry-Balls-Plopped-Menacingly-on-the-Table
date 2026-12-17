@@ -135,7 +135,8 @@ SIM_PROCS=16 .venv/bin/python -m bouncer sweep dropset      # the 200 standard d
 
 CI (`.github/workflows/ci.yml`) runs the first two on every push. A change to the control path must also leave the
 200 drops unchanged, drop by drop (compare `runs.json` with the last result folder). The layering rules
-(`docs/architecture.md`, section 4, and `CLAUDE.md` section 2) are checked by `tests/test_architecture.py`.
+(`CLAUDE.md` section 2; the reasons in `docs/architecture.md` section 4) are checked by `tests/test_architecture.py`,
+with the debt not yet cleared listed there (`KNOWN_DEBT`).
 
 ## License
 

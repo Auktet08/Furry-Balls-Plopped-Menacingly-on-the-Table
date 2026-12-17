@@ -1,6 +1,8 @@
-"""The package's layering rules (docs/architecture.md, section 4), checked on the source: every module's imports are
-read with `ast`, so a rule breaks here before it breaks a process (an import the lab machine cannot satisfy, or the
-vision process pulling in the controller)."""
+"""The package's layering rules (CLAUDE.md section 2; the reasons are in docs/architecture.md section 4), checked on
+the source: every module's imports are read with `ast`, so a rule breaks here before it breaks a process (an import
+the lab machine cannot satisfy, or the vision process pulling in the controller).
+
+Rules that today's code doesn't meet yet are checked against KNOWN_DEBT (the debt ratchet, below)."""
 
 import ast
 from pathlib import Path
@@ -56,14 +58,86 @@ def offenders(modules, banned, top_level_only=False):
                    if under(imp, *banned) and not (top_level_only and in_fn)})
 
 
+def violations(modules, banned):
+    """{(module, banned entry it imports)}: the coarse form KNOWN_DEBT is written in (one line per module and banned
+    prefix, however many names the module takes from it)."""
+    return {(m, b) for m in modules for imp, _ in imports(MODULES[m]) for b in banned if under(imp, b)}
+
+
+def ratchet(found, known):
+    """(new violations, stale debt entries), both sorted. Both must be empty: a violation not on the list is new
+    debt, and a listed one that no longer happens has been fixed and its line must go."""
+    return sorted(found - known), sorted(known - found)
+
+
 def test_the_package_is_where_the_rules_look():
     assert "bouncer.control.loop" in MODULES and "bouncer.vision.pipeline" in MODULES and len(MODULES) > 40
     assert "bouncer.pickplace.demo" in MODULES
 
 
 # The two tasks. Bounce: the controller (control/) and its simulator (sim/). Pick-and-place: pickplace/.
+TASK_PACKAGES = ["bouncer.control", "bouncer.sim", "bouncer.pickplace"]
 BOUNCE = [m for m in MODULES if under(m, "bouncer.control", "bouncer.sim")]
 PICKPLACE = [m for m in MODULES if under(m, "bouncer.pickplace")]
+TOOLS = [m for m in MODULES if under(m, "bouncer.tools")]
+LAYERS = [m for m in MODULES if under(m, "bouncer.robot", "bouncer.vision")]   # the task-neutral layers
+
+# What the shared modules hold for the bounce task only (CLAUDE.md section 4). The task-neutral layers must not use
+# it. Seen only when imported by name (`from bouncer.config import ControlConfig`), not through a module object.
+BOUNCE_ONLY_SHARED = ["bouncer.geometry.PaddlePose", "bouncer.ball_link"] + [f"bouncer.config.{name}" for name in (
+    "ControlConfig", "RunConfig", "LoopConfig", "PredictorConfig", "MirrorConfig", "LateralConfig", "ShaperConfig",
+    "PhysicsConfig", "ArmResponseConfig", "CameraConfig", "DropConfig", "add_config_args", "config_from_args")]
+
+
+# The debt ratchet. Each rule below that today's code doesn't meet yet lists its known violations, as (module, what
+# it imports). A violation that isn't listed fails its test, and so does a listed one that no longer happens: when
+# you fix debt, delete its line. Never add a line to make a test pass; move the code toward the layers instead
+# (CLAUDE.md section 4). The phase 0 plan (docs/plans/2026-12-17-1200-refactor-parallel-lanes-phase0-plan.md, U3
+# and U5) clears most of these.
+KNOWN_DEBT = {
+    "tools import no task": {
+        ("bouncer.tools.fit_lag", "bouncer.sim"),                     # bounce-only tools: into the bounce task (U3)
+        ("bouncer.tools.motion_test", "bouncer.control"),
+        ("bouncer.tools.r8_real", "bouncer.control"),
+        ("bouncer.tools.r8_real", "bouncer.sim"),
+    },
+    "robot/ and vision/ use nothing bounce-only from the shared modules": {
+        ("bouncer.robot.backend", "bouncer.geometry.PaddlePose"),     # "robot/ only knows the paddle" (U5)
+        ("bouncer.robot.guard", "bouncer.geometry.PaddlePose"),
+        ("bouncer.vision.sender", "bouncer.ball_link"),               # the sender is bounce code (U3)
+        ("bouncer.vision.sender", "bouncer.config.ControlConfig"),
+        ("bouncer.vision.sender", "bouncer.config.RunConfig"),
+    },
+}
+
+
+def check_against_debt(rule, found):
+    new, stale = ratchet(found, KNOWN_DEBT[rule])
+    assert new == [], f"{rule}: new violations (CLAUDE.md section 2): {new}"
+    assert stale == [], f"{rule}: fixed, so delete these lines from KNOWN_DEBT: {stale}"
+
+
+def test_tools_import_no_task():
+    """A lab command for one task belongs to that task, so each lane owns all of its code (docs/adr/0002)."""
+    check_against_debt("tools import no task", violations(TOOLS, TASK_PACKAGES))
+
+
+def test_the_neutral_layers_use_nothing_bounce_only_from_the_shared_modules():
+    check_against_debt("robot/ and vision/ use nothing bounce-only from the shared modules",
+                       violations(LAYERS, BOUNCE_ONLY_SHARED))
+
+
+def test_the_ratchet_reports_new_and_fixed_debt():
+    known = {("a", "x"), ("b", "y")}
+    assert ratchet({("a", "x"), ("b", "y")}, known) == ([], [])
+    assert ratchet({("a", "x"), ("b", "y"), ("c", "z")}, known) == ([("c", "z")], [])     # new debt
+    assert ratchet({("a", "x")}, known) == ([], [("b", "y")])                             # fixed, still listed
+
+
+def test_nothing_imports_the_tools():
+    """Tools are the top of the stack: the command table names them as strings, and no module outside tools/
+    imports one."""
+    assert offenders([m for m in MODULES if m not in TOOLS], ["bouncer.tools"]) == []
 
 
 # The controller: everything in control/ but live.py (the control process's command, which builds the backends).
@@ -87,7 +161,7 @@ def test_the_shared_modules_import_no_subpackage():
     assert offenders(SHARED, subpackages) == []
 
 
-def test_vision_shares_only_the_link_config_and_geometry_with_the_control_side():
+def test_vision_imports_no_task_robot_or_tools():
     vision = [m for m in MODULES if under(m, "bouncer.vision")]
     assert offenders(vision, ["bouncer.control", "bouncer.robot", "bouncer.sim", "bouncer.tools",
                               "bouncer.pickplace"]) == []
@@ -115,6 +189,12 @@ def test_only_the_cell_mesh_tool_imports_opencascade_and_only_inside_functions()
     allowed = ["bouncer.tools.cell_meshes"]
     assert offenders([m for m in MODULES if m not in allowed], ["OCP"]) == []
     assert offenders(allowed, ["OCP"], top_level_only=True) == []         # --help and the tests run without it
+
+
+def test_only_vision_imports_aniposelib_and_only_inside_functions():
+    allowed = [m for m in MODULES if under(m, "bouncer.vision")]
+    assert offenders([m for m in MODULES if m not in allowed], ["aniposelib"]) == []
+    assert offenders(allowed, ["aniposelib"], top_level_only=True) == []  # it pins OpenCV below 5: tests run without it
 
 
 def test_only_the_lite6_backend_and_the_tools_import_the_xarm_sdk_and_only_inside_functions():

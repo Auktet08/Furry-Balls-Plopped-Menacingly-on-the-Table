@@ -142,22 +142,28 @@ on `robot/`, `vision/` and the shared modules, and never import each other; what
 a guard box around the bounce point, a ball-only tracker); pick-and-place doesn't use them yet. `CLAUDE.md`
 section 4 lists that debt and its targets.
 
-Layering rules, checked by `tests/test_architecture.py` (it reads every module's imports with `ast`):
+The import rules are listed once, in `CLAUDE.md` section 2, and `tests/test_architecture.py` checks them (it reads
+every module's imports with `ast`). Why each one holds, by its number there:
 
-- everything in `control/` except `live.py` (the control process's command, which builds the backends) imports
-  nothing from `robot/`, `vision/`, `sim/` or `tools/`, and no sockets, OpenCV, MuJoCo, aniposelib or xArm SDK;
-- the shared modules (`ball_link.py`, `config.py`, `geometry.py`, `paths.py`, `results.py`, `scene.py`) import no
-  subpackage, so either process can import them without the other's code;
-- `vision/` never imports `control/`, `robot/`, `sim/` or `tools/` (the two processes share only the shared
-  modules);
-- `robot/` never imports `control/`, `vision/`, `sim/` or `tools/` (the simulator depends on the arm side, not the
-  other way round);
-- only `robot/lite6.py` and the tools import the xArm SDK, and they import it inside functions, so the simulator
-  and the tests never need it; likewise OpenCascade, only in `tools/cell_meshes.py`;
-- the two tasks never import each other (`control/` and `sim/` against `pickplace/`), and nothing outside
-  `pickplace/` imports it;
-- only `paths.py` works out file locations (`__file__`); everything else asks it;
-- nothing in `bouncer/` imports from `tests/` or `spike/`, touches `sys.path` or loads modules by file path.
+1. **Shared modules import no subpackage**, so either process can import them without pulling in the other's code.
+2. **`robot/` and `vision/` import no task**: the two processes share only the shared modules, and the simulator
+   depends on the arm side, not the other way round. Using nothing bounce-only from the shared modules is what makes
+   them usable by pick-and-place.
+3. **The tasks never import each other**: what both need moves down a layer, so each task can change without
+   breaking the other (`docs/adr/0002-parallel-lanes.md`: each is a lane of its own).
+4. **The controller is pure**: the same code runs in the simulator and against the real arm, and its tests need no
+   hardware, sockets or MuJoCo.
+5. **Tools import no task, and nothing imports a tool**: a command for one task belongs to it, so a lane owns all
+   of its code; tools are the top of the stack.
+6. **The xArm SDK, aniposelib and OpenCascade only inside functions**: the simulator, the tests and `--help` run on
+   machines without them (aniposelib pins OpenCV below 5, so it lives in the calibration venv only). MuJoCo and
+   OpenCV are needed by every module that imports them, so they come in at module level.
+7. **No `tests/`, `spike/`, `sys.path` or loading by path**: the package imports on its own, the same way everywhere.
+8. **Only `paths.py` works out file locations** (`__file__`): a module can move inside the package without losing
+   its data.
+
+Rules 2 and 5 are not met yet. Their known violations are listed in the test (`KNOWN_DEBT`, the debt ratchet): a new
+one fails, and a fixed one must come off the list, so the code can only move toward the rules.
 
 The single-writer rule for the control state (which module owns which state, and when it resets) is in
 `bouncer/control/loop.py`'s docstring.

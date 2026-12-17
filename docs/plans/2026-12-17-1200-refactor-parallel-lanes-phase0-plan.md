@@ -172,6 +172,13 @@ the details that decide the order:
     area.) `docs/architecture.md` gets a short section per lane and links to the ADR.
   - Check: `pytest` (`tests/test_cli.py` still finds every command in the README), `ruff`.
 
+## Progress
+
+| Unit | Commit | Status |
+|---|---|---|
+| U1 Decision and plan | e072b13 | Done (2026-12-17); the ADR is still "proposed". |
+| U2 Rules and the debt ratchet | (this commit) | Done (2026-12-17). `KNOWN_DEBT` holds 4 tool entries and 5 for the neutral layers. A probe module that imports `bouncer.sim` from `tools/` failed the ratchet, and so did a listed entry that never happens; both were checked by hand, and `ratchet()` has its own unit test. 315 tests pass, ruff clean. No code outside the tests changed, so the 200 drops and `pick-demo --check` were not run. |
+
 ## Order, and what can overlap
 
 U1 → U2 → U3 → U5 → U6 → U7, with U4 alongside U3. U2 comes first, so the ratchet watches the move itself shrink
