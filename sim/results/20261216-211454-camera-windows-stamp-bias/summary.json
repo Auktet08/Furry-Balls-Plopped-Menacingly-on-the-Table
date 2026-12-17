@@ -1,0 +1,185 @@
+{
+ "n": 200,
+ "seed": 0,
+ "rows": [
+  {
+   "variant": "lat25-stamp0",
+   "overrides": [
+    "camera.rate=105",
+    "camera.latency=0.025"
+   ],
+   "n": 200,
+   "pass": 149,
+   "pass_rate": 0.745,
+   "failures": {
+    "walk-off": 43,
+    "apex off-band": 6,
+    "period doubling": 1,
+    "dead ball": 1
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.99701606842665,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 196
+   },
+   "runs_with_arm_clamp": 143,
+   "peak_tcp_speed": 1.2397060224720022,
+   "peak_tcp_acc": 112.69327324895198,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 10.791954765054166,
+    "wrist_deg": 18.979063888802823,
+    "limits_deg": 20.79208333775806,
+    "reach_m": 0.07234827631281232,
+    "inner_m": 0.10916279740767046,
+    "column_m": 0.07659544950805741
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 197
+   }
+  },
+  {
+   "variant": "lat25-stamp10",
+   "overrides": [
+    "camera.rate=105",
+    "camera.latency=0.025",
+    "control.mirror.tau_lag=0.030"
+   ],
+   "n": 200,
+   "pass": 151,
+   "pass_rate": 0.755,
+   "failures": {
+    "walk-off": 43,
+    "apex off-band": 4,
+    "dead ball": 2
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9529172447547367,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 197
+   },
+   "runs_with_arm_clamp": 138,
+   "peak_tcp_speed": 1.3141789301971067,
+   "peak_tcp_acc": 283.95081828810504,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.012735271333272,
+    "wrist_deg": 18.94495202594015,
+    "limits_deg": 19.012863844037167,
+    "reach_m": 0.0760782890907401,
+    "inner_m": 0.11240474933172603,
+    "column_m": 0.07824385977664539
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 197
+   }
+  },
+  {
+   "variant": "lat25-stamp20",
+   "overrides": [
+    "camera.rate=105",
+    "camera.latency=0.025",
+    "control.mirror.tau_lag=0.020"
+   ],
+   "n": 200,
+   "pass": 151,
+   "pass_rate": 0.755,
+   "failures": {
+    "walk-off": 38,
+    "apex off-band": 7,
+    "dead ball": 2,
+    "apex low": 1,
+    "apex runaway": 1
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9068329874636695,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 196
+   },
+   "runs_with_arm_clamp": 137,
+   "peak_tcp_speed": 1.2302659209993316,
+   "peak_tcp_acc": 182.2204751718537,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 10.66904803300805,
+    "wrist_deg": 18.05254197211222,
+    "limits_deg": 20.669176605711943,
+    "reach_m": 0.06730719837244198,
+    "inner_m": 0.11535830563529084,
+    "column_m": 0.07766477311545428
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 197
+   }
+  },
+  {
+   "variant": "lat25-stamp30",
+   "overrides": [
+    "camera.rate=105",
+    "camera.latency=0.025",
+    "control.mirror.tau_lag=0.010"
+   ],
+   "n": 200,
+   "pass": 154,
+   "pass_rate": 0.77,
+   "failures": {
+    "walk-off": 39,
+    "apex off-band": 6,
+    "dead ball": 1
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 23.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.8565768267989242,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 196
+   },
+   "runs_with_arm_clamp": 131,
+   "peak_tcp_speed": 1.3247909345807545,
+   "peak_tcp_acc": 258.7527121453888,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 10.514256297865655,
+    "wrist_deg": 17.247908347709846,
+    "limits_deg": 20.514384870569547,
+    "reach_m": 0.07523002240299742,
+    "inner_m": 0.11542174464855884,
+    "column_m": 0.07731851191343697
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 197
+   }
+  }
+ ],
+ "wall_s": 309.2289533159965
+}

@@ -3,7 +3,7 @@
     .venv/bin/python spike/cam_check.py               # window; q to quit
     .venv/bin/python spike/cam_check.py --headless 10 # no window, print stats for 10 s
 
-The left image is camA and the right image camB (CAM_A_UID, CAM_B_UID in cams.py); both are turned upright (ROTATE_180).
+The left image is camA and the right image camB (CAM_KEYS in cams.py); both are turned upright (ROTATE_180).
 Seen from behind the bar camA is the right camera, so the panels are in the order you see when facing the cameras.
 To override the order, pass --cams with OpenCV indexes, left then right.
 """

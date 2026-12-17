@@ -39,9 +39,8 @@ import time
 import cv2
 import numpy as np
 
-from cams import HEIGHT, WIDTH, open_pair, stats_text
+from cams import F_PX, HEIGHT, WIDTH, open_pair, stats_text
 
-F_PX_1280 = 2.8e-3 / 3e-6  # 933.3 px: focal length in pixels at full 1280x800 resolution
 CAN_R, CAN_H = 0.033, 0.122  # 330 ml can, m
 _KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
 
@@ -88,7 +87,7 @@ def main():
     ap.add_argument("--obj-height", type=float, default=CAN_H, help="object height, m (default: 330 ml can)")
     ap.add_argument("--obj-diameter", type=float, default=2 * CAN_R, help="object diameter, m (default: can)")
     ap.add_argument("--cams", type=int, nargs=2, help="OpenCV indexes, left then right (default: auto)")
-    ap.add_argument("--f-px", type=float, default=F_PX_1280, help="focal length, px (default %(default).1f)")
+    ap.add_argument("--f-px", type=float, default=F_PX, help="focal length, px (default %(default).1f)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5006)
     args = ap.parse_args()

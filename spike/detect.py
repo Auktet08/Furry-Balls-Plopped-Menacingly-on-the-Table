@@ -31,7 +31,7 @@ _KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
 class DetectParams:
     thresh: int = 180       # brightness cutoff, 0-255
     min_r: int = 5          # smallest ball radius to accept, px
-    max_r: int = 80         # largest, px. A 40 mm ball at 1 m is ~19 px radius at 1280x800
+    max_r: int = 60         # largest, px. A 40 mm ball at 1 m is ~19 px radius at 1280x800, ~14 at 800x600
     min_circ: float = 0.55  # blob area / enclosing-circle area; 1.0 is a perfect disc
 
     @classmethod

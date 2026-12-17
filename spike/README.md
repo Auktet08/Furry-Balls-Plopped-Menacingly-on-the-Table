@@ -6,26 +6,26 @@ estimate gives its 3D position, and a MuJoCo UR5e moves its paddle under it. It 
 
 Run everything from the repo root, each in its own Terminal tab (Cmd+T), because each opens a window.
 
-## Lab computer (Windows + WSL2), set up 2026-12-15
+## Lab computer: cameras on native Windows (2026-12-16)
 
-- `.venv-calib` (Python 3.12, aniposelib-pytorch, OpenCV 4.14 with GUI, CPU torch) is built. Run every
-  windowed script (`cam_check.py`, `detect.py`, `track3d.py`, `sim.live_send live`) from it: `.venv`'s OpenCV
-  is the headless build. Windows open through WSLg (checked).
-- Cameras reach WSL only through usbipd-win. In an admin PowerShell, once: `winget install usbipd`. Then each
-  session: `usbipd list`, `usbipd bind --busid <id>` (once per port), `usbipd attach --wsl --busid <id>` for
-  camA first, then camB. In WSL: `sudo modprobe uvcvideo` and `ls /dev/video*`.
-- `cams.find_arducams()` now finds the Arducams on Linux from sysfs, skipping each camera's metadata node (plain
-  indexes 0 and 1 would open one camera twice). It prints their USB ports; set `CAM_A_PORT`/`CAM_B_PORT` in
-  `cams.py`, then confirm with the cover-one-lens test. Two 120 fps MJPG streams over usbip are untested.
-- `calib/`, `runs/` and `models/` are not on this machine: copy them from the Mac (the tracker loads
-  `calib/20261213-161233`), or recalibrate here if the bar was moved.
+The cameras run from native Windows, not WSL (WSL sees no camera unless usbipd passes it through, which adds
+delay). The Windows copy is `C:\Users\north\localdev\bouncer\Furry-Balls-Plopped-Menacingly-on-the-Table`,
+with the WSL repo as its `wsl` remote. On Windows `.venv/bin/python` is `.venv\Scripts\python`, and `mjpython`
+is plain `python`.
+
+- `.venv` (Python 3.13, OpenCV 5.1 with GUI, MuJoCo 4.1.0) and `.venv-calib` (Python 3.12, aniposelib-pytorch,
+  OpenCV 4.14) both have `cv2-enumerate-cameras`, which `cams.find_arducams()` uses to find the two boards.
+- One camera per USB controller (one each side of the laptop). Which board is camA is set by `CAM_KEYS` in
+  `cams.py`, from the device paths `find_arducams()` prints; keep each camera in its port.
+- `calib/`, `runs/` and `models/` are not on this machine: copy them from the Mac, or recalibrate.
+- Camera latency: `spike/latency_check.py` (screen flashes, camera stamps), results in `CAMERAS.md`.
 - Live loop (`sim.live`, ghost, 500 Hz) on a synthetic drop replay, nothing else running: tick compute
   p50 0.74 ms, p99 1.7 ms (Mac 0.3 / 0.95), 17 of 10,000 ticks over 2 ms late, no points lost. Re-check with
   the cameras and tracker running.
 
 | Step | Command | What to look for |
 |---|---|---|
-| 1. Both cameras | `.venv/bin/python spike/cam_check.py` | Both images upright, ~120 fps each, camA on the left of the window, camB on the right (as you see them facing the cameras). Order and rotation are set in `cams.py` (`CAM_A_UID`, `CAM_B_UID`, `ROTATE_180`); update the IDs if a camera moves to another USB port |
+| 1. Both cameras | `.venv/bin/python spike/cam_check.py` | Both images upright, ~120 fps each, camA on the left of the window, camB on the right (as you see them facing the cameras). Order and rotation are set in `cams.py` (`CAM_KEYS`, `ROTATE_180`); update the keys if a camera moves to another USB port |
 | 2. Tune detection | `.venv/bin/python spike/detect.py` | Move the ball out of view and press `b`, then set the cutoff to ~40 so only the ball shows white in the mask. `q` saves |
 | 3a. Sim, no cameras | `.venv/bin/mjpython spike/sim_follow.py --demo` | The paddle follows a fake ball moving in a figure-8 |
 | 3b. Sim, waiting for cameras | `.venv/bin/mjpython spike/sim_follow.py` | Prints "waiting for ball data" until step 4 runs |

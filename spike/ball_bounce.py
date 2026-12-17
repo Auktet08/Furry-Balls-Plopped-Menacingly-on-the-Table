@@ -40,10 +40,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from cams import HEIGHT, WIDTH, open_pair, stats_text
+from cams import F_PX, HEIGHT, WIDTH, open_pair, stats_text
 from detect import BallDetector, DetectParams, draw
 
-F_PX = 2.8e-3 / 3e-6  # 933 px at 1280x800 (CAMERAS.md §3)
 BALL_R = 0.020
 G = 9.81
 RUNS = Path(__file__).resolve().parent.parent / "runs"

@@ -1,6 +1,6 @@
 {
   "thresh": 102,
-  "min_r": 12,
-  "max_r": 60,
+  "min_r": 8,
+  "max_r": 45,
   "min_circ": 0.65
 }

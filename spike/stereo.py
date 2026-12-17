@@ -29,10 +29,9 @@ import time
 import cv2
 import numpy as np
 
-from cams import HEIGHT, WIDTH, open_pair, stats_text
+from cams import F_PX, HEIGHT, WIDTH, open_pair, stats_text
 from detect import BallDetector, DetectParams, draw
 
-F_PX_1280 = 2.8e-3 / 3e-6  # 933.3 px: focal length in pixels at full 1280x800 resolution
 BALL_R = 0.020             # m
 
 
@@ -54,7 +53,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--baseline", type=float, required=True, help="distance between lens centres, m")
     ap.add_argument("--cams", type=int, nargs=2, help="OpenCV indexes, left then right (default: auto)")
-    ap.add_argument("--f-px", type=float, default=F_PX_1280, help="focal length, px (default %(default).1f)")
+    ap.add_argument("--f-px", type=float, default=F_PX, help="focal length, px (default %(default).1f)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5005)
     ap.add_argument("--log", help="write every 3D point to this CSV file")
