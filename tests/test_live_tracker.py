@@ -135,3 +135,28 @@ def test_send_live_headless_end_to_end_over_localhost(fake_rig):
     assert np.median(err) < 0.003                          # the same clock here, so stamps map 1:1 (+ transit)
     age = vs.age_ms()
     assert 0 < age["p50"] < 50
+
+
+def test_a_recorded_take_reads_back_through_every_reader(fake_rig, tmp_path, monkeypatch):
+    """The take folder is a contract (docs/architecture.md, section 5): what `track --headless --record` writes,
+    `send replay`, `events` and `track --replay` read."""
+    from bouncer import paths
+    from bouncer.vision import events, sender, takes
+
+    state, at = fake_rig
+    monkeypatch.setattr(paths, "RUNS", str(tmp_path))
+    monkeypatch.setattr(takes, "load_calib", lambda session: rig.make_rig())
+    live_mod.live("fake-session", label="rt", b_delay=0.0, headless=True, seconds=2.3, record=True)
+    (take,) = tmp_path.glob("*-track3d-rt")
+    for name in ("track.csv", "camA.npz", "camB.npz", "events.jsonl", "report.json"):
+        assert (take / name).exists(), name
+
+    T, P = sender.take_points(take)                        # send replay
+    err = [np.linalg.norm(p - at(tt - state["t0"])) for tt, p in zip(T, P) if tt > state["t0"]]
+    assert len(err) > 150 and np.median(err) < 0.003
+    T2, P2 = events.read_track(str(take))                  # bouncer events
+    assert np.array_equal(T, T2) and np.allclose(P, P2)
+    points, rep = takes.replay(str(take), "fake-session", swap=False, b_delay=0.0)   # track --replay
+    ok = [q for q in points if q["ok"]]
+    assert abs(len(ok) - len(T)) <= 0.05 * len(T)          # the raw detections give the live points again
+    assert rep["camB_delay_ms_used"] == 0.0

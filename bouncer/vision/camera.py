@@ -240,10 +240,11 @@ class Camera:
                 self._frame, self._t, self._result = gray, t, result
                 self._stamps.append(t)
                 self.history.append((seq, t, result))
-            if self.on_result is not None:
-                self.on_result(seq, t, result)
-            if self.on_frame is not None:
-                self.on_frame(t, gray)
+            on_result, on_frame = self.on_result, self.on_frame   # read once: another thread may clear them
+            if on_result is not None:
+                on_result(seq, t, result)
+            if on_frame is not None:
+                on_frame(t, gray)
 
     def latest(self):
         """(seq, t, gray, result) of the newest frame. seq is 0 until the first frame arrives."""

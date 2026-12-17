@@ -100,8 +100,8 @@ Python. This plan is the refactor that follows from it.
 | U4 Vision into the package | 67e0a28 | Done. Golden test against the original tracker (`tests/data/tracker_golden.npz`). Behaviour changes: the default calibration is the newest complete session (was a fixed 2026-12-13 one); a calibration at another capture mode is refused. |
 | U5 Tracking thread | adafbda | Done, with `--headless`. Fake cameras end to end: age at send p50 ~10 ms (pairing wait included). |
 | U6 Lint, logging, CI | ef7aa27 | Done. CI replayed locally on a fresh clone (Python 3.12, pip): ruff clean, all tests pass. |
-| U7 Docs | (this commit) | Done. |
-| U8 Review | | See the commit after this one. |
+| U7 Docs | 970619f | Done, with a command-line test (every command's `--help`; the README lists them all). |
+| U8 Review | (this commit) | Done: one correctness pass over f13af77..HEAD. Fixed: a camera callback cleared by another thread between the check and the call (a crash at shut-down, also in `latency-check`). Added: a take written by the live tracker reads back through every reader. 200 drops: 141/200, every drop identical to the baseline apart from wall time (`results/20261216-232817-refactor-regression`). 295 tests pass. |
 
 Not verified here (no hardware on this machine): everything in the last section, and the CI workflow on GitHub
 itself (its steps were run locally).
