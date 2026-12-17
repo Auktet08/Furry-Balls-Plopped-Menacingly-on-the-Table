@@ -2,6 +2,8 @@
 pass rates compare directly.
 
     .venv/bin/python -m bouncer sweep dropset [--n 200] [--set PATH=VALUE ...]   # the standard drop set
+    .venv/bin/python -m bouncer sweep dropset --baseline results/<regression folder>
+                                                     # ... and every drop's record compared with that folder's
     .venv/bin/python -m bouncer sweep compare --variant NAME "PATH=VALUE PATH=VALUE" [--variant ...]
                                                      # the same drops under several config variants, side by side
     .venv/bin/python -m bouncer sweep lagerr [--n 200]   # error in the mirror's assumed lag; high dead-time jitter
@@ -26,6 +28,7 @@ import shlex
 import time
 from collections import Counter
 from multiprocessing import Pool
+from pathlib import Path
 
 import numpy as np
 
@@ -148,6 +151,47 @@ def study_dropset(base, n, seed, label):
     return out, tab
 
 
+def _same(a, b):
+    """Equal as written to JSON (so NaN equals NaN, and a tuple its list)."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def compare_runs(runs, baseline):
+    """[(index, [what differs])] between two runs.json lists, drop by drop. Exact: the same code on the same drop set
+    gives the same numbers, so any difference is a change in behaviour. A drop only one list has is "missing"."""
+    diffs = []
+    for i in range(max(len(runs), len(baseline))):
+        if i >= len(runs) or i >= len(baseline):
+            diffs.append((i, ["missing"]))
+            continue
+        a, b = runs[i], baseline[i]
+        if _same(a, b):
+            continue
+        keys = [k for k in sorted({*a, *b}) if k != "summary" and not _same(a.get(k), b.get(k))]
+        sa, sb = a.get("summary", {}), b.get("summary", {})
+        keys += [f"summary.{k}" for k in sorted({*sa, *sb}) if not _same(sa.get(k), sb.get(k))]
+        diffs.append((i, keys))
+    return diffs
+
+
+def check_against_baseline(out, baseline):
+    """Compare a dropset folder with a baseline folder: base config, then every drop. Prints the verdict.
+    -> True if identical."""
+    base_new = json.loads((out / "base_config.json").read_text())
+    base_old = json.loads((baseline / "base_config.json").read_text())
+    if not _same(base_new, base_old):
+        print(f"baseline {baseline}: the base configs differ, so the drops are not comparable")
+        return False
+    diffs = compare_runs(json.loads((out / "runs.json").read_text()), json.loads((baseline / "runs.json").read_text()))
+    if not diffs:
+        print(f"baseline {baseline}: identical, drop by drop")
+        return True
+    print(f"baseline {baseline}: {len(diffs)} drops differ")
+    for i, keys in diffs[:10]:
+        print(f"  drop {i}: {', '.join(keys)}")
+    return False
+
+
 def study_compare(base, n, seed, label, variants):
     """The same drops under each variant. variants: {name: ["path=value", ...]} (an empty list is the base)."""
     t0 = time.perf_counter()
@@ -250,8 +294,15 @@ def main(argv=None):
     ap.add_argument("--variant", nargs=2, action="append", metavar=("NAME", "OVERRIDES"), default=[],
                     help='compare: a named variant, its overrides space-separated: "a.b=1 c.d=2" ("" = base)')
     ap.add_argument("--label")
+    ap.add_argument("--baseline", type=Path, metavar="RESULT_DIR",
+                    help="dropset: compare every drop's record with this result folder's runs.json (and the base "
+                         "configs); exit status 1 on any difference")
     add_config_args(ap)
     a = ap.parse_args(argv)
+    if a.baseline is not None and a.study != "dropset":
+        ap.error("--baseline is for the dropset study")
+    if a.baseline is not None and not (a.baseline / "runs.json").exists():
+        ap.error(f"--baseline: no runs.json in {a.baseline}")
     base = config_from_args(a)
     n, seed = a.n, a.drop_seed
     if a.study == "dropset":
@@ -259,6 +310,10 @@ def main(argv=None):
         print(json.dumps({k: tab[k] for k in ("pass", "n", "pass_rate", "failures", "survival_s_median",
                                               "impact_speed_ratio_median", "runs_with_guard_action", "wall_s")},
                          indent=1))
+        if a.baseline is not None:
+            same = check_against_baseline(out, a.baseline)
+            print(out)
+            return 0 if same else 1
     elif a.study == "compare":
         if not a.variant:
             ap.error("compare needs at least one --variant NAME OVERRIDES")
