@@ -4,10 +4,10 @@ import time
 import numpy as np
 import pytest
 
-import bouncer.vision.sender as sender_cli
-from bouncer.ball_link import UdpBallSource
-from bouncer.config import ControlConfig
-from bouncer.vision.sender import BounceVolume, VisionSender, replay
+import bouncer.bounce.sender as sender_cli
+from bouncer.bounce.ball_link import UdpBallSource
+from bouncer.bounce.config import ControlConfig
+from bouncer.bounce.sender import BounceVolume, VisionSender, replay
 from bouncer.vision.track_file import take_points
 from bouncer.vision.transform import RigidTransform
 
@@ -79,7 +79,7 @@ def test_on_point_transforms_and_sends_with_the_stamp_latency_taken_off():
 
 
 def test_on_point_rejects_points_outside_the_volume(caplog):
-    caplog.set_level(logging.INFO, logger="bouncer.vision.sender")
+    caplog.set_level(logging.INFO, logger="bouncer.bounce.sender")
     T = RigidTransform(RZ90, FACE.copy())
     tx = FakeSender()
     vs = VisionSender(T, BounceVolume(), tx)

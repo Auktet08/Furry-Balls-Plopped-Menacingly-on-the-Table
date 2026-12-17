@@ -15,8 +15,8 @@ SPIN_S = 0.0005        # sleep until this long before a tick is due, then spin: 
 
 
 class RealClock:
-    """time.perf_counter: this process's monotonic clock. Ball points arrive already moved onto it (bouncer/ball_link.py
-    maps the vision process's stamps, whichever clock they came from)."""
+    """time.perf_counter: this process's monotonic clock. Ball points arrive already moved onto it
+    (bouncer/bounce/ball_link.py maps the vision process's stamps, whichever clock they came from)."""
 
     def __init__(self, clock=time.perf_counter, sleep=time.sleep):
         self._clock, self._sleep = clock, sleep

@@ -1,6 +1,6 @@
 """Process 1: the vision sender. Runs the stereo tracker (bouncer/vision/live.py) at camera rate (~120 Hz), maps each
 triangulated point into the robot base frame, drops outliers, and fires one UDP packet per point at the control
-process (bouncer/ball_link.py). No control work here, no waiting on the receiver.
+process (bouncer/bounce/ball_link.py). No control work here, no waiting on the receiver.
 
     .venv-calib/bin/python -m bouncer send live --transform calib/tracker_to_base.json [tracker options]
     .venv/bin/python -m bouncer send replay runs/<track3d take> --transform ... [--delay-ms 12] [--repeat 3]
@@ -26,8 +26,8 @@ the nominal face centre (ControlConfig.face_nominal, or --config's), the same po
 
 Capture times are the tracker's (taken when a frame is decoded, so late by the camera's glass-to-decode latency;
 --stamp-latency-ms takes a measured latency off every stamp), on this process's time.perf_counter clock. Each packet
-also carries its send time, and the control process maps both onto its own clock (bouncer/ball_link.py), so the two
-processes may run on different clocks: Windows and WSL2, say. --host sends to another address than 127.0.0.1 (the
+also carries its send time, and the control process maps both onto its own clock (bouncer/bounce/ball_link.py), so the
+two processes may run on different clocks: Windows and WSL2, say. --host sends to another address than 127.0.0.1 (the
 WSL2 VM's in NAT networking mode, with `bouncer live --bind 0.0.0.0`).
 
 At the end it prints each point's age at send: from its frame stamp to the UDP send, i.e. the tracker's wait for
@@ -47,8 +47,9 @@ from pathlib import Path
 
 import numpy as np
 
-from bouncer.ball_link import PORT, BallSender
-from bouncer.config import ControlConfig, RunConfig, load_config
+from bouncer.bounce.ball_link import PORT, BallSender
+from bouncer.bounce.config import ControlConfig, RunConfig
+from bouncer.config import load_config
 from bouncer.vision.track_file import take_points
 from bouncer.vision.transform import RigidTransform
 

@@ -1,5 +1,5 @@
 """Scripted paddle motion, no ball: for the first motions of the real arm and for fitting its lag
-(bouncer/tools/fit_lag.py).
+(bouncer/bounce/tools/fit_lag.py).
 
     .venv/bin/python -m bouncer motion-test --backend sim                      # rehearse at home (simulated arm)
     .venv/bin/python -m bouncer motion-test --backend lite6 --ip <arm ip>      # the real arm (hand on the e-stop)
@@ -38,10 +38,10 @@ from pathlib import Path
 
 import numpy as np
 
-from bouncer.control.cycle_log import CycleLogger
-from bouncer.control.live import build_backend
-from bouncer.control.loop import ControlLoop
-from bouncer.control.realtime import RealClock, raise_process_priority
+from bouncer.bounce.control.cycle_log import CycleLogger
+from bouncer.bounce.control.live import build_backend
+from bouncer.bounce.control.loop import ControlLoop
+from bouncer.bounce.control.realtime import RealClock, raise_process_priority
 from bouncer.geometry import make_pose
 
 
@@ -148,7 +148,7 @@ def segment_report(log, segments, lag):
 
 def main(argv=None):
     from bouncer import scene
-    from bouncer.config import add_config_args, config_from_args
+    from bouncer.bounce.config import add_config_args, config_from_args
     from bouncer.results import new_result_dir, write_json
 
     ap = argparse.ArgumentParser(prog="bouncer motion-test", description=__doc__.split("\n\n")[0])

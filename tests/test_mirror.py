@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-from bouncer.config import MirrorConfig
-from bouncer.control.ballistics import Arc
-from bouncer.control.mirror import MirrorLaw
-from bouncer.control.predictor import FlightPrediction
+from bouncer.bounce.config import MirrorConfig
+from bouncer.bounce.control.ballistics import Arc
+from bouncer.bounce.control.mirror import MirrorLaw
+from bouncer.bounce.control.predictor import FlightPrediction
 
 G = 9.81
 Z_NOM = 0.25

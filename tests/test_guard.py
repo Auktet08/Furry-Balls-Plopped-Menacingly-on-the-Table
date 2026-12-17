@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 from bouncer import scene
-from bouncer.config import ControlConfig, GuardConfig, PhysicsConfig
+from bouncer.bounce.config import ControlConfig, PhysicsConfig
+from bouncer.config import GuardConfig
 from bouncer.geometry import PaddlePose
 from bouncer.robot.guard import GuardFlag, PoseGuard
 

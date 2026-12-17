@@ -7,7 +7,7 @@ import time
 import numpy as np
 import pytest
 
-from bouncer.ball_link import (
+from bouncer.bounce.ball_link import (
     _PACKET,
     MAGIC,
     VERSION,

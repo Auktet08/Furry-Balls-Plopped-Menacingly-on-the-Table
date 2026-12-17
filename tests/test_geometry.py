@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pytest
 
-from bouncer.control.ballistics import fit_arc, fit_rms, steady_bounce
+from bouncer.bounce.control.ballistics import fit_arc, fit_rms, steady_bounce
 from bouncer.geometry import (
     PaddlePose,
     clip_norm,

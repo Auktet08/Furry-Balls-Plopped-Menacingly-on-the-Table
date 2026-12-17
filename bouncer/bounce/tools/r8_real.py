@@ -2,9 +2,9 @@
 
     .venv/bin/python -m bouncer r8-real [--takes runs/<take> ...] [--cuts 0.060 0.084 0.120] [--label r8-real-vs-sim]
 
-The mirror runs on the current flight's fixed-g parabola (bouncer/control/mirror.py), so what decides its timing is how
-well that fit, made from the frames seen up to a cut-off before the contact, predicts when the ball comes down to the
-contact height. The cut-off is how long before the contact the paddle's motion is committed: about the command
+The mirror runs on the current flight's fixed-g parabola (bouncer/bounce/control/mirror.py), so what decides its timing
+is how well that fit, made from the frames seen up to a cut-off before the contact, predicts when the ball comes down to
+the contact height. The cut-off is how long before the contact the paddle's motion is committed: about the command
 path's lag plus the camera latency, and at least the 84 ms the camera loses the ball before a contact (half the
 168 ms window). The sim's results already include the errors its camera model makes (noise, missing frames, stamp
 jitter, one-frame alias stretches, the hidden window, drag against a fixed-g fit). So the question for the real
@@ -16,10 +16,10 @@ For every flight of a recorded take (bouncer/vision/events.py run afresh on its 
     spike/r8_predict.py: the whole arc's free-g fit, where it comes down to the next impact's height (free g
     absorbs most of the drag). Two visibility rules: every frame, or none in the 84 ms after the previous contact
     (as the sim's camera).
-  - sim twin: a sim ball launched from the same release state (gravity + drag, bouncer.sim.world.fly), seen through the
-    sim camera model (bouncer.sim.camera.SimCamera, default CameraConfig) with its contact at the launch. Truth: the sim
-    ball's own crossing of the same height.
-Prediction for each cut-off d: the fixed-g arc (bouncer.control.ballistics.fit_arc, as BallPredictor fits it; g =
+  - sim twin: a sim ball launched from the same release state (gravity + drag, bouncer.bounce.sim.world.fly), seen
+    through the sim camera model (bouncer.bounce.sim.camera.SimCamera, default CameraConfig) with its contact at the
+    launch. Truth: the sim ball's own crossing of the same height.
+Prediction for each cut-off d: the fixed-g arc (bouncer.bounce.control.ballistics.fit_arc, as BallPredictor fits it; g =
 --pred-g, the mirror's 9.81 by default) of the frames stamped up to (truth - d), where it comes down to the contact
 height, once at least PredictorConfig.min_points frames are in. Errors: time (predicted minus true, ms; positive = the
 fit says later) and horizontal position (mm). (The 2026-12-14 results in results/ used 6 frames minimum, the old
@@ -39,11 +39,11 @@ from pathlib import Path
 import numpy as np
 
 from bouncer import paths
-from bouncer.config import CameraConfig, PhysicsConfig, PredictorConfig
-from bouncer.control.ballistics import fit_arc
+from bouncer.bounce.config import CameraConfig, PhysicsConfig, PredictorConfig
+from bouncer.bounce.control.ballistics import fit_arc
+from bouncer.bounce.sim.camera import SimCamera
+from bouncer.bounce.sim.world import fly
 from bouncer.results import new_result_dir, write_json
-from bouncer.sim.camera import SimCamera
-from bouncer.sim.world import fly
 from bouncer.vision import events
 
 ROOT = paths.ROOT

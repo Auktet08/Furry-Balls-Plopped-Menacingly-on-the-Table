@@ -50,15 +50,16 @@ Plans and notes written before 2026-12-17 name files by their old paths (`sim/<n
 ## Layout
 
 - `bouncer/`: the package, in layers (`CLAUDE.md` section 2).
-  - Shared modules at the top: paths, config, geometry, the MuJoCo scene, the ball link, results.
+  - Shared modules at the top: paths, config, geometry, the MuJoCo scene, results.
   - Task-neutral layers: `robot/` (guard, Lite 6 backend) and `vision/` (cameras, ball detector, stereo tracker,
-    bounce events, takes, the vision sender, tracker-to-base transform). Both still carry bounce-only assumptions
-    (`CLAUDE.md` section 4).
-  - The bounce task: `control/` (predictor, mirror law, lateral controller, shaper, the 250 Hz loop) and `sim/` (the
-    MuJoCo simulation of the arm, paddle, ball and camera stream, with sweeps).
+    bounce events, takes, tracker-to-base transform). Both still carry bounce-only assumptions (`CLAUDE.md`
+    section 4).
+  - The bounce task, `bounce/`: `control/` (predictor, mirror law, lateral controller, shaper, the 250 Hz loop),
+    `sim/` (the MuJoCo simulation of the arm, paddle, ball and camera stream, with sweeps), the vision sender, the
+    ball link between the two processes, and bounce's lab commands in `tools/`.
   - The pick-and-place task: `pickplace/` (the cell, the Lite 6 with the xArm Gripper and the can in MuJoCo; the
     planned and simulated pick).
-  - `tools/`: lab and analysis commands, including the cell CAD meshes and viewer.
+  - `tools/`: lab and analysis commands any task can use, including the cell CAD meshes and viewer.
 - `workspace_bounds/`: the cell: CAD (the cell's STEP, the transducer holder, Pelican's case shells), `bounds.yaml`
   and its generated meshes (`meshes/`, not in git).
 - `tests/`: unit tests, no hardware needed.

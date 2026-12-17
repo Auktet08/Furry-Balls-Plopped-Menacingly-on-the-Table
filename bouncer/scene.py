@@ -4,7 +4,7 @@ kinematics of the paddle face, the envelope rules, and the working-pose search.
 Model: the Menagerie `ufactory_lite6` (from UFACTORY's xarm_ros2 URDF) with a handle clamp on the flange holding a
 standard flat paddle, and a free ball. The arm is not simulated dynamically: the world sets its joint angles and
 speeds every physics step (from the arm-response model), so the model provides kinematics, geometry and the viewer.
-The ball has contacts off, because ball-paddle impacts are resolved by the analytic law in bouncer/sim/impact.py.
+The ball has contacts off, because ball-paddle impacts are resolved by the analytic law in bouncer/bounce/sim/impact.py.
 
 Paddle mount (a design, not built yet; ARM.md section 14): a 12 mm plate on the flange and two 40 mm jaws that hold
 the handle's last 40 mm, ~80 g printed. With the paddle (~170 g) that is ~250 g, centre of mass ~0.12 m from the

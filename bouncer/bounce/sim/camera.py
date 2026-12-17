@@ -1,5 +1,5 @@
 """The simulated vision process: what the control loop would receive over UDP if the real cameras watched the sim
-ball. It is a ball source (drain(t_now) -> [BallPoint]), like bouncer.ball_link.UdpBallSource.
+ball. It is a ball source (drain(t_now) -> [BallPoint]), like bouncer.bounce.ball_link.UdpBallSource.
 
 The controller never sees the true ball. Each frame:
   - is exposed every 1/rate s; a share `late_frac` of frames is missing (the real bar loses ~4%);
@@ -19,7 +19,7 @@ import math
 
 import numpy as np
 
-from bouncer.ball_link import BallPoint
+from bouncer.bounce.ball_link import BallPoint
 from bouncer.geometry import rotvec_to_matrix
 
 

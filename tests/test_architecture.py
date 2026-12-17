@@ -71,22 +71,22 @@ def ratchet(found, known):
 
 
 def test_the_package_is_where_the_rules_look():
-    assert "bouncer.control.loop" in MODULES and "bouncer.vision.pipeline" in MODULES and len(MODULES) > 40
+    assert "bouncer.bounce.control.loop" in MODULES and "bouncer.vision.pipeline" in MODULES and len(MODULES) > 40
     assert "bouncer.pickplace.demo" in MODULES
 
 
-# The two tasks. Bounce: the controller (control/) and its simulator (sim/). Pick-and-place: pickplace/.
-TASK_PACKAGES = ["bouncer.control", "bouncer.sim", "bouncer.pickplace"]
-BOUNCE = [m for m in MODULES if under(m, "bouncer.control", "bouncer.sim")]
+# The two tasks, one directory each. Bounce: bouncer/bounce/ (the controller, its simulator, the vision side's
+# sender, the ball link between the two processes, its lab tools). Pick-and-place: bouncer/pickplace/.
+TASK_PACKAGES = ["bouncer.bounce", "bouncer.pickplace"]
+BOUNCE = [m for m in MODULES if under(m, "bouncer.bounce")]
 PICKPLACE = [m for m in MODULES if under(m, "bouncer.pickplace")]
 TOOLS = [m for m in MODULES if under(m, "bouncer.tools")]
 LAYERS = [m for m in MODULES if under(m, "bouncer.robot", "bouncer.vision")]   # the task-neutral layers
 
-# What the shared modules hold for the bounce task only (CLAUDE.md section 4). The task-neutral layers must not use
-# it. Seen only when imported by name (`from bouncer.config import ControlConfig`), not through a module object.
-BOUNCE_ONLY_SHARED = ["bouncer.geometry.PaddlePose", "bouncer.ball_link"] + [f"bouncer.config.{name}" for name in (
-    "ControlConfig", "RunConfig", "LoopConfig", "PredictorConfig", "MirrorConfig", "LateralConfig", "ShaperConfig",
-    "PhysicsConfig", "ArmResponseConfig", "CameraConfig", "DropConfig", "add_config_args", "config_from_args")]
+# What the shared modules still hold for the bounce task only (CLAUDE.md section 4). The task-neutral layers must not
+# use it. Seen only when imported by name (`from bouncer.geometry import PaddlePose`), not through a module object.
+# (Bounce's settings are in bouncer/bounce/config.py, so importing them is a task import, caught by the rules below.)
+BOUNCE_ONLY_SHARED = ["bouncer.geometry.PaddlePose"]
 
 
 # The debt ratchet. Each rule below that today's code doesn't meet yet lists its known violations, as (module, what
@@ -96,17 +96,11 @@ BOUNCE_ONLY_SHARED = ["bouncer.geometry.PaddlePose", "bouncer.ball_link"] + [f"b
 # and U5) clears most of these.
 KNOWN_DEBT = {
     "tools import no task": {
-        ("bouncer.tools.fit_lag", "bouncer.sim"),                     # bounce-only tools: into the bounce task (U3)
-        ("bouncer.tools.motion_test", "bouncer.control"),
-        ("bouncer.tools.r8_real", "bouncer.control"),
-        ("bouncer.tools.r8_real", "bouncer.sim"),
+        ("bouncer.tools.lite6_check", "bouncer.bounce"),   # bounce's RunConfig: the paddle model, start pose, guard
     },
     "robot/ and vision/ use nothing bounce-only from the shared modules": {
         ("bouncer.robot.backend", "bouncer.geometry.PaddlePose"),     # "robot/ only knows the paddle" (U5)
         ("bouncer.robot.guard", "bouncer.geometry.PaddlePose"),
-        ("bouncer.vision.sender", "bouncer.ball_link"),               # the sender is bounce code (U3)
-        ("bouncer.vision.sender", "bouncer.config.ControlConfig"),
-        ("bouncer.vision.sender", "bouncer.config.RunConfig"),
     },
 }
 
@@ -140,43 +134,49 @@ def test_nothing_imports_the_tools():
     assert offenders([m for m in MODULES if m not in TOOLS], ["bouncer.tools"]) == []
 
 
-# The controller: everything in control/ but live.py (the control process's command, which builds the backends).
-CONTROL = [m for m in MODULES if under(m, "bouncer.control") and m != "bouncer.control.live"]
+# The controller: everything in bounce/control/ but live.py (the control process's command, which builds the
+# backends).
+CONTROL = [m for m in MODULES if under(m, "bouncer.bounce.control") and m != "bouncer.bounce.control.live"]
 
 
 def test_the_controller_imports_no_hardware_simulator_or_vision():
-    banned = ["bouncer.robot", "bouncer.vision", "bouncer.sim", "bouncer.tools", "bouncer.pickplace",
-              "socket", "cv2", "xarm", "mujoco", "aniposelib", "OCP"]
+    banned = ["bouncer.robot", "bouncer.vision", "bouncer.bounce.sim", "bouncer.bounce.sender", "bouncer.bounce.tools",
+              "bouncer.tools", "bouncer.pickplace", "socket", "cv2", "xarm", "mujoco", "aniposelib", "OCP"]
     assert offenders(CONTROL, banned) == []
 
 
-SHARED = ["bouncer.ball_link", "bouncer.config", "bouncer.geometry", "bouncer.paths", "bouncer.results",
-          "bouncer.scene"]
+def test_the_two_bounce_processes_share_only_the_ball_link_and_the_shared_modules():
+    """The vision process (bounce/sender.py) and the control process (bounce/control/live.py) never import each
+    other's side, so neither drags in the other's dependencies (OpenCV and aniposelib; MuJoCo and the xArm SDK)."""
+    assert offenders(["bouncer.bounce.sender"], ["bouncer.bounce.control", "bouncer.bounce.sim",
+                                                 "bouncer.robot"]) == []
+    control_process = [m for m in BOUNCE if under(m, "bouncer.bounce.control")]
+    assert offenders(control_process, ["bouncer.vision", "bouncer.bounce.sender"]) == []
+
+
+SHARED = ["bouncer.config", "bouncer.geometry", "bouncer.paths", "bouncer.results", "bouncer.scene"]
 
 
 def test_the_shared_modules_import_no_subpackage():
-    """Both processes import these, so they must not drag either side's code in."""
-    subpackages = ["bouncer.control", "bouncer.robot", "bouncer.vision", "bouncer.sim", "bouncer.tools",
-                   "bouncer.pickplace"]
-    assert offenders(SHARED, subpackages) == []
+    """Both processes and both tasks import these, so they must not drag any of their code in."""
+    assert offenders(SHARED, ["bouncer.bounce", "bouncer.pickplace", "bouncer.robot", "bouncer.vision",
+                              "bouncer.tools"]) == []
 
 
 def test_vision_imports_no_task_robot_or_tools():
     vision = [m for m in MODULES if under(m, "bouncer.vision")]
-    assert offenders(vision, ["bouncer.control", "bouncer.robot", "bouncer.sim", "bouncer.tools",
-                              "bouncer.pickplace"]) == []
+    assert offenders(vision, ["bouncer.bounce", "bouncer.pickplace", "bouncer.robot", "bouncer.tools"]) == []
 
 
-def test_the_arm_side_knows_nothing_of_the_controller_simulator_or_vision():
+def test_the_arm_side_knows_nothing_of_the_tasks_vision_or_tools():
     robot = [m for m in MODULES if under(m, "bouncer.robot")]
-    assert offenders(robot, ["bouncer.control", "bouncer.vision", "bouncer.sim", "bouncer.tools",
-                             "bouncer.pickplace"]) == []
+    assert offenders(robot, ["bouncer.bounce", "bouncer.pickplace", "bouncer.vision", "bouncer.tools"]) == []
 
 
 def test_the_two_tasks_stay_apart():
     """Bounce and pick-and-place never import each other: what both need belongs in robot/, vision/ or the shared
     modules, written for any task."""
-    assert offenders(PICKPLACE, ["bouncer.control", "bouncer.sim", "bouncer.tools"]) == []
+    assert offenders(PICKPLACE, ["bouncer.bounce", "bouncer.tools"]) == []
     assert offenders(BOUNCE, ["bouncer.pickplace"]) == []
 
 
@@ -231,6 +231,6 @@ def test_the_rules_catch_a_violation(tmp_path):
 
 
 def test_module_names():
-    assert module_name(PACKAGE / "control" / "loop.py") == "bouncer.control.loop"
+    assert module_name(PACKAGE / "bounce" / "control" / "loop.py") == "bouncer.bounce.control.loop"
     assert module_name(PACKAGE / "vision" / "__init__.py") == "bouncer.vision"
     assert isinstance(MODULES["bouncer"], Path)

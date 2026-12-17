@@ -6,8 +6,8 @@ import gc
 import numpy as np
 import pytest
 
-from bouncer.config import ControlConfig
-from bouncer.control.loop import ControlLoop
+from bouncer.bounce.config import ControlConfig
+from bouncer.bounce.control.loop import ControlLoop
 from tests.fakes import ManualClock, RecordingBackend, ScriptedSource
 
 CFG = ControlConfig()

@@ -1,5 +1,6 @@
 """The control process's real-time loop: ball points in, guarded joint targets out (an arm backend), at a fixed rate
-with no vision work on the loop. The command line that runs it on the real arm or the ghost is bouncer/control/live.py.
+with no vision work on the loop. The command line that runs it on the real arm or the ghost is
+bouncer/bounce/control/live.py.
 
 Every tick (ControlLoop.tick):
   1. drain every queued ball point into the predictor; a refit or a new bounce tells the mirror to blend; a new
@@ -9,12 +10,12 @@ Every tick (ControlLoop.tick):
      the garbage collector now) and ease the paddle back to its park pose
   3. active episode: once per bounce, at the flight's apex, commit alpha (mirror) and the xy/tilt targets (lateral);
      every tick, step the mirror (height) and the lateral controller (xy, tilt) and build the paddle pose
-  4. shape the pose (bouncer/control/shaper.py: the corners rounded off so the joints follow in step; if enabled), send
-     it through the backend's guard and log the cycle
+  4. shape the pose (bouncer/bounce/control/shaper.py: the corners rounded off so the joints follow in step; if
+     enabled), send it through the backend's guard and log the cycle
 Then wait for the next tick (fixed schedule: tick k is due at t0 + k dt, so lateness never accumulates).
 
-The same loop runs simulated episodes (bouncer/sim/world.py): there the ball source is the simulated camera and the
-clock's wait_until steps the physics. Only the backend, the ball source and the clock differ between home and lab.
+The same loop runs simulated episodes (bouncer/bounce/sim/world.py): there the ball source is the simulated camera and
+the clock's wait_until steps the physics. Only the backend, the ball source and the clock differ between home and lab.
 
 State ownership (each piece of state has exactly one writer):
     predictor   arc_points, arc, bounce_idx, releases     reset: rebound (points), break from the arc or stale
@@ -31,11 +32,11 @@ import math
 
 import numpy as np
 
-from bouncer.control.cycle_log import NullLogger
-from bouncer.control.lateral import LateralTiltController
-from bouncer.control.mirror import MirrorLaw
-from bouncer.control.predictor import BallPredictor
-from bouncer.control.shaper import PoseShaper
+from bouncer.bounce.control.cycle_log import NullLogger
+from bouncer.bounce.control.lateral import LateralTiltController
+from bouncer.bounce.control.mirror import MirrorLaw
+from bouncer.bounce.control.predictor import BallPredictor
+from bouncer.bounce.control.shaper import PoseShaper
 from bouncer.geometry import PaddlePose, make_pose, move_toward
 
 

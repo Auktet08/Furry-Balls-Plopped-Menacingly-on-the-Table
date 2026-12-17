@@ -32,7 +32,8 @@ from pathlib import Path
 
 import numpy as np
 
-from bouncer.config import RunConfig, add_config_args, apply_overrides, config_from_args
+from bouncer.bounce.config import RunConfig, add_config_args, config_from_args
+from bouncer.config import apply_overrides
 from bouncer.results import new_result_dir, write_json
 from bouncer.scene import SPEED_PROBE
 
@@ -40,7 +41,7 @@ PROCS = int(os.environ.get("SIM_PROCS", 14))
 
 
 def _one(cfg_dict):
-    from bouncer.sim.world import run_episode
+    from bouncer.bounce.sim.world import run_episode
     summary, log = run_episode(RunConfig.from_dict(cfg_dict))
     summary["apex_h"] = [a["h"] for a in log["apexes"]]
     return summary

@@ -33,7 +33,7 @@ it passes through. Everything else (windows, recording, analysis) hangs off it a
  |  delay-search thread: camB's stamp offset from copies of the detections, until it locks                       |
  |  main thread: preview window (reads snapshots; keys -> pipeline commands) or the headless status loop         |
  +---------------------------------------------------------------------------------------------------------------+
-            | UDP, one 48-byte datagram per point (bouncer/ball_link.py, version 2)
+            | UDP, one 48-byte datagram per point (bouncer/bounce/ball_link.py, version 2)
             v
  +-- control process: python -m bouncer live  (.venv: MuJoCo, xArm SDK) -----------------------------------------+
  |  one thread, 250 Hz fixed schedule: drain points -> predictor -> mirror (z) + lateral (xy, tilt) -> shaper    |
@@ -94,23 +94,16 @@ glass-to-stamp latency plus that age.
 
 ```
 bouncer/
-  config.py        every setting as dataclasses with a strict JSON round-trip (ControlConfig, Lite6Config, RunConfig)
+  config.py        settings every task shares (GuardConfig, Lite6Config) and their strict JSON round-trip
   geometry.py      PaddlePose, rotations, small helpers                                    pure
   scene.py         MuJoCo model of arm, clamp, paddle and ball; FK, IK, envelope, start pose  MuJoCo, no I/O
-  ball_link.py     the vision -> control contract (packet, sender, receiver, clock mapping)   network
   results.py       result folders and JSON helpers                                         files
-  control/         the control process
-    ballistics, predictor, mirror, lateral, shaper                                         pure
-    loop.py        ControlLoop: one tick, the fixed-rate run; backend, ball source and clock are injected   pure
-    realtime.py    RealClock, process priority                                             OS
-    cycle_log.py   per-tick log, preallocated                                              files at the end
-    live.py        the command line: UDP source, real clock, backend choice, ghost viewer   wiring
-  robot/           the arm
+  robot/           the arm (task-neutral layer)
     backend.py     ArmBackend protocol, ArmFeedback                                        pure
     guard.py       PoseGuard: box, tilt, IK, singularity and joint-limit checks, joint speed/acceleration clamps
     lite6.py       Lite6Backend (xArm SDK, Mode 1)                                         hardware
     fake_xarm.py   a test double of the SDK, used by the tests and `lite6-check --fake`
-  vision/          the vision process
+  vision/          the cameras and the stereo tracker (task-neutral layer)
     camera.py      find, open and read the Arducams (reader threads, stamps)               hardware
     detector.py    brightness blob detector                                                 pure (OpenCV)
     stereo.py      Stereo (DLT + reprojection), Tracker3D, DelayLock and the delay search   pure (OpenCV, aniposelib)
@@ -118,16 +111,27 @@ bouncer/
     transform.py   tracker-to-base transform, Kabsch fit                                    pure
     pipeline.py    TrackingPipeline: the tracking thread and its listeners                  threads
     takes.py       take recording (track.csv, raw detections, events, video), summaries, offline replay
+    track_file.py  a take's accepted points from track.csv, without OpenCV                  files
     preview.py     the window: views, status lines, keys                                    GUI
     live.py        cameras + pipeline + preview or headless loop (+ takes), used by `send live` and `track`
+  bounce/          the bounce task
+    config.py      bounce's settings: ControlConfig (the control process), RunConfig (one simulated episode)
+    ball_link.py   the vision -> control contract (packet, sender, receiver, clock mapping)   network
     sender.py      the vision process's command line: bounce volume, UDP sender, replay
-  sim/             the simulator: world, simulated camera, impact law, arm response model, sim backend,
+    control/       the control process
+      ballistics, predictor, mirror, lateral, shaper                                       pure
+      loop.py      ControlLoop: one tick, the fixed-rate run; backend, ball source and clock are injected   pure
+      realtime.py  RealClock, process priority                                             OS
+      cycle_log.py per-tick log, preallocated                                              files at the end
+      live.py      the command line: UDP source, real clock, backend choice, ghost viewer   wiring
+    sim/           the simulator: world, simulated camera, impact law, arm response model, sim backend,
                    one episode (run.py), studies over the standard drops (sweep.py)
+    tools/         bounce's lab commands: motion_test, fit_lag, r8_real
   pickplace/       the pick-and-place task (sim only so far)
     scene.py       MuJoCo cell (CAD dimensions), Lite 6 + xArm Gripper, the can; `bouncer pick-scene`
     demo.py        IK, straight tool lines, cell checks at every pose, then the physics run; `bouncer pick-demo`
-  tools/           lab and analysis commands: lite6_check, motion_test, fit_lag, fit_transform, r8_real,
-                   latency_check, cam_check, detect_tune, cell_meshes (the cell CAD tessellated; OpenCascade),
+  tools/           lab and analysis commands any task can use: lite6_check, fit_transform, latency_check,
+                   cam_check, detect_tune, cell_meshes (the cell CAD tessellated; OpenCascade),
                    cell_view (the cell as the CAD draws it)
 tests/             unit tests, the architecture rules, the tracker equivalence test
 results/           result folders (sim studies, live runs): the evidence behind every default
@@ -136,7 +140,7 @@ spike/             experiments and demos; they import the package, nothing impor
 workspace_bounds/  the cell: CAD, bounds.yaml, generated meshes (meshes/, not in git)
 ```
 
-Two tasks share the arm and the cameras: bounce (`control/` + `sim/`) and pick-and-place (`pickplace/`). They sit
+Two tasks share the arm and the cameras: bounce (`bounce/`) and pick-and-place (`pickplace/`). They sit
 on `robot/`, `vision/` and the shared modules, and never import each other; what both need moves down a layer.
 `robot/` and `vision/` were written for the bounce task and still carry its assumptions (a `PaddlePose` interface,
 a guard box around the bounce point, a ball-only tracker); pick-and-place doesn't use them yet. `CLAUDE.md`
@@ -166,11 +170,12 @@ Rules 2 and 5 are not met yet. Their known violations are listed in the test (`K
 one fails, and a fixed one must come off the list, so the code can only move toward the rules.
 
 The single-writer rule for the control state (which module owns which state, and when it resets) is in
-`bouncer/control/loop.py`'s docstring.
+`bouncer/bounce/control/loop.py`'s docstring.
 
 ## 5. Contracts
 
-**Ball link, version 2** (`bouncer/ball_link.py`), one UDP datagram per accepted 3D point, little-endian, 48 bytes:
+**Ball link, version 2** (`bouncer/bounce/ball_link.py`), one UDP datagram per accepted 3D point, little-endian,
+48 bytes:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -232,9 +237,10 @@ backend (the Lite 6's slow move to the start pose, then Mode 1), discard the poi
 
 ## 9. Configuration
 
-Control and simulation: `bouncer/config.py`, one dataclass tree; every run saves its `config.json`, and `--config` /
-`--set PATH=VALUE` load and override it. Arm connection: `Lite6Config` (IP, start speed, payload). Vision: camera mode,
-exposure and the camera port keys in `bouncer/vision/camera.py` (machine-specific: re-run `bouncer cam-check` after
+Bounce's control and simulation: `bouncer/bounce/config.py`, one dataclass tree; every run saves its `config.json`, and
+`--config` / `--set PATH=VALUE` load and override it. Shared with every task (`bouncer/config.py`): the guard
+(`GuardConfig`), the arm connection (`Lite6Config`: IP, start speed, payload) and the JSON machinery. Vision: camera
+mode, exposure and the camera port keys in `bouncer/vision/camera.py` (machine-specific: re-run `bouncer cam-check` after
 moving a camera), detector cutoffs in `config/detect_params.json`, tracker constants in `bouncer/vision/stereo.py`,
 the bounce volume and stamp latency as `send` options.
 
@@ -261,18 +267,20 @@ Documents written before this layout (the plans, `docs/history/`, CAMERAS.md's o
 
 | Old | New |
 |---|---|
-| `sim/config.py`, `geometry.py`, `scene.py`, `ball_link.py` | `bouncer/` (same names) |
-| `sim/ballistics.py`, `predictor.py`, `mirror.py`, `shaper.py`, `realtime.py`, `cycle_log.py` | `bouncer/control/` (same names) |
-| `sim/controller.py` | `bouncer/control/lateral.py` |
-| `sim/live.py` | `bouncer/control/loop.py` (`ControlLoop`) and `bouncer/control/live.py` (the command line: `bouncer live`) |
+| `sim/config.py`, `geometry.py`, `scene.py` | `bouncer/` (same names) |
+| `sim/ball_link.py` | `bouncer/bounce/ball_link.py` |
+| `sim/ballistics.py`, `predictor.py`, `mirror.py`, `shaper.py`, `realtime.py`, `cycle_log.py` | `bouncer/bounce/control/` (same names) |
+| `sim/controller.py` | `bouncer/bounce/control/lateral.py` |
+| `sim/live.py` | `bouncer/bounce/control/loop.py` (`ControlLoop`) and `bouncer/bounce/control/live.py` (the command line: `bouncer live`) |
 | `sim/backend.py`, `guard.py` | `bouncer/robot/` (same names) |
 | `sim/lite6_backend.py` | `bouncer/robot/lite6.py` |
 | `sim/tests/fake_xarm.py` | `bouncer/robot/fake_xarm.py` |
-| `sim/live_send.py` | `bouncer/vision/sender.py` (`bouncer send`) |
+| `sim/live_send.py` | `bouncer/bounce/sender.py` (`bouncer send`) |
 | `sim/calibration.py` | `bouncer/vision/transform.py` |
-| `sim/world.py`, `camera.py`, `impact.py`, `command_path.py`, `run.py`, `sweep.py` | `bouncer/sim/` (same names; `bouncer sim`, `bouncer sweep`) |
-| `sim/sim_backend.py` | `bouncer/sim/backend.py` |
-| `sim/lite6_check.py`, `motion_test.py`, `fit_lag.py`, `fit_transform.py`, `r8_real.py` | `bouncer/tools/` (same names; `bouncer lite6-check`, `motion-test`, `fit-lag`, `fit-transform`, `r8-real`) |
+| `sim/world.py`, `camera.py`, `impact.py`, `command_path.py`, `run.py`, `sweep.py` | `bouncer/bounce/sim/` (same names; `bouncer sim`, `bouncer sweep`) |
+| `sim/sim_backend.py` | `bouncer/bounce/sim/backend.py` |
+| `sim/lite6_check.py`, `fit_transform.py` | `bouncer/tools/` (same names; `bouncer lite6-check`, `fit-transform`) |
+| `sim/motion_test.py`, `fit_lag.py`, `r8_real.py` | `bouncer/bounce/tools/` (same names; `bouncer motion-test`, `fit-lag`, `r8-real`) |
 | `sim/results/` | `results/` |
 | `sim/tests/` | `tests/` |
 | `sim/README.md` | `docs/control-and-simulation.md` |
@@ -280,3 +288,8 @@ Documents written before this layout (the plans, `docs/history/`, CAMERAS.md's o
 | `pickplace/scene.py`, `demo.py` (2026-12-17, made on `refactor/arch-combined`) | `bouncer/pickplace/` (same names; `bouncer pick-scene`, `pick-demo`) |
 | `pickplace/cad_meshes.py`, `cad_scene.py` | `bouncer/tools/cell_meshes.py`, `cell_view.py` (`bouncer cell-meshes`, `cell-view`) |
 | `pickplace/meshes/cell/` | `workspace_bounds/meshes/cell/` (generated, not in git) |
+| `bouncer/control/`, `bouncer/sim/` (2026-12-17, phase 0 U3) | `bouncer/bounce/control/`, `bouncer/bounce/sim/` (same names; commands unchanged) |
+| `bouncer/ball_link.py`, `bouncer/vision/sender.py` (U3) | `bouncer/bounce/ball_link.py`, `bouncer/bounce/sender.py` |
+| `bouncer/tools/motion_test.py`, `fit_lag.py`, `r8_real.py` (U3) | `bouncer/bounce/tools/` (same names) |
+| `take_points` in `bouncer/vision/sender.py` (U3) | `bouncer/vision/track_file.py` |
+| The bounce settings in `bouncer/config.py` (U3) | `bouncer/bounce/config.py` (same class names; saved configs unchanged) |

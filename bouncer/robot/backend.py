@@ -1,12 +1,12 @@
 """What every arm backend promises the control loop. Swapping the simulated arm for the real Lite 6 is swapping the
-backend object: bouncer/control/loop.py calls only these two methods.
+backend object: bouncer/bounce/control/loop.py calls only these two methods.
 
     send_pose_guarded(pose, dt) -> ArmFeedback   guard the paddle pose, stream the joint target, report back
     shutdown()                                    stop the arm cleanly (called from the loop's `finally`)
 
 Implementations:
-    bouncer/sim/backend.py   MuJoCoSimBackend: the arm's response is the command-path model, its pose a MuJoCo model
-    bouncer/robot/lite6.py   Lite6Backend: UFACTORY's xArm SDK in Mode 1 (joint streaming)
+    bouncer/bounce/sim/backend.py   MuJoCoSimBackend: the arm's response is the command-path model, its pose MuJoCo's
+    bouncer/robot/lite6.py          Lite6Backend: UFACTORY's xArm SDK in Mode 1 (joint streaming)
 Both run the same PoseGuard (bouncer/robot/guard.py).
 """
 

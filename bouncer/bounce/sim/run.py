@@ -6,7 +6,7 @@
 
 --config loads a full config.json (e.g. from an earlier result folder); --set then overrides single fields by their
 dotted path in RunConfig (values are JSON: numbers, true/false, null, [lists]). A result folder holds config.json,
-summary.json, bounces.json and cycles.npz (the control loop's per-tick log, bouncer/control/cycle_log.py).
+summary.json, bounces.json and cycles.npz (the control loop's per-tick log, bouncer/bounce/control/cycle_log.py).
 """
 
 import argparse
@@ -15,12 +15,12 @@ import time
 
 import numpy as np
 
-from bouncer.config import add_config_args, config_from_args
+from bouncer.bounce.config import add_config_args, config_from_args
 from bouncer.results import new_result_dir, write_json
 
 
 def headless(cfg, label, video=False):
-    from bouncer.sim.world import run_episode
+    from bouncer.bounce.sim.world import run_episode
     out = new_result_dir(label)
     cfg.save(out / "config.json")
     t0 = time.perf_counter()

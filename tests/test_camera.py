@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from bouncer.config import CameraConfig
-from bouncer.sim.camera import SimCamera
+from bouncer.bounce.config import CameraConfig
+from bouncer.bounce.sim.camera import SimCamera
 
 G = 9.81
 FACE = [0.0, 0.40, 0.25]

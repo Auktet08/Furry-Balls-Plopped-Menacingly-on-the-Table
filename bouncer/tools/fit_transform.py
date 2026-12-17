@@ -33,7 +33,7 @@ Lab procedure (the Lite 6 with the paddle mounted, both cameras running, ~20 min
      tracker_x,tracker_y,tracker_z, and its spread. Over ~2 mm means the ball or the arm moved, or a misdetection:
      redo that pose.
   6. Base side: the ball centre from forward kinematics (in .venv, which has MuJoCo),
-         from bouncer.config import PhysicsConfig; from bouncer.scene import Arm, model_for
+         from bouncer.bounce.config import PhysicsConfig; from bouncer.scene import Arm, model_for
          p, Rf = Arm(model_for(PhysicsConfig())).fk(q)       # face centre, rotation (column 2 = face normal)
          ball = p + 0.020 * Rf[:, 2]                         # ball radius along the normal
      At the first pose, cross-check the model against the arm: with the arm's TCP offset set to the face centre

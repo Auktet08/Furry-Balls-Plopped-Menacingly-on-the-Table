@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from bouncer import scene
-from bouncer.config import ControlConfig, PhysicsConfig
+from bouncer.bounce.config import ControlConfig, PhysicsConfig
 
 CTRL = ControlConfig()
 FACE = CTRL.face_nominal

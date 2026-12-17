@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from bouncer.config import RunConfig
-from bouncer.sim import impact
+from bouncer.bounce.config import RunConfig
+from bouncer.bounce.sim import impact
 
 R_BALL = 0.020
 STILL = dict(paddle_v=np.zeros(3), paddle_w=np.zeros(3))

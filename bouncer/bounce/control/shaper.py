@@ -18,8 +18,9 @@ While the target moves within the limits it is followed exactly, so the shaper a
 look-ahead needs no change; only the corners are rounded off. The mirror's own path asks for about alpha * g
 (~1 m/s^2) plus the turn at a contact, well inside the vertical limit.
 
-Where. In the control loop, between the pose the controllers build and the backend's guard (bouncer/control/loop.py), so
-the simulated and the real arm get the same shaped command. The guard's joint clamps stay as the backstop.
+Where. In the control loop, between the pose the controllers build and the backend's guard
+(bouncer/bounce/control/loop.py), so the simulated and the real arm get the same shaped command. The guard's joint
+clamps stay as the backstop.
 
 Owns (single writer): the shaped pose and its rates. Never reset: it always starts from where the paddle is.
 """

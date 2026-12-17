@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from bouncer.config import PredictorConfig
-from bouncer.control.predictor import BallPredictor
+from bouncer.bounce.config import PredictorConfig
+from bouncer.bounce.control.predictor import BallPredictor
 
 G = 9.81
 CONTACT = 0.27                     # ball-centre height at contact (face 0.25 + radius 0.02)

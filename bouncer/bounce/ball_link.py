@@ -1,8 +1,8 @@
 """The wire between the two processes: one UDP datagram per ball point, fire and forget.
 
-    vision process (bouncer/vision/sender.py)
+    vision process (bouncer/bounce/sender.py)
         --BallSender--> host:PORT --UdpBallSource-->
-    control process (bouncer/control/loop.py)
+    control process (bouncer/bounce/control/loop.py)
 
 Packet, version 2 (little-endian, 48 bytes):  magic b"BL", version (u16), seq (u32), t_cap, t_send, x, y, z (f64)
     t_cap   capture time on the SENDER's time.perf_counter clock, s
@@ -19,7 +19,8 @@ microseconds). Version 1 packets (no t_send) are refused and counted, so a stale
 clock the receiver can't map.
 
 A ball source is anything with drain(t_now) -> list of BallPoint: every point available by t_now, in arrival order,
-stamped on the receiver's clock. UdpBallSource is the real one; bouncer/sim/camera.py's SimCamera is the simulated one.
+stamped on the receiver's clock. UdpBallSource is the real one; bouncer/bounce/sim/camera.py's SimCamera is the
+simulated one.
 """
 
 import math

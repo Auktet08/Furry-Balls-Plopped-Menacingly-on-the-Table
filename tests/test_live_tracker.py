@@ -109,8 +109,8 @@ def test_a_calibration_for_another_mode_is_refused_and_the_cameras_closed(fake_r
 def test_send_live_headless_end_to_end_over_localhost(fake_rig):
     """`bouncer send live --headless`: fake cameras -> detector -> tracking thread -> transform -> UDP -> the control
     process's receiver, stamped on its clock and in the base frame."""
-    import bouncer.vision.sender as sender_cli
-    from bouncer.ball_link import UdpBallSource
+    import bouncer.bounce.sender as sender_cli
+    from bouncer.bounce.ball_link import UdpBallSource
 
     state, at = fake_rig
     src = UdpBallSource(port=0)

@@ -1,6 +1,6 @@
 """The simulated arm's response: the joint targets the control loop streams become the arm's actual joint motion.
 A model of what the Lite 6's servo mode does with set_servo_angle_j targets, to be fitted to a logged target/actual
-stream from the real arm (fit_from_log; bouncer/tools/fit_lag.py runs it on a cycle log).
+stream from the real arm (fit_from_log; bouncer/bounce/tools/fit_lag.py runs it on a cycle log).
 
 Per joint, in order:
   1. dead time Td (a ring buffer, read with linear interpolation; optional +/- jitter per tick)

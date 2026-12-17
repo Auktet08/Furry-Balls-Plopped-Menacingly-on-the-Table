@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from bouncer.config import LateralConfig
-from bouncer.control.lateral import LateralTiltController, drift_to_tilt, reflection_tilt
+from bouncer.bounce.config import LateralConfig
+from bouncer.bounce.control.lateral import LateralTiltController, drift_to_tilt, reflection_tilt
 from bouncer.geometry import normal_from_roll_pitch
 
 XY_NOM = np.array([0.0, 0.40])

@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 
 from bouncer import scene
-from bouncer.config import ControlConfig, Lite6Config, PhysicsConfig
+from bouncer.bounce.config import ControlConfig, PhysicsConfig
+from bouncer.config import Lite6Config
 from bouncer.geometry import make_pose
 from bouncer.robot.fake_xarm import FakeXArmAPI
 from bouncer.robot.guard import GuardFlag

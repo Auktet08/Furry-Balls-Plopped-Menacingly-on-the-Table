@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from bouncer.control.ballistics import fit_arc, fit_rms
+from bouncer.bounce.control.ballistics import fit_arc, fit_rms
 
 HELD_WINDOW_S = 1.0          # s of points kept while waiting for a release (the hand's recent motion)
 RELEASE_TIME_SLACK_S = 0.010  # s; how much later than the ball's last moment near the top the fitted arc may peak

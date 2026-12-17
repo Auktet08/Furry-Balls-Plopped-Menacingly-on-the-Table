@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from bouncer.ball_link import BallPoint
+from bouncer.bounce.ball_link import BallPoint
 from bouncer.robot.backend import ArmFeedback
 from bouncer.robot.guard import GuardFlag
 

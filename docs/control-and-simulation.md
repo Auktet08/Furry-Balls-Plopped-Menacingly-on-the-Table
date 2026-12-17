@@ -13,16 +13,17 @@ folders, old and new, are in `results/`.
 ## 1. Architecture: two processes
 
 ```
-  cameras ──> PROCESS 1: vision sender (bouncer/vision/sender.py, ~120 Hz)   .venv-calib (cv2, aniposelib)
+  cameras ──> PROCESS 1: vision sender (bouncer/bounce/sender.py, ~120 Hz)         .venv-calib (cv2, aniposelib)
               stereo tracker (bouncer/vision/stereo.py) -> tracker-to-base transform (bouncer/vision/transform.py)
-              -> bounce-volume check -> one UDP packet per point (bouncer/ball_link.py: seq, t_cap, t_send, x, y, z)
+              -> bounce-volume check -> one UDP packet per point
+                 (bouncer/bounce/ball_link.py: seq, t_cap, t_send, x, y, z)
                          │  127.0.0.1:5006, non-blocking, a few µs
                          v
-              PROCESS 2: control loop (bouncer/control/loop.py, 250 Hz)      .venv
+              PROCESS 2: control loop (bouncer/bounce/control/loop.py, 250 Hz)   .venv
               BallPredictor ─> MirrorLaw (height) + LateralTiltController (xy, tilt) ─> PaddlePose
               ─> PoseShaper (Cartesian acceleration limits: the corners rounded off, joints kept in step)
               ─> backend.send_pose_guarded(pose, dt): PoseGuard (box, tilt, IK, singularity, joint speed/accel)
-                 ├─ MuJoCoSimBackend (bouncer/sim/backend.py): the command-path model of the arm's response
+                 ├─ MuJoCoSimBackend (bouncer/bounce/sim/backend.py): the command-path model of the arm's response
                  └─ Lite6Backend (bouncer/robot/lite6.py): xArm SDK, Mode 1, set_servo_angle_j
 ```
 
@@ -30,10 +31,10 @@ The cameras run on native Windows (2026-12-16), so the vision process does too. 
 Windows as well (one `perf_counter` clock, `127.0.0.1`; the simplest) or inside WSL2 (mirrored networking, or
 `bouncer send ... --host <WSL address>` with `bouncer live --bind 0.0.0.0` in NAT mode). Either way each packet
 carries its capture and send times on the vision process's clock, and the control process maps them onto its own
-clock (link version 2, bouncer/ball_link.py), drops points older than 0.5 s, and discards what queued during the
+clock (link version 2, bouncer/bounce/ball_link.py), drops points older than 0.5 s, and discards what queued during the
 arm's start move.
 
-### One control tick (`ControlLoop.tick`, bouncer/control/loop.py)
+### One control tick (`ControlLoop.tick`, bouncer/bounce/control/loop.py)
 
 ```
 drain every queued ball point -> predictor.ingest_point -> on a refit or a new bounce: mirror.on_refit
@@ -46,8 +47,8 @@ else:
     z    = mirror.step(t)          z_nom - alpha * b(t + tau_lag); past a predicted contact the predicted rebound,
                                    joined along a cubic; blended over 50 ms when a new flight's fit takes over
     xy, tilt = lateral.step(t)     slew-limited toward the committed targets, frozen 70 ms before impact
-pose = shaper.step(pose)           acceleration-limited per axis, never overshooting (bouncer/control/shaper.py)
-send_pose_guarded(pose); log the cycle (bouncer/control/cycle_log.py)
+pose = shaper.step(pose)           acceleration-limited per axis, never overshooting (bouncer/bounce/control/shaper.py)
+send_pose_guarded(pose); log the cycle (bouncer/bounce/control/cycle_log.py)
 wait for t0 + (k+1) dt (a fixed schedule: lateness never accumulates)
 ```
 
@@ -64,10 +65,10 @@ wait for t0 + (k+1) dt (a fixed schedule: lateness never accumulates)
 
 ### In simulation
 
-`bouncer/sim/world.py` runs the *same* `ControlLoop`. Its ball source is the simulated camera (`SimCamera`,
-bouncer/sim/camera.py: missing frames, stamp jitter and alias, the paddle-hidden window around contacts, noise,
+`bouncer/bounce/sim/world.py` runs the *same* `ControlLoop`. Its ball source is the simulated camera (`SimCamera`,
+bouncer/bounce/sim/camera.py: missing frames, stamp jitter and alias, the paddle-hidden window around contacts, noise,
 calibration error, latency), its backend is `MuJoCoSimBackend`, and its clock's `wait_until` steps the physics
-(0.5 ms steps: ballistic flight with drag, the analytic impact law of bouncer/sim/impact.py, grip slip).
+(0.5 ms steps: ballistic flight with drag, the analytic impact law of bouncer/bounce/sim/impact.py, grip slip).
 
 The simulated stamps carry ±1 ms of white jitter. The real cameras' stamps on Windows are worse and correlated:
 frames are handed over on a 16 ms tick, so each stamp is 0–12 ms late in a 4.4 Hz sawtooth (standard deviation
@@ -81,20 +82,21 @@ loop's fake plug-ins).
 
 | File | What it is |
 |---|---|
-| `config.py` | Every setting, as dataclasses: `ControlConfig` (loop, predictor, mirror, lateral, guard), `Lite6Config`, and for the sim `RunConfig` (control + physics + arm response + camera + drop). JSON save/load refuses unknown keys. `--config`/`--set`/`--seed` for every command that takes a RunConfig. |
+| `config.py` | Settings every task shares: `GuardConfig`, `Lite6Config`, and the machinery (JSON save/load refuses unknown keys; `--set` overrides) |
+| `bounce/config.py` | Bounce's settings, as dataclasses: `ControlConfig` (loop, predictor, mirror, lateral, guard), and for the sim `RunConfig` (control + physics + arm response + camera + drop). `--config`/`--set`/`--seed` for every command that takes a RunConfig. |
 | `geometry.py` | `PaddlePose` (x, y, z, roll, pitch, yaw; normal = Ry(pitch) Rx(roll) z), rotations, `move_toward`, `smoothstep` |
 | `scene.py` | The MuJoCo model (Menagerie Lite 6 + clamp + paddle), `Arm` (FK, IK, Jacobian, envelope), working pose |
-| `ball_link.py` | The UDP link: packet format v2, `BallSender`, `UdpBallSource` (clock mapping, loss and staleness counting) |
+| `bounce/ball_link.py` | The UDP link: packet format v2, `BallSender`, `UdpBallSource` (clock mapping, loss and staleness counting) |
 | `paths.py`, `results.py` | Where things live (results/, runs/, calib/, config/, the Menagerie); result folders and their JSON |
-| `control/ballistics.py` | `Arc` (fixed-g flight) and `fit_arc`; drag; the steady bounce that gives alpha_0 |
-| `control/predictor.py` | `BallPredictor`: release detection, arc fits, rebound and break detection, `eval_lookahead`, `predict_flight` |
-| `control/mirror.py` | `MirrorLaw`: the vertical mirror law with energy gain, refit blend, predicted-rebound bridge, cubic turn at a contact, first-fall ease from where the paddle waits |
-| `control/lateral.py` | `LateralTiltController`: follow box, level first bounces, reflection tilt, drift integral, slews, freeze |
-| `control/shaper.py` | `PoseShaper`: the Cartesian target shaper between the controllers and the guard |
-| `control/loop.py` | `ControlLoop`: one tick, episodes, the fixed schedule, shutdown |
-| `control/live.py` | `bouncer live`: the control process (`--backend sim` ghost / `--backend lite6`) |
-| `control/realtime.py` | `RealClock` (sleep, then spin the last 0.5 ms), `raise_process_priority` |
-| `control/cycle_log.py` | `CycleLogger`: per-tick columns preallocated, one .npz at the end |
+| `bounce/control/ballistics.py` | `Arc` (fixed-g flight) and `fit_arc`; drag; the steady bounce that gives alpha_0 |
+| `bounce/control/predictor.py` | `BallPredictor`: release detection, arc fits, rebound and break detection, `eval_lookahead`, `predict_flight` |
+| `bounce/control/mirror.py` | `MirrorLaw`: the vertical mirror law with energy gain, refit blend, predicted-rebound bridge, cubic turn at a contact, first-fall ease from where the paddle waits |
+| `bounce/control/lateral.py` | `LateralTiltController`: follow box, level first bounces, reflection tilt, drift integral, slews, freeze |
+| `bounce/control/shaper.py` | `PoseShaper`: the Cartesian target shaper between the controllers and the guard |
+| `bounce/control/loop.py` | `ControlLoop`: one tick, episodes, the fixed schedule, shutdown |
+| `bounce/control/live.py` | `bouncer live`: the control process (`--backend sim` ghost / `--backend lite6`) |
+| `bounce/control/realtime.py` | `RealClock` (sleep, then spin the last 0.5 ms), `raise_process_priority` |
+| `bounce/control/cycle_log.py` | `CycleLogger`: per-tick columns preallocated, one .npz at the end |
 | `robot/backend.py` | The `ArmBackend` interface (`send_pose_guarded`, `shutdown`) and `ArmFeedback` |
 | `robot/guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps (braking: no overshoot on a steady target, and it allows for the target's own acceleration) |
 | `robot/lite6.py` | `Lite6Backend`: the real arm through the xArm SDK |
@@ -103,20 +105,21 @@ loop's fake plug-ins).
 | `vision/stereo.py`, `events.py` | The stereo tracker (pairing, triangulation, aliases, camB delay lock) and per-bounce events |
 | `vision/pipeline.py` | `TrackingPipeline`: the tracking thread (detections in, points out to the listeners at once), the off-thread delay search |
 | `vision/live.py`, `preview.py`, `takes.py` | `bouncer track`: cameras + pipeline + window (or headless); takes and their offline replay |
-| `vision/sender.py` | `bouncer send`: the live tracker or a recorded take -> transform -> bounce volume -> UDP |
+| `bounce/sender.py` | `bouncer send`: the live tracker or a recorded take -> transform -> bounce volume -> UDP |
 | `vision/transform.py` | `RigidTransform`: the tracker-to-base transform and its JSON file |
-| `sim/backend.py` | `MuJoCoSimBackend`: guard -> command-path model (sim/command_path.py) |
-| `sim/command_path.py` | The arm's response model: dead time + critically damped filter + joint clamps; `fit_from_log` |
-| `sim/camera.py` | `SimCamera` |
-| `sim/impact.py` | Ball-paddle impact law (normal and tangential restitution, moving tilted face) |
-| `sim/world.py` | `SimWorld`, `SimClock`, `run_episode`, the episode summary |
-| `sim/run.py` | `bouncer sim`: one simulated episode (summary, cycle log, optional video or viewer) |
-| `sim/sweep.py` | `bouncer sweep`: the standard drop set and the studies built on it (`compare` for side-by-side variants) |
+| `vision/track_file.py` | `take_points`: a take's accepted points from track.csv, without OpenCV |
+| `bounce/sim/backend.py` | `MuJoCoSimBackend`: guard -> command-path model (bounce/sim/command_path.py) |
+| `bounce/sim/command_path.py` | The arm's response model: dead time + critically damped filter + joint clamps; `fit_from_log` |
+| `bounce/sim/camera.py` | `SimCamera` |
+| `bounce/sim/impact.py` | Ball-paddle impact law (normal and tangential restitution, moving tilted face) |
+| `bounce/sim/world.py` | `SimWorld`, `SimClock`, `run_episode`, the episode summary |
+| `bounce/sim/run.py` | `bouncer sim`: one simulated episode (summary, cycle log, optional video or viewer) |
+| `bounce/sim/sweep.py` | `bouncer sweep`: the standard drop set and the studies built on it (`compare` for side-by-side variants) |
 | `tools/fit_transform.py` | Kabsch fit of the tracker-to-base transform from matched points (lab procedure in its docstring) |
-| `tools/fit_lag.py` | Fit the arm's dead time and servo filter from a live run's cycle log |
+| `bounce/tools/fit_lag.py` | Fit the arm's dead time and servo filter from a live run's cycle log |
 | `tools/lite6_check.py` | Read-only checks of the real arm: identity, errors, TCP and FK against the model, RPY convention, start-move path |
-| `tools/motion_test.py` | Scripted paddle motion without a ball, logged: eased sines inside the datasheet limits for first motions and `fit-lag`, and `--probe` strokes (~22 and ~27 rad/s² on joint 2) that measure how much joint acceleration the arm follows |
-| `tools/r8_real.py` | The predictor's fixed-g fit on recorded real flights vs the sim camera (needs `runs/`) |
+| `bounce/tools/motion_test.py` | Scripted paddle motion without a ball, logged: eased sines inside the datasheet limits for first motions and `fit-lag`, and `--probe` strokes (~22 and ~27 rad/s² on joint 2) that measure how much joint acceleration the arm follows |
+| `bounce/tools/r8_real.py` | The predictor's fixed-g fit on recorded real flights vs the sim camera (needs `runs/`) |
 | `tools/cam_check.py`, `detect_tune.py`, `latency_check.py` | Camera tools: both views and frame rates, detector tuning, glass-to-stamp latency |
 
 ## 3. How to run

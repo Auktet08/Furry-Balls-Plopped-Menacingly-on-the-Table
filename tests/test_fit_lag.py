@@ -5,10 +5,10 @@ import json
 import numpy as np
 import pytest
 
-from bouncer.config import ArmResponseConfig
-from bouncer.control.cycle_log import CycleLogger
-from bouncer.sim.command_path import CommandPath
-from bouncer.tools.fit_lag import fit_cycle_log, main
+from bouncer.bounce.config import ArmResponseConfig
+from bouncer.bounce.control.cycle_log import CycleLogger
+from bouncer.bounce.sim.command_path import CommandPath
+from bouncer.bounce.tools.fit_lag import fit_cycle_log, main
 
 DT = 0.004
 

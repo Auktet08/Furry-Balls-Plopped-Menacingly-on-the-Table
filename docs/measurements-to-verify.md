@@ -43,8 +43,8 @@ before then.
 |---|---|---|---|
 | Paddle and clamp dimensions | Typical paddle sizes; the clamp is a design, not built | `bouncer/scene.py` (`PADDLE`, `CLAMP`, `LAYOUT`) | Unverified |
 | Paddle payload | 0.25 kg at 120 mm along the tool axis | `bouncer/config.py` (`Lite6Config.payload_kg`, `payload_com_mm`) | Unverified |
-| Working pose | Face centre (0, 0.40, 0.25) m in the base frame, handle at 45 deg | `bouncer/config.py` (`ControlConfig.face_nominal`, `handle_heading_deg`) | Chosen in simulation; where it lands in the cell depends on the base-frame row above |
-| Ball and restitution | 20 mm radius; e_n 0.85 | `bouncer/config.py` (`ball_radius`, `PhysicsConfig.e_n`) | e_n is a placeholder until measured on the paddle |
+| Working pose | Face centre (0, 0.40, 0.25) m in the base frame, handle at 45 deg | `bouncer/bounce/config.py` (`ControlConfig.face_nominal`, `handle_heading_deg`) | Chosen in simulation; where it lands in the cell depends on the base-frame row above |
+| Ball and restitution | 20 mm radius; e_n 0.85 | `bouncer/bounce/config.py` (`ControlConfig.ball_radius`, `PhysicsConfig.e_n`) | e_n is a placeholder until measured on the paddle |
 
 ## The arm
 
@@ -53,7 +53,7 @@ before then.
 | Model kinematics against the real arm (joint zeros and directions) | The Menagerie Lite 6 (from UFACTORY's URDF) | `bouncer/scene.py`; checked by `bouncer lite6-check` | Never run on the real arm |
 | The SDK's roll/pitch/yaw convention | Assumed Rz Ry Rx | `bouncer/robot/lite6.py` (docstring, `rpy_to_matrix`) | Assumed; `lite6-check` tests it |
 | Joint acceleration the arm follows in Mode 1 | Guard at the datasheet's 20 rad/s² | `bouncer/config.py` (`GuardConfig.qdd_max`) | Unmeasured; `bouncer motion-test --probe` measures it |
-| Arm lag | 40 ms assumed | `bouncer/config.py` (`MirrorConfig.tau_lag`, `ArmResponseConfig.lag`) | Unmeasured; `bouncer fit-lag` fits it |
+| Arm lag | 40 ms assumed | `bouncer/bounce/config.py` (`MirrorConfig.tau_lag`, `ArmResponseConfig.lag`) | Unmeasured; `bouncer fit-lag` fits it |
 | Arm IP address | 192.168.1.185 (UFACTORY's factory default) | `bouncer/config.py` (`Lite6Config.ip`) | Set the lab's |
 
 ## Cameras
@@ -62,4 +62,4 @@ before then.
 |---|---|---|---|
 | Stereo calibration at 800x600 | None on the development machines (`calib/` is not in git); the 2026-12-13/14 calibrations are 1280x800 and from earlier camera positions | `calib/`, read by `bouncer/vision/stereo.py` | Needs a new calibration once the cameras are mounted |
 | Camera-to-base transform | Never fitted | `bouncer fit-transform` -> `calib/tracker_to_base.json` | Open |
-| Camera latency in the simulator | 25 ms, against ~40 ms measured glass-to-stamp at 800x600 plus 12-16 ms of pairing wait | `bouncer/config.py` (`CameraConfig.latency`); CAMERAS.md section 4 | Default not updated |
+| Camera latency in the simulator | 25 ms, against ~40 ms measured glass-to-stamp at 800x600 plus 12-16 ms of pairing wait | `bouncer/bounce/config.py` (`CameraConfig.latency`); CAMERAS.md section 4 | Default not updated |

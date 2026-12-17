@@ -3,7 +3,7 @@ leaves every drop unchanged."""
 
 import json
 
-from bouncer.sim.sweep import check_against_baseline, compare_runs
+from bouncer.bounce.sim.sweep import check_against_baseline, compare_runs
 
 
 def run(seed, passed=True, bounces=22, ratio=1.0):

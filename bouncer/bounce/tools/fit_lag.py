@@ -2,9 +2,9 @@
 
     .venv/bin/python -m bouncer fit-lag results/<stamp>-live-lite6/cycles.npz [--from 2.0] [--to 30.0]
 
-The cycle log (bouncer/control/cycle_log.py) holds, every tick, the joint target streamed (q_cmd) and the angles the arm
-reported (q_actual). command_path.fit_from_log finds the dead time Td and the filter time constant tau whose response to
-q_cmd best matches q_actual; the total lag L = Td + 2 tau is what the mirror's tau_lag should be.
+The cycle log (bouncer/bounce/control/cycle_log.py) holds, every tick, the joint target streamed (q_cmd) and the angles
+the arm reported (q_actual). command_path.fit_from_log finds the dead time Td and the filter time constant tau whose
+response to q_cmd best matches q_actual; the total lag L = Td + 2 tau is what the mirror's tau_lag should be.
 
 What to log for a good fit: motion on several joints that is neither tiny (the encoders' resolution and the
 report's timing jitter swamp it) nor at the joint limits (the clamps would act). The bring-up's slow sine on the
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-from bouncer.sim.command_path import fit_from_log
+from bouncer.bounce.sim.command_path import fit_from_log
 
 MIN_MOTION_RAD = 0.01           # the span of q_cmd (largest joint) below which the fit means nothing
 REAL_REPORT_AGE_S = 0.005       # mean age of the Lite 6's reported angles at a tick: half its 100 Hz report period

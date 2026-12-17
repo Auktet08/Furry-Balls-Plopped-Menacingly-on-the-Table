@@ -24,11 +24,11 @@ rules apply to you; `docs/architecture.md` explains the design behind them.
 ```
             bouncer/__main__.py            the command table: the only module that names every command
    ┌──────────────── tasks ─────────────────┐
-   control/ + sim/          pickplace/              tools/   lab and analysis commands for any task
-   (bounce)                 (pick-and-place)                 (use robot/, vision/, shared; no task)
+   bounce/                  pickplace/              tools/   lab and analysis commands for any task
+   (control/, sim/, ...)    (pick-and-place)                 (use robot/, vision/, shared; no task)
    └───────────────────┬────────────────────┘
           robot/                 vision/          task-neutral hardware layers: the arm, the cameras
-   shared modules: paths, config, geometry, scene, ball_link, results
+   shared modules: paths, config, geometry, scene, results
 ```
 
 What may import what. This is the one list of the rules; `docs/architecture.md` section 4 gives the reasons, and
@@ -36,11 +36,14 @@ What may import what. This is the one list of the rules; `docs/architecture.md` 
 
 1. The shared modules import no subpackage.
 2. `robot/` and `vision/` import only the shared modules: never a task or `tools/`. They use nothing the shared
-   modules hold for one task only (`PaddlePose`, the bounce config classes, `ball_link`).
-3. **A task is one unit, and the two tasks never import each other.** Bounce is `control/` + `sim/`; pick-and-place
-   is `pickplace/`. Inside a task, modules may import each other and the layers below (`sim/` uses `control/` and
-   `robot/`), within rule 4. Nothing outside `pickplace/` imports it.
-4. `control/` (except `live.py`, its command) is pure: no `robot/`, `vision/`, `sim/`, `tools/`, sockets, OpenCV,
+   modules still hold for one task only (today `PaddlePose`).
+3. **A task is one directory, and the two tasks never import each other.** Bounce is `bounce/` (the controller in
+   `control/`, its simulator in `sim/`, the vision side's `sender.py`, `ball_link.py` between the two processes, its
+   lab commands in `tools/`); pick-and-place is `pickplace/`. Inside a task, modules may import each other and the
+   layers below (`sim/` uses `control/` and `robot/`), within rule 4. Nothing outside a task imports it.
+   Inside bounce, the two processes stay apart: `sender.py` imports no `control/`, `sim/` or `robot/`, and `control/`
+   imports no `vision/` or `sender.py`.
+4. `bounce/control/` (except `live.py`, its command) is pure: no `robot/`, `vision/`, `sim/`, `tools/`, sockets, OpenCV,
    MuJoCo, the xArm SDK, aniposelib or OpenCascade.
 5. `tools/` holds lab and analysis commands that any task can use. A tool imports `robot/`, `vision/` and the
    shared modules, never a task: a command for one task lives in that task. Nothing outside `tools/` imports it (the
@@ -61,13 +64,13 @@ you fix debt, delete its line. Never add a line to make a test pass; move the co
 
 | The code is... | It goes in |
 |---|---|
-| Used by one task only, a lab command for one task included | That task: `control/` or `sim/` (bounce), `pickplace/` (pick-and-place) |
+| Used by one task only, a lab command for one task included | That task: `bounce/` (`control/` only if pure, rule 4; lab commands in `bounce/tools/`), `pickplace/` |
 | A lab or analysis command any task can use | `tools/` (rule 5) |
 | Needed by both tasks: cameras, calibration, triangulation, camera-to-base transforms, kinematics, the arm driver, the safety guard, cell geometry | `robot/`, `vision/` or a shared module, written for any task: no `PaddlePose`, ball, can or bounce-config assumptions in it |
 | Already in a task and now needed by the other | Move it down a layer first, in its own commit, then use it from both. Never import across tasks |
 | A command | A module with `main(argv=None)` and `argparse.ArgumentParser(prog="bouncer <command>")`, registered in `COMMANDS` in `bouncer/__main__.py`, listed in the README's Commands table (`tests/test_cli.py` checks all three) |
 | An experiment or one-off demo | `spike/` (it may import the package; nothing imports it) |
-| A setting | A dataclass field with its unit in the name or comment; JSON configs refuse unknown keys. Bounce and the arm: `bouncer/config.py` (the bounce part moves into the task in phase 0, U3). Pick-and-place: in `pickplace/` |
+| A setting | A dataclass field with its unit in the name or comment; JSON configs refuse unknown keys. In its task's `config.py` (`bouncer/bounce/config.py`; pick-and-place: in `pickplace/`), or in `bouncer/config.py` only if the arm or cameras need it whatever the task |
 | Cell data | `workspace_bounds/` (`bounds.yaml`, the CAD); generated meshes in `workspace_bounds/meshes/` (not in git) |
 | Evidence for a default | A result folder in `results/` (`bouncer.results.new_result_dir`) |
 | Calibrations, takes, model weights, vendor manuals | Kept local (`calib/`, `runs/`, `models/`, `docs/manuals/`); never committed |
@@ -78,15 +81,12 @@ These predate the rules. When you touch one, move it a step toward its target in
 The import-level part is listed in `KNOWN_DEBT` (section 2). The plan that clears most of it is
 `docs/plans/2026-12-17-1200-refactor-parallel-lanes-phase0-plan.md`.
 
-- **The shared modules hold bounce code.** `config.py` is the bounce config (`ControlConfig`, `RunConfig` and the
-  classes in them); `geometry.PaddlePose`, `scene.py` (paddle and ball) and `ball_link.py` are bounce-only. A
-  setting for pick-and-place doesn't belong in that file. Target: they move into the bounce task; only the config
-  machinery and the arm's settings stay shared.
-- **`vision/sender.py` is bounce code**: the bounce volume and the UDP sender to the control process. Target: the
-  bounce task. Its `take_points` (a take's accepted points) is neutral and moves to `vision/takes.py`.
-- **Three tools serve only bounce** (`motion_test`, `r8_real`, `fit_lag`). Target: the bounce task.
-  `tools/fit_transform.py` calibrates camera-to-base with the paddle face as its target. Target: a procedure that
-  works with either tool.
+- **The shared modules still hold bounce code.** `geometry.PaddlePose` and `scene.py` (paddle and ball) are
+  bounce-only, and `GuardConfig`'s box is around the paddle face. Target: they move into the bounce task once
+  `robot/` takes a general pose and a `Tool` (phase 0, U5).
+- **Two tools still assume the paddle.** `tools/lite6_check.py` reads bounce's `RunConfig` (the paddle model, its
+  start pose, the guard); `tools/fit_transform.py` calibrates camera-to-base with the paddle face as its target.
+  Target: checks and a calibration procedure that work with either tool.
 - **The stereo calibration procedure isn't versioned.** Its scripts (`record_calib.py`, `run_calib.py`,
   `desk_frame.py`) live in `calib/`, which git ignores. Target: commands in the package.
 
@@ -112,7 +112,7 @@ The import-level part is listed in `KNOWN_DEBT` (section 2). The plan that clear
 
 - `python -m pytest` and `ruff check bouncer tests` (ruff pinned to 0.17.x; `uvx ruff@0.17.7 check bouncer tests`
   if it isn't installed). No reformatter over the tree.
-- A change to the bounce control path (`control/`, `robot/guard.py`, `sim/`) must leave the 200 standard drops
+- A change to the bounce control path (`bounce/control/`, `bounce/sim/`, `robot/`) must leave the 200 standard drops
   unchanged drop by drop: `python -m bouncer sweep dropset`, then compare `runs.json` with the latest regression
   folder in `results/`. A change meant to alter behaviour needs a result folder that shows the effect. Ask before
   skipping it.

@@ -1,9 +1,9 @@
-"""The control process (process 2) on the command line: the real-time loop (bouncer/control/loop.py) fed by UDP ball
-points (bouncer/ball_link.py), driving the real Lite 6 or a simulated ghost arm.
+"""The control process (process 2) on the command line: the real-time loop (bouncer/bounce/control/loop.py) fed by
+UDP ball points (bouncer/bounce/ball_link.py), driving the real Lite 6 or a simulated ghost arm.
 
     python -m bouncer live --backend sim --view                # ghost: real ball points, simulated arm drawn
     python -m bouncer live --backend lite6 --ip 192.168.1.x    # the real Lite 6 (hand on the e-stop)
-    python -m bouncer send live ...                            # then the vision process (bouncer/vision/sender.py),
+    python -m bouncer send live ...                            # then the vision process (bouncer/bounce/sender.py),
                                                                # from the camera venv
     Options: --config/--set (a RunConfig), --seconds, --port, --bind, --log. Each run writes config.json,
     summary.json and cycles.npz under results/<stamp>-live-<backend>/.
@@ -14,9 +14,9 @@ from pathlib import Path
 
 import numpy as np
 
-from bouncer.control.cycle_log import CycleLogger
-from bouncer.control.loop import ControlLoop
-from bouncer.control.realtime import RealClock, raise_process_priority
+from bouncer.bounce.control.cycle_log import CycleLogger
+from bouncer.bounce.control.loop import ControlLoop
+from bouncer.bounce.control.realtime import RealClock, raise_process_priority
 
 VIEW_EVERY = 8                      # ticks between viewer frames (250 Hz / 8 ~ 31 fps)
 
@@ -25,7 +25,7 @@ def build_backend(kind, cfg, arm, q_start, ip=None):
     """The arm backend for `kind` ("sim": the command-path model; "lite6": the real arm, connected and parked at
     the start pose). cfg: RunConfig."""
     if kind == "sim":
-        from bouncer.sim.backend import MuJoCoSimBackend
+        from bouncer.bounce.sim.backend import MuJoCoSimBackend
         return MuJoCoSimBackend(cfg.control, cfg.arm, arm, q_start, np.random.default_rng(cfg.seed))
     from bouncer.config import Lite6Config
     from bouncer.robot.lite6 import Lite6Backend
@@ -60,8 +60,8 @@ def ghost_viewer(arm, backend, loop):
 
 def main(argv=None):
     from bouncer import scene
-    from bouncer.ball_link import PORT, UdpBallSource
-    from bouncer.config import add_config_args, config_from_args
+    from bouncer.bounce.ball_link import PORT, UdpBallSource
+    from bouncer.bounce.config import add_config_args, config_from_args
     from bouncer.results import new_result_dir, write_json
 
     ap = argparse.ArgumentParser(prog="bouncer live", description=__doc__.split("\n\n")[0])

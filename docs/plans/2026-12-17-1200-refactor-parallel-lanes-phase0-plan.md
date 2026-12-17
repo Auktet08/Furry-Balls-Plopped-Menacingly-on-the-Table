@@ -44,12 +44,14 @@ the details that decide the order:
    detector and events. So the ball detector and events **can't** leave `vision/` until the pipeline takes its
    detector and listeners from outside (U5). `vision/sender.py` imports nothing that keeps it in `vision/`, so it
    can move now (U3). One function in it is neutral and has another user: `take_points` (a take's accepted
-   points), which `tools/fit_transform.py` imports. It moves to `vision/takes.py` first.
+   points), which `tools/fit_transform.py` imports. It moves to a module of its own in `vision/` first (done:
+   `vision/track_file.py`; not `takes.py`, which imports OpenCV at module level).
 2. `robot/` uses `geometry.PaddlePose` (`backend.py`, `guard.py`). It receives a `scene.Arm` and a `ControlConfig`
    as arguments without importing them; `Lite6Backend` reads `control_cfg.guard` and `control_cfg.face_nominal` to
    build its guard. So `PaddlePose` stays
    shared until U5. The bounce settings can move in U3 because no module outside bounce imports them, except
-   `tools/fit_transform.py` (`PhysicsConfig`, inside a function), which joins the debt list.
+   `tools/lite6_check.py` (it reads a `RunConfig`), which joins the debt list. (`tools/fit_transform.py` names
+   `PhysicsConfig` only in its docstring.)
 3. `bouncer/scene.py` imports nothing from `config.py`, but `tools/lite6_check.py` and `tools/fit_transform.py`
    import it, and `robot/` takes its `Arm`. It stays shared until it becomes the one model builder with a `Tool`.
    That is lane work after phase 0.
@@ -87,8 +89,9 @@ the details that decide the order:
     removed one left on the list.
 
 - **U3 Bounce gets one directory.** All `git mv`, history kept:
-  - `take_points` moves from `vision/sender.py` to `vision/takes.py` (the sender, `fit_transform` and the tests
-    import it from there), so the sender's move takes nothing neutral with it.
+  - `take_points` moves from `vision/sender.py` to `vision/track_file.py` (the sender, `fit_transform` and the tests
+    import it from there), so the sender's move takes nothing neutral with it. Not into `takes.py`: it and
+    `stereo.py` import OpenCV, and `send replay` and `fit-transform` run without it.
   - `bouncer/control/` → `bouncer/bounce/control/`; `bouncer/sim/` → `bouncer/bounce/sim/`;
     `bouncer/vision/sender.py` → `bouncer/bounce/sender.py`; `bouncer/ball_link.py` → `bouncer/bounce/ball_link.py`.
   - `tools/motion_test.py`, `r8_real.py`, `fit_lag.py` → `bouncer/bounce/tools/`.
@@ -99,7 +102,9 @@ the details that decide the order:
     `apply_overrides`), `G`, and the arm's settings (`GuardConfig`, `Lite6Config`).
   - The rules follow the new paths: the controller's purity rule applies to `bouncer/bounce/control/` except
     `live.py`; the bounce task is the prefix `bouncer.bounce`; `ball_link` leaves the shared list. The ratchet loses
-    the three tool entries and `vision.sender`'s, and gains `tools.fit_transform` → `bounce.config.PhysicsConfig`.
+    the three tool entries and `vision.sender`'s, and gains `tools.lite6_check` → `bouncer.bounce` (its
+    `RunConfig`). Inside bounce, a new test keeps the two processes apart (the sender imports no `control/`, `sim/`
+    or `robot/`; `control/` imports no `vision/` or sender).
   - First, in its own commit: `sweep dropset --baseline <result folder>` compares the new `runs.json` with the
     baseline's drop by drop, ignoring wall-time fields, and exits non-zero on any difference. U3's check and U6's CI
     job both use it.
@@ -133,10 +138,10 @@ the details that decide the order:
     flange frame, payload mass and centre of mass) in `bouncer/robot/tool.py`; guard limits supplied by the task (a
     workspace region and an orientation limit) instead of being built from the bounce point and a tilt from +z,
     with the current behaviour as the bounce task's limits; `ArmBackend` gains a method that takes a `Pose`, and
-    the `PaddlePose` method becomes an adapter onto it; `Lite6Backend` takes a `GuardConfig`, the task's guard limits and a
-    `Tool` instead of the whole `ControlConfig`. One contract test suite runs against both the simulated backend and `Lite6Backend`
-    on the fake SDK. Point-to-point moves and the gripper are not added here: the pick-and-place lane adds them
-    against this protocol, as shared PRs, with the fake SDK extended to match.
+    the `PaddlePose` method becomes an adapter onto it; `Lite6Backend` takes a `GuardConfig`, the task's guard limits
+    and a `Tool` instead of the whole `ControlConfig`. One contract test suite runs against both the simulated backend
+    and `Lite6Backend` on the fake SDK. Point-to-point moves and the gripper are not added here: the pick-and-place
+    lane adds them against this protocol, as shared PRs, with the fake SDK extended to match.
   - `vision/`: a `Detector` protocol that `BallDetector` meets; `TrackingPipeline` takes its detector and its event
     listeners from the caller instead of building `BounceEvents` itself (the bounce task passes them); a call on
     `Stereo` that locates a static object from many frames of detections, with no time sync, and reports its
@@ -177,7 +182,8 @@ the details that decide the order:
 | Unit | Commit | Status |
 |---|---|---|
 | U1 Decision and plan | e072b13 | Done (2026-12-17); the ADR is still "proposed". |
-| U2 Rules and the debt ratchet | (this commit) | Done (2026-12-17). `KNOWN_DEBT` holds 4 tool entries and 5 for the neutral layers. A probe module that imports `bouncer.sim` from `tools/` failed the ratchet, and so did a listed entry that never happens; both were checked by hand, and `ratchet()` has its own unit test. 315 tests pass, ruff clean. No code outside the tests changed, so the 200 drops and `pick-demo --check` were not run. |
+| U2 Rules and the debt ratchet | 75d0a8b | Done (2026-12-17). `KNOWN_DEBT` holds 4 tool entries and 5 for the neutral layers. A probe module that imports `bouncer.sim` from `tools/` failed the ratchet, and so did a listed entry that never happens; both were checked by hand, and `ratchet()` has its own unit test. 315 tests pass, ruff clean. No code outside the tests changed, so the 200 drops and `pick-demo --check` were not run. |
+| U3 Bounce gets one directory | 4118240, 992aeea, (this commit) | Done (2026-12-17). `sweep dropset --baseline` first; `take_points` into `vision/track_file.py`; then the move and the config split in one commit (rule 5 would otherwise read as met for one commit and unmet in the next). 200 drops: 141/200, identical drop by drop to `results/20261216-232817-refactor-regression` (`results/20261217-182820-u3-bounce-directory-regression`). `pick-demo --check`: 0.8 mm from the mark, no stray contacts. Saved configs: the same 20 of 121 load before and after (101 predate the current fields and failed before too). Importing the sender and `fit_transform` still loads no OpenCV. 324 tests pass, ruff clean. `KNOWN_DEBT`: 1 tool entry (`lite6_check`), 2 for the neutral layers (`PaddlePose` in `robot/`). Command names unchanged. |
 
 ## Order, and what can overlap
 

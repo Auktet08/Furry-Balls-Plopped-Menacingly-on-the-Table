@@ -41,7 +41,8 @@ import mujoco
 import numpy as np
 
 from bouncer import scene
-from bouncer.config import GuardConfig, Lite6Config, RunConfig
+from bouncer.bounce.config import RunConfig
+from bouncer.config import GuardConfig, Lite6Config
 from bouncer.geometry import rotvec_to_matrix
 from bouncer.robot.guard import joint_margins_deg
 from bouncer.robot.lite6 import LITE6_AXIS, LITE6_DEVICE_TYPE, matrix_to_rpy, rpy_to_matrix, tcp_offset_from_model

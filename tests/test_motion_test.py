@@ -4,10 +4,10 @@ import math
 
 import numpy as np
 
-from bouncer.config import ControlConfig
-from bouncer.control.cycle_log import CycleLogger
+from bouncer.bounce.config import ControlConfig
+from bouncer.bounce.control.cycle_log import CycleLogger
+from bouncer.bounce.tools.motion_test import PROBE_SEGMENTS, SEGMENTS, MotionTestLoop, script_pose, segment_report
 from bouncer.geometry import make_pose
-from bouncer.tools.motion_test import PROBE_SEGMENTS, SEGMENTS, MotionTestLoop, script_pose, segment_report
 from tests.fakes import ManualClock, RecordingBackend
 
 PARK = make_pose(0.0, 0.40, 0.25, 0.0, 0.0, math.radians(45))
