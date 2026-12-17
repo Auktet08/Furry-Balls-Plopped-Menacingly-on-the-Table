@@ -1,8 +1,12 @@
 # Lite 6 bring-up checklist (first day on the real arm)
 
 Each step only needs the ones before it. Stop at the first step that doesn't pass. Commands run from the
-repository root inside WSL2 on the lab machine; `.venv` is the control venv (mujoco, numpy, xarm-python-sdk),
-`.venv-calib` the camera venv (cv2, aniposelib).
+repository root; `.venv` is the control venv (mujoco, numpy, xarm-python-sdk), `.venv-calib` the camera venv (cv2,
+aniposelib). The cameras work only on native Windows (spike/README.md), so `live_send live` runs there. Run the
+control process (`sim.live`, `sim.motion_test`, `sim.lite6_check`) on Windows too unless there is a reason not to:
+one clock and plain `127.0.0.1`. (From WSL2 it also works: WSL mirrored networking, or `live_send --host <WSL
+address>` and `sim.live --bind 0.0.0.0`; link version 2 maps the clocks. On Windows `.venv/bin/python` is
+`.venv\Scripts\python`.)
 
 **Never press Home or Zero in UFACTORY Studio with the paddle mounted.** At all-zero joints the flange points down
 154 mm above the base, which puts the paddle face at z = -37 mm, inside the frame rail. Jog the arm by hand (Studio,

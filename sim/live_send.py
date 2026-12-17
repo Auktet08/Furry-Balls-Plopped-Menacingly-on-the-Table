@@ -25,15 +25,20 @@ the board centre; good enough for the ghost at home, not for the arm). The bounc
 face centre (ControlConfig.face_nominal, or --config's), the same point the control process parks at.
 
 Capture times are track3d's (taken when a frame is decoded, so late by the camera's glass-to-decode latency;
---stamp-latency-ms takes a measured latency off every stamp). They are time.perf_counter, which on one machine is the
-same clock in both processes (CLOCK_MONOTONIC on Linux, so also inside WSL2), so the control process compares them
-with its own clock directly.
+--stamp-latency-ms takes a measured latency off every stamp), on this process's time.perf_counter clock. Each packet
+also carries its send time, and the control process maps both onto its own clock (sim/ball_link.py), so the two
+processes may run on different clocks: Windows and WSL2, say. --host sends to another address than 127.0.0.1 (the
+WSL2 VM's in NAT networking mode, with sim.live --bind 0.0.0.0).
+
+At the end it prints each point's age at send: from its frame stamp to the UDP send, i.e. the tracker's wait for
+camB's frames plus processing. The sim's camera.latency is the glass-to-stamp latency plus this age.
 
 Only the standard library, numpy and sim's plain modules, so it runs in either venv (.venv-calib has the camera
 stack that live mode needs).
 """
 
 import argparse
+import collections
 import importlib.util
 import json
 import sys
@@ -77,6 +82,7 @@ class VisionSender:
         self.transform, self.volume, self.sender = transform, volume, sender
         self.stamp_latency = stamp_latency          # s, taken off every capture stamp
         self.sent = self.rejected = 0
+        self.ages = collections.deque(maxlen=100_000)   # s, frame stamp to send, per point sent
         self.log = log if log is not None else _say      # flushed, so the notes show up even through `| tee`
         self.clock = clock
         self._last_warn = -np.inf
@@ -95,9 +101,18 @@ class VisionSender:
             return False
         if self.sent == 0:
             self.log(f"live_send: first point sent, base {_mm(p_base)} mm")
-        self.sender.send(t_cap - self.stamp_latency, p_base)
+        t_send = self.sender.send(t_cap - self.stamp_latency, p_base)
+        if t_send is not None:
+            self.ages.append(t_send - t_cap)
         self.sent += 1
         return True
+
+    def age_ms(self):
+        """{p50, p99, max} of the points' age at send, ms (None before the first point)."""
+        if not self.ages:
+            return None
+        a = 1000 * np.asarray(self.ages)
+        return {"p50": float(np.percentile(a, 50)), "p99": float(np.percentile(a, 99)), "max": float(a.max())}
 
 
 def _say(text):
@@ -198,7 +213,8 @@ def control_config(path):
 def main(argv=None):
     # allow_abbrev off everywhere: an option meant for track3d must never be prefix-matched to one of ours
     common = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-    common.add_argument("--port", type=int, default=PORT, help="control process's UDP port on 127.0.0.1")
+    common.add_argument("--host", default="127.0.0.1", help="the control process's address (default 127.0.0.1)")
+    common.add_argument("--port", type=int, default=PORT, help=f"the control process's UDP port (default {PORT})")
     tf = common.add_mutually_exclusive_group()
     tf.add_argument("--transform", help="tracker-to-base transform JSON (sim/calibration.py, sim/fit_transform.py)")
     tf.add_argument("--shift", nargs=3, type=float, metavar=("TX", "TY", "TZ"),
@@ -241,10 +257,10 @@ def main(argv=None):
     else:
         transform = RigidTransform.from_shift(a.shift if a.shift else (0.0, 0.0, 0.0), face)
     volume = BounceVolume(tuple(face), a.volume_half_xy, a.volume_below, a.volume_above)
-    sender = BallSender(port=a.port)
+    sender = BallSender(host=a.host, port=a.port)
     vision = VisionSender(transform, volume, sender, a.stamp_latency_ms / 1000)
     rms = "" if transform.rms_m is None or "rms" in transform.source else f", rms {transform.rms_m * 1000:.1f} mm"
-    _say(f"live_send: {a.source} -> 127.0.0.1:{a.port}; transform {a.transform or '(no file)'}: "
+    _say(f"live_send: {a.source} -> {a.host}:{a.port}; transform {a.transform or '(no file)'}: "
          f"{transform.source}{rms}; volume +/-{volume.half_xy:.2f} m sideways, {volume.below:.2f} m below to "
          f"{volume.above:.2f} m above the face centre {np.round(face, 3).tolist()}; "
          f"stamp latency {a.stamp_latency_ms:.1f} ms")
@@ -256,8 +272,11 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
+        age = vision.age_ms()
         _say(f"live_send: sent {vision.sent}, rejected {vision.rejected} (outside the bounce volume), "
-             f"socket errors {sender.errors}")
+             f"socket errors {sender.errors}" + ("" if age is None else
+                                                 f"; age at send ms p50 {age['p50']:.1f} p99 {age['p99']:.1f} "
+                                                 f"max {age['max']:.1f}"))
         sender.close()
     return vision
 

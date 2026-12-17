@@ -260,6 +260,9 @@ def main(argv=None):
     add_config_args(ap)               # --config (a RunConfig: its control, and for sim its arm response), --set, --seed
     ap.add_argument("--seconds", type=float, default=0.0, help="run time, s (0: until Ctrl+C)")
     ap.add_argument("--port", type=int, default=PORT, help=f"UDP port to listen on (default {PORT})")
+    ap.add_argument("--bind", default="127.0.0.1",
+                    help="address to listen on (default 127.0.0.1; 0.0.0.0 when the vision process sends from another "
+                         "machine, or from Windows into WSL2 in NAT networking mode)")
     ap.add_argument("--ip", help="lite6: the arm's IP address (default: Lite6Config.ip)")
     ap.add_argument("--log", help="cycle log .npz (default: sim/results/<stamp>-live-<backend>/cycles.npz)")
     ap.add_argument("--view", action="store_true", help="sim: draw the ghost arm and the ball in the MuJoCo viewer")
@@ -277,8 +280,8 @@ def main(argv=None):
     if a.backend == "lite6" and not a.yes:
         input("The arm will enable and move slowly to the start pose (J3 can travel up to ~260 deg). "
               "Hand on the e-stop, then press Enter (Ctrl+C to abort) ")
-    source = UdpBallSource(port=a.port)
-    print(f"listening for ball points on udp://127.0.0.1:{a.port}")
+    source = UdpBallSource(port=a.port, host=a.bind)   # bound before the arm moves: a taken port fails here
+    print(f"listening for ball points on udp://{a.bind}:{a.port}")
     backend, close_viewer = None, None
     try:                              # from here on, whatever happens, the arm is stopped (backend.shutdown)
         backend = build_backend(a.backend, cfg, arm, q_start, a.ip)
@@ -286,6 +289,9 @@ def main(argv=None):
         loop = ControlLoop(cfg.control, backend, source, RealClock(), CycleLogger(log_path))
         on_tick, close_viewer = ghost_viewer(arm, backend, loop) if a.view else (None, None)
         print(f"control loop at {cfg.control.loop.rate_hz:.0f} Hz on the {a.backend} backend; Ctrl+C to stop")
+        stale = source.discard_pending()   # what queued during the start move is old: the predictor never sees it
+        if stale:
+            print(f"discarded {stale} ball point(s) that arrived during start-up")
         result = loop.run(duration=a.seconds or None, on_tick=on_tick)   # shuts the backend down, writes the log
     finally:
         if backend is not None:
@@ -296,13 +302,15 @@ def main(argv=None):
 
     late_ms = 1000 * result["late_s"]
     report = {"backend": a.backend, "ticks": result["ticks"], "skipped_ticks": result["skipped"],
-              "episodes": loop.episodes,
-              "points_received": source.received, "points_lost": source.lost,
+              "episodes": loop.episodes, **source.stats(),
               "late_ms": {"p50": float(np.percentile(late_ms, 50)), "p99": float(np.percentile(late_ms, 99)),
                           "max": float(late_ms.max())} if len(late_ms) else None}
     write_json(out / "summary.json", report)
     print(f"{report['ticks']} ticks ({result['skipped']} skipped after stalls), {report['episodes']} episodes, "
-          f"{source.received} points ({source.lost} lost)")
+          f"{source.received} points ({source.lost} lost, {source.stale} too old, {source.refused} refused packets "
+          f"of another link version)")
+    if report["clock_offset_s"] is not None:
+        print(f"vision clock -> control clock offset: {report['clock_offset_s']:+.6f} s")
     if report["late_ms"]:
         lm = report["late_ms"]
         print(f"tick lateness ms: p50 {lm['p50']:.2f}  p99 {lm['p99']:.2f}  max {lm['max']:.2f}")

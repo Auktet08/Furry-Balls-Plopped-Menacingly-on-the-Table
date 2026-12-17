@@ -24,8 +24,11 @@ in [docs/history/sim-README-2026-12-15.md](../docs/history/sim-README-2026-12-15
                  └─ Lite6Backend (sim/lite6_backend.py): xArm SDK, Mode 1, set_servo_angle_j
 ```
 
-Both processes run inside WSL2 on the lab machine and stamp with `time.perf_counter` (CLOCK_MONOTONIC), so a
-point's capture time compares with the control clock directly.
+The cameras run on native Windows (2026-12-16), so the vision process does too. The control process can run on
+Windows as well (one `perf_counter` clock, `127.0.0.1`; the simplest) or inside WSL2 (mirrored networking, or
+`live_send --host <WSL address>` with `sim.live --bind 0.0.0.0` in NAT mode). Either way each packet carries its
+capture and send times on the vision process's clock, and the control process maps them onto its own clock (link
+version 2, sim/ball_link.py), drops points older than 0.5 s, and discards what queued during the arm's start move.
 
 ### One control tick (`ControlLoop.tick`, sim/live.py)
 
