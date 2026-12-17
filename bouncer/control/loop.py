@@ -9,12 +9,12 @@ Every tick (ControlLoop.tick):
      the garbage collector now) and ease the paddle back to its park pose
   3. active episode: once per bounce, at the flight's apex, commit alpha (mirror) and the xy/tilt targets (lateral);
      every tick, step the mirror (height) and the lateral controller (xy, tilt) and build the paddle pose
-  4. shape the pose (bouncer/control/shaper.py: the corners rounded off so the joints follow in step; if enabled), send it
-     through the backend's guard and log the cycle
+  4. shape the pose (bouncer/control/shaper.py: the corners rounded off so the joints follow in step; if enabled), send
+     it through the backend's guard and log the cycle
 Then wait for the next tick (fixed schedule: tick k is due at t0 + k dt, so lateness never accumulates).
 
-The same loop runs simulated episodes (bouncer/sim/world.py): there the ball source is the simulated camera and the clock's
-wait_until steps the physics. Only the backend, the ball source and the clock differ between home and lab.
+The same loop runs simulated episodes (bouncer/sim/world.py): there the ball source is the simulated camera and the
+clock's wait_until steps the physics. Only the backend, the ball source and the clock differ between home and lab.
 
 State ownership (each piece of state has exactly one writer):
     predictor   arc_points, arc, bounce_idx, releases     reset: rebound (points), break from the arc or stale

@@ -154,7 +154,8 @@ class BounceEvents:
         # bounce confirmed: z back up RISE_M above the low point
         if self.low is not None and z - self.low[1][2] >= RISE_M:
             tl, pl = self.low
-            fall = [(ti, pi) for ti, pi in self.pts if ti < tl - EDGE_S and (self.rise_t0 is None or ti >= self.rise_t0)]
+            fall = [(ti, pi) for ti, pi in self.pts
+                    if ti < tl - EDGE_S and (self.rise_t0 is None or ti >= self.rise_t0)]
             ff = fit(*map(np.array, zip(*fall))) if len(fall) >= ARC_MIN else None
             self.pending = (tl, pl, ff, fall[-1][0] if fall else None)
             self.pts = [(ti, pi) for ti, pi in self.pts if ti >= tl]

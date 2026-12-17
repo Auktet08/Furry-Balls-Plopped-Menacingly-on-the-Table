@@ -18,6 +18,7 @@ Stamps are arrival times, so they are late by the glass-to-stamp latency measure
 """
 
 import collections
+import logging
 import math
 import os
 import platform
@@ -28,6 +29,8 @@ import time
 
 import cv2
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 SYSTEM = platform.system()
 
@@ -108,7 +111,7 @@ def _devices_windows():
     try:
         from cv2_enumerate_cameras import enumerate_cameras
     except ImportError:
-        print("warning: cv2-enumerate-cameras is not installed in this venv; cannot find the Arducams by ID")
+        log.warning("cv2-enumerate-cameras is not installed in this venv; cannot find the Arducams by ID")
         return []
     found = []
     for c in enumerate_cameras(_backend()):
@@ -127,12 +130,11 @@ def find_arducams():
     if all(k in by_key for k in want) and want[0] != want[1]:
         return [by_key[k] for k in want]
     if devices:
-        print(f"warning: Arducam keys {[k for k, _ in devices]} (OpenCV indexes {[i for _, i in devices]}) do not "
-              f"match CAM_KEYS[{SYSTEM!r}] = {want} in bouncer/vision/camera.py; opening them in listing order, "
-              "camA/camB may be "
-              "swapped")
+        log.warning("Arducam keys %s (OpenCV indexes %s) do not match CAM_KEYS[%r] = %s in "
+                    "bouncer/vision/camera.py; opening them in listing order, camA/camB may be swapped",
+                    [k for k, _ in devices], [i for _, i in devices], SYSTEM, want)
         return [i for _, i in devices]
-    print("warning: no Arducam found by ID; trying OpenCV indexes 0 and 1 (may include the laptop's own webcam)")
+    log.warning("no Arducam found by ID; trying OpenCV indexes 0 and 1 (may include the laptop's own webcam)")
     return [0, 1]
 
 
@@ -183,7 +185,7 @@ class Camera:
         self.cap = self._open(index, width, height, fps, exposure_ms)
         self.mode = (int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
         if self.mode != (width, height):
-            print(f"warning: {self.name} asked for {width}x{height} and got {self.mode[0]}x{self.mode[1]}")
+            log.warning("%s asked for %dx%d and got %dx%d", self.name, width, height, *self.mode)
         self.process = process
         self.on_result = None
         self.on_frame = None
@@ -215,7 +217,7 @@ class Camera:
                         return cap
             cap.release()
             if attempt < attempts:
-                print(f"warning: {self.name} (index {index}) gave no frame, reopening ({attempt}/{attempts})")
+                log.warning("%s (index %d) gave no frame, reopening (%d/%d)", self.name, index, attempt, attempts)
                 time.sleep(1.5)
         raise RuntimeError(f"{self.name} (index {index}) gave no frame after {attempts} tries. Close other "
                            "programs using it, or unplug it and plug it back into the same port; on macOS also "

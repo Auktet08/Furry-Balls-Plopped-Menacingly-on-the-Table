@@ -17,7 +17,7 @@ control = ["mujoco>=3.3", "PyYAML>=6", "xarm-python-sdk>=1.15"]
 # The cameras and the tracker. Install OpenCV yourself, one build per venv: opencv-python (with GUI) where the
 # tracker's window runs, opencv-python-headless elsewhere, opencv-python<5 in the calibration venv (aniposelib).
 vision = ["cv2-enumerate-cameras"]
-dev = ["pytest>=8", "ruff>=0.15"]
+dev = ["pytest>=8", "ruff~=0.17.7"]   # ruff pinned to a minor: new minors add rules
 
 [project.scripts]
 bouncer = "bouncer.__main__:main"
@@ -33,3 +33,15 @@ addopts = "-ra"
 line-length = 120
 target-version = "py312"
 extend-exclude = ["third_party", "spike", "docs", "results"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = [
+    "B008",   # read-only array defaults (np.eye(3), np.arange(...)): never mutated
+    "B905",   # zip() without strict=: some zips cut to the shorter on purpose (camera names to the cameras found)
+    "E731",   # a one-line lambda for a local helper
+    "UP031",  # %-formatting in fixed-width console output
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["bouncer", "tests"]

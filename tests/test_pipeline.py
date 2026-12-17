@@ -1,6 +1,7 @@
 """The tracking pipeline (bouncer/vision/pipeline.py) on the synthetic stereo rig: its thread gives the tracker's
 points to the listeners, locks camB's delay without holding points up, records takes, and reports a failure."""
 
+import logging
 import threading
 import time
 
@@ -41,8 +42,7 @@ def wait_for(cond, timeout=5.0):
 def test_listeners_get_every_accepted_point_in_capture_order(scene):
     cg, R, t, _, events = scene
     got = []
-    with TrackingPipeline(cg, R, t, b_delay=B_DELAY, listeners=[lambda tt, p: got.append((tt, p))],
-                          log=lambda s: None) as pl:
+    with TrackingPipeline(cg, R, t, b_delay=B_DELAY, listeners=[lambda tt, p: got.append((tt, p))]) as pl:
         for te, cam, uv in events:
             pl.submit(cam, te, det(uv))
     want = [q for q in direct(cg, R, t, events, B_DELAY) if q["ok"]]
@@ -65,8 +65,7 @@ def test_two_reader_threads_feeding_at_once(scene):
                     time.sleep(0.0005)
                 pl.submit(cam, te, det(uv))
 
-    with TrackingPipeline(cg, R, t, b_delay=B_DELAY, listeners=[lambda tt, p: got.append((tt, p))],
-                          log=lambda s: None) as pl:
+    with TrackingPipeline(cg, R, t, b_delay=B_DELAY, listeners=[lambda tt, p: got.append((tt, p))]) as pl:
         readers = [threading.Thread(target=reader, args=(k, pl)) for k in (0, 1)]
         for r in readers:
             r.start()
@@ -90,8 +89,7 @@ def test_a_slow_delay_search_does_not_hold_up_points(scene, monkeypatch):
 
     monkeypatch.setattr(DelayLock, "judge", slow_judge)
     got = []
-    pl = TrackingPipeline(cg, R, t, b_delay=None, listeners=[lambda tt, p: got.append(time.perf_counter())],
-                          log=lambda s: None).start()
+    pl = TrackingPipeline(cg, R, t, b_delay=None, listeners=[lambda tt, p: got.append(time.perf_counter())]).start()
     try:
         half = len(events) // 2
         for te, cam, uv in events[:half]:
@@ -111,7 +109,7 @@ def test_a_slow_delay_search_does_not_hold_up_points(scene, monkeypatch):
 
 def test_redo_starts_the_delay_measurement_over(scene):
     cg, R, t, _, events = scene
-    with TrackingPipeline(cg, R, t, b_delay=None, log=lambda s: None) as pl:
+    with TrackingPipeline(cg, R, t, b_delay=None) as pl:
         for te, cam, uv in events:
             pl.submit(cam, te, det(uv))
         wait_for(lambda: pl.snapshot()["locked"])
@@ -123,7 +121,7 @@ def test_redo_starts_the_delay_measurement_over(scene):
 
 def test_a_take_gets_every_point_and_detection_in_between(scene):
     cg, R, t, _, events = scene
-    with TrackingPipeline(cg, R, t, b_delay=B_DELAY, log=lambda s: None) as pl:
+    with TrackingPipeline(cg, R, t, b_delay=B_DELAY) as pl:
         assert pl.stop_take() is None
         pl.start_take()
         for te, cam, uv in events:
@@ -135,15 +133,16 @@ def test_a_take_gets_every_point_and_detection_in_between(scene):
     assert take["b_delay"] == B_DELAY and take["lock"] is None and take["events"]
 
 
-def test_a_failing_listener_stops_the_thread_and_is_reported(scene):
+def test_a_failing_listener_stops_the_thread_and_is_reported(scene, caplog):
     cg, R, t, _, events = scene
 
     def broken(tt, p):
         raise ValueError("listener bug")
 
-    logged = []
-    with TrackingPipeline(cg, R, t, b_delay=B_DELAY, listeners=[broken], log=logged.append) as pl:
-        for te, cam, uv in events:
-            pl.submit(cam, te, det(uv))
-        wait_for(lambda: pl.failed is not None)
-    assert isinstance(pl.failed, ValueError) and "listener bug" in logged[0]
+    with caplog.at_level(logging.ERROR, logger="bouncer.vision.pipeline"):
+        with TrackingPipeline(cg, R, t, b_delay=B_DELAY, listeners=[broken]) as pl:
+            for te, cam, uv in events:
+                pl.submit(cam, te, det(uv))
+            wait_for(lambda: pl.failed is not None)
+    assert isinstance(pl.failed, ValueError)
+    assert "tracking thread failed" in caplog.text and "listener bug" in caplog.text     # with the traceback

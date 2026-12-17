@@ -7,12 +7,12 @@ import numpy as np
 import pytest
 
 from bouncer import scene
-from bouncer.tools import lite6_check
 from bouncer.config import ControlConfig, Lite6Config, PhysicsConfig
 from bouncer.geometry import make_pose
+from bouncer.robot.fake_xarm import FakeXArmAPI
 from bouncer.robot.guard import GuardFlag
 from bouncer.robot.lite6 import Lite6Backend, matrix_to_rpy, rpy_to_matrix, tcp_offset_from_model
-from bouncer.robot.fake_xarm import FakeXArmAPI
+from bouncer.tools import lite6_check
 
 CFG = ControlConfig()
 REST_DEG = [0.0, 10.0, 100.0, 0.0, 80.0, 0.0]      # where the fake arm stands before connect()

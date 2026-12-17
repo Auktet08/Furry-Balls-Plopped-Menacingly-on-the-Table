@@ -234,9 +234,10 @@ def study_sensitivity(base, n, seed, label):
 
 def print_rows(rows):
     for r in rows:
+        ratio = r['impact_speed_ratio_median']
         print(f"  {r['variant']:28s} pass {r['pass']:3d}/{r['n']}  ({100 * r['pass_rate']:5.1f}%)  "
               f"survival median {r['survival_s_median']:5.2f} s  speed ratio "
-              f"{r['impact_speed_ratio_median'] if r['impact_speed_ratio_median'] is None else round(r['impact_speed_ratio_median'], 2)}"
+              f"{ratio if ratio is None else round(ratio, 2)}"
               f"  failures {r['failures']}")
 
 

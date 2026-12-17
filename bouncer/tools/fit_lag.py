@@ -2,8 +2,8 @@
 
     .venv/bin/python -m bouncer fit-lag results/<stamp>-live-lite6/cycles.npz [--from 2.0] [--to 30.0]
 
-The cycle log (bouncer/control/cycle_log.py) holds, every tick, the joint target streamed (q_cmd) and the angles the arm reported
-(q_actual). command_path.fit_from_log finds the dead time Td and the filter time constant tau whose response to
+The cycle log (bouncer/control/cycle_log.py) holds, every tick, the joint target streamed (q_cmd) and the angles the arm
+reported (q_actual). command_path.fit_from_log finds the dead time Td and the filter time constant tau whose response to
 q_cmd best matches q_actual; the total lag L = Td + 2 tau is what the mirror's tau_lag should be.
 
 What to log for a good fit: motion on several joints that is neither tiny (the encoders' resolution and the
@@ -95,7 +95,8 @@ def main(argv=None):
     share = fit["dead"] / fit["lag"] if fit["lag"] > 0 else 0.5
     print(f"\nlag {1000 * fit['lag']:.1f} ms = dead {1000 * fit['dead']:.1f} ms + 2 x tau {1000 * fit['tau']:.1f} ms, "
           f"residual {np.degrees(fit['residual_rad']):.3f} deg rms")
-    print(f"--set arm.lag={fit['lag']:.4f} --set arm.dead_share={share:.3f} --set control.mirror.tau_lag={fit['lag']:.4f}")
+    print(f"--set arm.lag={fit['lag']:.4f} --set arm.dead_share={share:.3f} "
+          f"--set control.mirror.tau_lag={fit['lag']:.4f}")
     out = a.cycles.with_name("lag_fit.json")
     out.write_text(json.dumps(fit, indent=2) + "\n")
     print(out)

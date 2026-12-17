@@ -8,7 +8,8 @@ One row per tick:
     q_actual      the arm's reported joint angles, rad (NaN when the backend had none)
     guard_flags   bouncer.robot.guard.GuardFlag bits
     backend_code  the backend's status code (xArm SDK; 0 = ok)
-    bounce_idx    the predictor's bounce counter (-1 outside an episode; bouncer.tools.motion_test logs its segment number)
+    bounce_idx    the predictor's bounce counter (-1 outside an episode; bouncer.tools.motion_test logs its segment
+                  number)
     alpha         the mirror's alpha
     points        ball points received this tick
 

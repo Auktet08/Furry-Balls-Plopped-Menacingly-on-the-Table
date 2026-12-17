@@ -5,8 +5,8 @@ import math
 import numpy as np
 
 from bouncer.config import ControlConfig
-from bouncer.geometry import make_pose
 from bouncer.control.cycle_log import CycleLogger
+from bouncer.geometry import make_pose
 from bouncer.tools.motion_test import PROBE_SEGMENTS, SEGMENTS, MotionTestLoop, script_pose, segment_report
 from tests.fakes import ManualClock, RecordingBackend
 

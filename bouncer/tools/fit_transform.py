@@ -38,8 +38,8 @@ Lab procedure (the Lite 6 with the paddle mounted, both cameras running, ~20 min
          ball = p + 0.020 * Rf[:, 2]                         # ball radius along the normal
      At the first pose, cross-check the model against the arm: with the arm's TCP offset set to the face centre
      (what bouncer/robot/lite6.py's connect() sets, from tcp_offset_from_model), XArmAPI.get_position() should read
-     p in mm within ~1 mm. If it doesn't, the model's joint zeros or mount differ from the arm's (bouncer/tools/lite6_check.py
-     compares the joints): fix that first, the controller uses the same FK.
+     p in mm within ~1 mm. If it doesn't, the model's joint zeros or mount differ from the arm's
+     (bouncer/tools/lite6_check.py compares the joints): fix that first, the controller uses the same FK.
   7. Fit: put the pairs in pairs.csv and run the first command. Expect an rms of 1-3 mm (tracker noise is ~1 mm per
      axis). A pair whose leave-one-out error stands out from the others is a bad pose: redo or delete it, refit. The
      tilt should be small if the calibration board lay flat on a level table.
@@ -58,8 +58,8 @@ import time
 
 import numpy as np
 
-from bouncer.vision.transform import fit_from_points
 from bouncer.vision.sender import take_points
+from bouncer.vision.transform import fit_from_points
 
 COLUMNS = ("tracker_x", "tracker_y", "tracker_z", "base_x", "base_y", "base_z")
 
@@ -125,7 +125,7 @@ def main(argv=None):
             try:
                 med, n, spread = take_median(take)
             except (OSError, ValueError) as e:
-                raise SystemExit(f"fit_transform: {take}: {e}")
+                raise SystemExit(f"fit_transform: {take}: {e}") from None
             flag = "   <- moved or misdetected?" if spread > 0.002 else ""
             print(f"{med[0]:.5f},{med[1]:.5f},{med[2]:.5f}   # {take}, {n} points, spread {spread*1000:.1f} mm{flag}")
         return None
@@ -136,7 +136,7 @@ def main(argv=None):
         A, B = read_pairs(a.pairs)
         T = fit_from_points(A, B)
     except ValueError as e:
-        raise SystemExit(f"fit_transform: {e}")
+        raise SystemExit(f"fit_transform: {e}") from None
     res = np.linalg.norm(T.apply(A) - B, axis=1)
     loo = leave_one_out(A, B)
     print(f"{len(A)} pairs from {a.pairs}")

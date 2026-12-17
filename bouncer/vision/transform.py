@@ -9,8 +9,8 @@ wrong place. Ways to get it:
   - a shift only (R = identity): the tracker point that should land on the nominal face centre (from_shift); the
     home default, as the old --face-desk option. It assumes the board's axes are the base's, which they only are
     by luck, so it is for the ghost runs at home, not for the arm.
-  - a fit from matched points (fit_from_points, or the CLI bouncer/tools/fit_transform.py with the lab procedure): the same
-    physical points measured by the tracker and in the base frame (for example a ball resting on the paddle at
+  - a fit from matched points (fit_from_points, or the CLI bouncer/tools/fit_transform.py with the lab procedure): the
+    same physical points measured by the tracker and in the base frame (for example a ball resting on the paddle at
     several arm poses, its base-frame centre from the arm's forward kinematics plus the ball radius along the face
     normal). Kabsch least squares, no scale (both sides are in metres; a scale error would be the stereo
     calibration's, and is better seen in the residuals than absorbed).

@@ -1,9 +1,9 @@
 """One simulated episode: the ball is held, dropped onto the paddle, and the run ends `duration` s after the release
-or on a loss. The control loop is the same ControlLoop that drives the real arm (bouncer/control/loop.py); only its three
-plug-ins are simulated:
+or on a loss. The control loop is the same ControlLoop that drives the real arm (bouncer/control/loop.py); only its
+three plug-ins are simulated:
 
     ball source   SimCamera (bouncer/sim/camera.py): noisy, late, partly hidden frames of the sim ball
-    backend       MuJoCoSimBackend (bouncer/bouncer/robot/backend.py): the same guard, then the arm-response model
+    backend       MuJoCoSimBackend (bouncer/sim/backend.py): the same guard, then the arm-response model
     clock         SimClock: wait_until(t) steps the physics to t instead of sleeping
 
 Physics, every 0.5 ms step between control ticks:
@@ -27,13 +27,13 @@ import mujoco
 import numpy as np
 
 from bouncer import scene
-from bouncer.sim.camera import SimCamera
 from bouncer.control.cycle_log import CycleLogger
+from bouncer.control.loop import ControlLoop
 from bouncer.geometry import rotation_about, tilt_matrix
 from bouncer.robot.guard import GuardFlag
-from bouncer.sim.impact import collide, drag_coeff
-from bouncer.control.loop import ControlLoop
 from bouncer.sim.backend import MuJoCoSimBackend
+from bouncer.sim.camera import SimCamera
+from bouncer.sim.impact import collide, drag_coeff
 
 APEX_BAND = (0.20, 0.30)
 PASS_WINDOW = 3.0          # s at the end of a run whose apexes must all be in the band

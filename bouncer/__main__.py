@@ -1,9 +1,15 @@
 """One entry point for every command: `python -m bouncer <command> [options]`, or `bouncer <command>` once the
 package is installed (pip install -e .). Each command's --help lists its options.
+
+Logging is set up here, once for every command: library modules log through `logging.getLogger(__name__)`
+(INFO and up reach the terminal, on stderr); a command's own results are printed on stdout.
 """
 
 import importlib
+import logging
 import sys
+
+LOG_FORMAT = "%(levelname)s %(name)s: %(message)s"
 
 # command -> (module with a main(argv) function, one line for the list)
 COMMANDS = {
@@ -40,6 +46,7 @@ def main(argv=None):
     if command not in COMMANDS:
         print(f"bouncer: unknown command {command!r}\n\n{usage()}", file=sys.stderr)
         return 2
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     module = importlib.import_module(COMMANDS[command][0])
     result = module.main(rest)
     return result if isinstance(result, int) else 0

@@ -27,6 +27,8 @@ bouncer/vision/takes.py.
 """
 
 import argparse
+import json
+import logging
 import os
 import time
 
@@ -36,6 +38,8 @@ from bouncer.vision.detector import BallDetector, DetectParams
 from bouncer.vision.pipeline import TrackingPipeline
 from bouncer.vision.stereo import calibration_size_mismatch, latest_session, load_calib
 from bouncer.vision.takes import VideoRecorder, replay, save_take
+
+log = logging.getLogger(__name__)
 
 
 class LiveTracker:
@@ -65,12 +69,12 @@ class LiveTracker:
                 self.recs = [VideoRecorder(c.name, video) for c in self.cams]
                 for c, r in zip(self.cams, self.recs):
                     c.on_frame = r.on_frame
-                print(f"video: on, saved with each take at scale {video}")
+                log.info("video: on, saved with each take at scale %s", video)
             self.pipeline = TrackingPipeline(self.cg, R, t, b_delay, aliases, listeners)
             if b_delay is None:
-                print("camB delay: not locked yet; toss the ball through both views a few times")
+                log.info("camB delay: not locked yet; toss the ball through both views a few times")
             else:
-                print(f"camB delay fixed at {b_delay * 1000:+.2f} ms (--b-delay-ms)")
+                log.info("camB delay fixed at %+.2f ms (--b-delay-ms)", b_delay * 1000)
             self.take_dir = None
             self.pipeline.attach(self.cams)
             self.pipeline.start()
@@ -99,7 +103,7 @@ class LiveTracker:
                 for r in self.recs:
                     r.start(self.take_dir)
             self.pipeline.start_take()
-            print("take started:", self.take_dir)
+            log.info("take started: %s", self.take_dir)
         else:
             self._save_take()
 
@@ -135,7 +139,7 @@ def run_headless(live, seconds=None, background=False, record=False):
     if background:
         time.sleep(1.0)
         live.set_background()
-        print("background taken")
+        log.info("background taken")
     if record:
         live.toggle_take()
     t_end = None if seconds is None else time.perf_counter() + seconds
@@ -166,7 +170,7 @@ def live(session, label="take", thresh=None, b_delay=None, aliases=True, video=N
         if headless:
             run_headless(tracker, seconds, background, record)
         else:
-            from bouncer.vision.preview import run_window       # the GUI, only with a window
+            from bouncer.vision.preview import run_window  # the GUI, only with a window
             run_window(tracker, seconds)
     finally:
         tracker.close()
@@ -202,7 +206,8 @@ def main(argv=None, on_point=None):
     bd = None if a.b_delay_ms is None else a.b_delay_ms / 1000
     if a.replay:
         for run in a.replay:
-            replay(run, session, a.swap, bd, not a.no_alias)
+            _, rep = replay(run, session, a.swap, bd, not a.no_alias)
+            print(os.path.basename(run.rstrip("/")), json.dumps(rep, indent=1))
     else:
         live(session, a.label, a.thresh, bd, not a.no_alias, a.video, on_point, a.headless, a.seconds, a.background,
              a.record)

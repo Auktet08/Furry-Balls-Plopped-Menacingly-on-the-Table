@@ -3,8 +3,8 @@
     pose -> PoseGuard (same as the real arm) -> joint target -> command-path model (the arm's dead time, servo
     smoothing and joint clamps, bouncer/sim/command_path.py) -> actual joint angles and speeds
 
-The world (bouncer/sim/world.py) reads q_actual / qd_actual every physics step to place the arm in MuJoCo; in a live ghost
-run (real ball, simulated arm) nothing steps physics and the arm is only drawn.
+The world (bouncer/sim/world.py) reads q_actual / qd_actual every physics step to place the arm in MuJoCo; in a live
+ghost run (real ball, simulated arm) nothing steps physics and the arm is only drawn.
 
 mount_tilt is a true-world error the controller doesn't know about: the paddle sits on the flange tilted by this
 rotation, so the face the guard solves for is not quite the face the ball meets. SimWorld writes it (grip slip).
@@ -12,10 +12,10 @@ rotation, so the face the guard solves for is not quite the face the ball meets.
 
 import numpy as np
 
-from bouncer.robot.backend import ArmFeedback
-from bouncer.sim.command_path import CommandPath
 from bouncer.geometry import roll_pitch_from_normal
+from bouncer.robot.backend import ArmFeedback
 from bouncer.robot.guard import PoseGuard
+from bouncer.sim.command_path import CommandPath
 
 
 class MuJoCoSimBackend:

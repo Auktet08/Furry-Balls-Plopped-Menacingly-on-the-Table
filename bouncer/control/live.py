@@ -10,7 +10,6 @@ points (bouncer/ball_link.py), driving the real Lite 6 or a simulated ghost arm.
 """
 
 import argparse
-import logging
 from pathlib import Path
 
 import numpy as np
@@ -78,7 +77,6 @@ def main(argv=None):
     ap.add_argument("--view", action="store_true", help="sim: draw the ghost arm and the ball in the MuJoCo viewer")
     ap.add_argument("--yes", action="store_true", help="lite6: don't ask before the slow move to the start pose")
     a = ap.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     cfg = config_from_args(a)
     out = Path(a.log).parent if a.log else new_result_dir(f"live-{a.backend}")

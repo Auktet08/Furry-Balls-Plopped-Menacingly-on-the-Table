@@ -5,8 +5,8 @@ backend object: bouncer/control/loop.py calls only these two methods.
     shutdown()                                    stop the arm cleanly (called from the loop's `finally`)
 
 Implementations:
-    bouncer/bouncer/robot/backend.py   MuJoCoSimBackend: the arm's response is the command-path model, its pose a MuJoCo model
-    bouncer/robot/lite6.py Lite6Backend: UFACTORY's xArm SDK in Mode 1 (joint streaming)
+    bouncer/sim/backend.py   MuJoCoSimBackend: the arm's response is the command-path model, its pose a MuJoCo model
+    bouncer/robot/lite6.py   Lite6Backend: UFACTORY's xArm SDK in Mode 1 (joint streaming)
 Both run the same PoseGuard (bouncer/robot/guard.py).
 """
 

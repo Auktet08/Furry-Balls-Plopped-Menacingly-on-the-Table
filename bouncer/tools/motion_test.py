@@ -1,4 +1,5 @@
-"""Scripted paddle motion, no ball: for the first motions of the real arm and for fitting its lag (bouncer/tools/fit_lag.py).
+"""Scripted paddle motion, no ball: for the first motions of the real arm and for fitting its lag
+(bouncer/tools/fit_lag.py).
 
     .venv/bin/python -m bouncer motion-test --backend sim                      # rehearse at home (simulated arm)
     .venv/bin/python -m bouncer motion-test --backend lite6 --ip <arm ip>      # the real arm (hand on the e-stop)
@@ -38,10 +39,10 @@ from pathlib import Path
 import numpy as np
 
 from bouncer.control.cycle_log import CycleLogger
-from bouncer.geometry import make_pose
 from bouncer.control.live import build_backend
 from bouncer.control.loop import ControlLoop
 from bouncer.control.realtime import RealClock, raise_process_priority
+from bouncer.geometry import make_pose
 
 
 @dataclass(frozen=True)

@@ -1,9 +1,10 @@
-"""The real UFACTORY Lite 6 behind the ArmBackend interface (bouncer/robot/backend.py), through UFACTORY's xArm Python SDK
-(pip install xarm-python-sdk) in Mode 1: online joint streaming with set_servo_angle_j.
+"""The real UFACTORY Lite 6 behind the ArmBackend interface (bouncer/robot/backend.py), through UFACTORY's xArm Python
+SDK (pip install xarm-python-sdk) in Mode 1: online joint streaming with set_servo_angle_j.
 
     pose -> PoseGuard (same as the simulated arm) -> joint target -> set_servo_angle_j
 
-Run bouncer/tools/lite6_check.py first (read-only): it compares this model's kinematics with the controller's on the arm.
+Run bouncer/tools/lite6_check.py first (read-only): it compares this model's kinematics with the controller's on the
+arm.
 
 Start-up, in order (connect()); any failure stops the arm (state 4), disconnects and raises:
   1. connect; refuse anything that is not a Lite 6, or an arm that already reports a controller error (a person
@@ -39,8 +40,8 @@ so the zero angles and directions should match; bouncer/tools/lite6_check.py ver
 
 TCP orientation convention (ASSUMED, not settled by the SDK source or docs, which only say "roll: rotate around the
 X axis, pitch: ... Y, yaw: ... Z"): R = Rz(yaw) Ry(pitch) Rx(roll), i.e. fixed-axis X then Y then Z, the URDF/ROS
-RPY convention. bouncer/tools/lite6_check.py tests it on the arm by reading the same TCP pose as RPY (get_position) and as
-axis-angle (get_position_aa, convention-free). A wrong convention only makes the arm's reported TCP orientation
+RPY convention. bouncer/tools/lite6_check.py tests it on the arm by reading the same TCP pose as RPY (get_position) and
+as axis-angle (get_position_aa, convention-free). A wrong convention only makes the arm's reported TCP orientation
 wrong: joint streaming never uses it, and the offset's translation is in the flange frame either way.
 """
 
@@ -75,7 +76,7 @@ MIN_SPACING_S = 1e-4              # a tick sooner than dt after the last is guar
 
 def default_xarm_api(ip):
     """The real SDK object, connected (its constructor connects), angles in radians, real-time report."""
-    from xarm.wrapper import XArmAPI      # imported here so the simulator and the tests never need the SDK
+    from xarm.wrapper import XArmAPI  # imported here so the simulator and the tests never need the SDK
     return XArmAPI(ip, is_radian=True, report_type=REPORT_TYPE)
 
 
@@ -155,8 +156,8 @@ class Lite6Backend:
         speed = math.radians(self.cfg.start_speed_deg_s)
         travel = float(np.max(np.abs(self.q_start - q_now)))
         t_move = travel / speed
-        _say("moving to the start pose at {:.0f} deg/s, ~{:.0f} s\n    from {}\n    to   {}".format(
-            self.cfg.start_speed_deg_s, t_move, _fmt_deg(q_now), _fmt_deg(self.q_start)))
+        _say(f"moving to the start pose at {self.cfg.start_speed_deg_s:.0f} deg/s, ~{t_move:.0f} s\n"
+             f"    from {_fmt_deg(q_now)}\n    to   {_fmt_deg(self.q_start)}")
         code = api.set_servo_angle(angle=self.q_start.tolist(), speed=speed, mvacc=math.radians(START_ACC_DEG_S2),
                                    is_radian=True, wait=True, timeout=t_move + START_TIMEOUT_SLACK_S)
         self._check(code, "the start move (set_servo_angle, wait=True)")

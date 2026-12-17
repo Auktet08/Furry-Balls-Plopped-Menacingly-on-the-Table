@@ -5,8 +5,8 @@ stream from the real arm (fit_from_log; bouncer/tools/fit_lag.py runs it on a cy
 Per joint, in order:
   1. dead time Td (a ring buffer, read with linear interpolation; optional +/- jitter per tick)
   2. a critically damped second-order filter, both poles at -1/tau (no overshoot)
-  3. joint speed (per joint) and acceleration clamps (counted when they act). The clamp is a plain rate limiter: a command
-     far beyond the limits overshoots after it. The stroke stays well inside them (envelope report).
+  3. joint speed (per joint) and acceleration clamps (counted when they act). The clamp is a plain rate limiter: a
+     command far beyond the limits overshoots after it. The stroke stays well inside them (envelope report).
 
 The sweep's lag axis is one number, the total effective lag L = Td + 2 tau (the filter's low-frequency group delay
 is 2 tau), split by `dead_share`: Td = share * L, tau = (1 - share) * L / 2. Saturday's fit may land anywhere in that

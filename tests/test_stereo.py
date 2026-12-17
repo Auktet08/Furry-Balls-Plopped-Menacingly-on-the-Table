@@ -9,8 +9,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from bouncer.vision.stereo import (DelayLock, Tracker3D, best_b_delay, calibration_size_mismatch, delay_curve,
-                                   latest_session)
+from bouncer.vision.stereo import (
+    DelayLock,
+    Tracker3D,
+    best_b_delay,
+    calibration_size_mismatch,
+    delay_curve,
+    latest_session,
+)
 from tests import stereo_rig as rig
 
 G = np.load(Path(__file__).parent / "data" / "tracker_golden.npz")

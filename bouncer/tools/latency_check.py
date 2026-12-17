@@ -6,9 +6,9 @@
 
 Turn the laptop so both cameras see its screen (any part of the image will do; the screen does not have to fill
 it), then run. A full-screen window flips between black and white at random intervals of 0.25-0.45 s, and the
-laptop clock (time.perf_counter, the clock bouncer/vision/camera.py stamps frames with) records each flip. Each camera's frames are
-shrunk to 64x40 thumbnails and kept with their stamps. Afterwards the pixels that follow the flashes are found
-automatically, and each flip is matched with the first frame that shows it (brightness past half-way).
+laptop clock (time.perf_counter, the clock bouncer/vision/camera.py stamps frames with) records each flip. Each camera's
+frames are shrunk to 64x40 thumbnails and kept with their stamps. Afterwards the pixels that follow the flashes are
+found automatically, and each flip is matched with the first frame that shows it (brightness past half-way).
 
 What the delay d = (frame stamp - flip time) contains:
 
@@ -19,8 +19,8 @@ What the delay d = (frame stamp - flip time) contains:
     the default 0 the latency below is an upper bound.
   - exposure phase: the first frame to show the change has its exposure midpoint 0 to 1 frame interval after
     the panel changed, half an interval on average.
-  - glass-to-stamp latency L: exposure midpoint to the stamp the camera module takes after decode. This is what the sim's
-    camera.latency stands for, and what `bouncer send --stamp-latency-ms` takes off the stamps.
+  - glass-to-stamp latency L: exposure midpoint to the stamp the camera module takes after decode. This is what the
+    sim's camera.latency stands for, and what `bouncer send --stamp-latency-ms` takes off the stamps.
 
 So L ~ median(d) - interval/2 - display delay, and min(d) - display delay is a second, best-case reading. The
 spread p90 - p10 should be close to one frame interval; much wider means jitter in the pipeline or the display.
@@ -152,7 +152,8 @@ def print_report(rep):
         if "error" in r:
             print(f"  {name}: {r['error']}")
             continue
-        print(f"  {name}: {r['n_edges']} edges ({r['flips_not_seen']} flips not seen)  delay median {r['delay_median_ms']} ms  "
+        print(f"  {name}: {r['n_edges']} edges ({r['flips_not_seen']} flips not seen)  "
+              f"delay median {r['delay_median_ms']} ms  "
               f"p10-p90 {r['delay_p10_ms']}-{r['delay_p90_ms']} (spread {r['spread_p90_p10_ms']}, frame "
               f"{r['frame_interval_ms']})  min {r['delay_min_ms']}  rising {r['rising'].get('median_ms')} / "
               f"falling {r['falling'].get('median_ms')}")
@@ -162,6 +163,7 @@ def print_report(rep):
 
 def record(seconds, out, cam_kw=None):
     import cv2
+
     from bouncer.vision.camera import open_pair
 
     frames = {}

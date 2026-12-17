@@ -1,0 +1,48 @@
+# Lint and unit tests on every push and pull request. No hardware: the arm runs against the fake SDK, the cameras
+# against the synthetic stereo rig. The 200-drop regression (python -m bouncer sweep dropset) is not run here: it
+# takes ~1 min on 16 cores and is run by hand for any change to the control path (docs/architecture.md, section 10).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]     # the oldest supported and the one the lab venv runs
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only the Lite 6 model from the menagerie submodule (the whole repository is ~2 GB): a blobless clone at the
+      # pinned commit with just ufactory_lite6/ checked out.
+      - name: Lite 6 model (mujoco_menagerie, sparse)
+        run: |
+          sha=$(git ls-tree HEAD third_party/mujoco_menagerie | awk '{print $3}')
+          url=$(git config -f .gitmodules submodule.third_party/mujoco_menagerie.url)
+          rm -rf third_party/mujoco_menagerie
+          git clone --filter=blob:none --no-checkout "$url" third_party/mujoco_menagerie
+          git -C third_party/mujoco_menagerie sparse-checkout set ufactory_lite6
+          git -C third_party/mujoco_menagerie checkout --quiet "$sha"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: python -m pip install -e ".[control,dev]" opencv-python-headless
+
+      - name: Lint
+        run: ruff check bouncer tests
+
+      - name: Tests
+        run: python -m pytest

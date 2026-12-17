@@ -1,4 +1,5 @@
-"""A test double of the xArm SDK's XArmAPI (xarm.wrapper.xarm_api), for bouncer/robot/lite6.py and bouncer/tools/lite6_check.py.
+"""A test double of the xArm SDK's XArmAPI (xarm.wrapper.xarm_api), for bouncer/robot/lite6.py and
+bouncer/tools/lite6_check.py.
 
 Implements only the methods and properties those two use, with the SDK's signatures and units (lengths mm; angles
 in radians when is_radian, else degrees, the default following the constructor's is_radian). It records every call

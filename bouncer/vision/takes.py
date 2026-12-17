@@ -8,6 +8,7 @@ with --video <cam>.avi and <cam>_t.npy.
 """
 
 import json
+import logging
 import os
 import queue
 import threading
@@ -19,6 +20,8 @@ import numpy as np
 from bouncer import paths
 from bouncer.vision.events import BounceEvents, summarize_events
 from bouncer.vision.stereo import MAXGAP, REPROJ_MAX, RUN_GAP, VEL_N, Tracker3D, best_b_delay, load_calib
+
+log = logging.getLogger(__name__)
 
 ROOT = str(paths.ROOT)
 
@@ -93,7 +96,8 @@ def summarize(points, raw, cg=None, raw_full=None):
         rep["reproj_px_median_all"] = float(np.median(rp_all))
         rep["rejected_share"] = float(np.mean(rp_all > REPROJ_MAX))
         al_ = np.array([q.get("alias", 0) for q in points])
-        rep["alias_share"] = {"-1": float(np.mean(al_ == -1)), "0": float(np.mean(al_ == 0)), "+1": float(np.mean(al_ == 1))}
+        rep["alias_share"] = {"-1": float(np.mean(al_ == -1)), "0": float(np.mean(al_ == 0)),
+                              "+1": float(np.mean(al_ == 1))}
     points = [q for q in points if q.get("ok", True)]            # stats below: accepted points only
     if points:
         T = np.array([q["t"] for q in points])
@@ -115,7 +119,8 @@ def summarize(points, raw, cg=None, raw_full=None):
                 tt = T[m] - T[m].mean()
                 C = np.polyfit(tt, P[m], 2)
                 fit = np.stack([np.polyval(C[:, k], tt) for k in range(3)], 1)
-                acc.append(2 * C[0]); res.append(np.sqrt(np.mean((fit - P[m]) ** 2)))
+                acc.append(2 * C[0])
+                res.append(np.sqrt(np.mean((fit - P[m]) ** 2)))
         if len(acc) >= 4:
             acc, res = np.array(acc), np.array(res)
             good = res < np.percentile(res, 50)
@@ -152,7 +157,6 @@ def replay(run, session, swap, b_delay=None, aliases=True):
     rep["events"] = summarize_events(evs)
     rep["cost_ms_per_frame"] = ms
     rep["camB_delay_ms_used"] = b_delay * 1000
-    print(os.path.basename(run.rstrip("/")), json.dumps(rep, indent=1))
     return points, rep
 
 
@@ -179,8 +183,10 @@ def save_take(d, pts, raw, params, session, cg, b_delay, lock_info=None, evs=(),
     rep["events"] = summarize_events(list(evs))
     if video:
         rep["video"] = video
-    rep.update({"session": os.path.relpath(session, ROOT), "detect": vars(params), "camB_delay_ms_used": b_delay * 1000, "delay_lock": lock_info, "REPROJ_MAX": REPROJ_MAX,
-                "MAXGAP": MAXGAP, "RUN_GAP": RUN_GAP, "VEL_N": VEL_N})
+    rep.update({"session": os.path.relpath(session, ROOT), "detect": vars(params),
+                "camB_delay_ms_used": b_delay * 1000, "delay_lock": lock_info,
+                "REPROJ_MAX": REPROJ_MAX, "MAXGAP": MAXGAP, "RUN_GAP": RUN_GAP, "VEL_N": VEL_N})
     with open(os.path.join(d, "report.json"), "w") as f:
         json.dump(rep, f, indent=1)
-    print("saved", d, json.dumps(rep, indent=1))
+    log.info("take saved: %s\n%s", d, json.dumps(rep, indent=1))
+    return rep

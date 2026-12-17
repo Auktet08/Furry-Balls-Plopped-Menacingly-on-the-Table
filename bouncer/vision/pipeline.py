@@ -19,17 +19,19 @@ and exits, so a broken tracker never looks alive.
 """
 
 import collections
+import logging
 import math
 import queue
 import threading
 import time
-import traceback
 from concurrent.futures import Future
 
 import numpy as np
 
 from bouncer.vision.events import BounceEvents
 from bouncer.vision.stereo import CAMB_DELAY, DelayLock, Tracker3D
+
+log = logging.getLogger(__name__)
 
 SEARCH_EVERY_S = 0.5      # delay search period until the lock (the old window loop's)
 RECENT = 240              # accepted points kept for the preview (~2 s)
@@ -42,10 +44,10 @@ class TrackingPipeline:
     a number (s): use it. listeners: functions on_point(t, p) called on the tracking thread with every accepted point
     (desk frame, m), in capture order."""
 
-    def __init__(self, cg, R, t, b_delay=None, aliases=True, listeners=(), log=print, clock=time.perf_counter):
+    def __init__(self, cg, R, t, b_delay=None, aliases=True, listeners=(), clock=time.perf_counter):
         self.cg, self.R, self.t, self.aliases = cg, R, t, aliases
         self.listeners = list(listeners)
-        self.log, self.clock = log, clock
+        self.clock = clock
         self.failed = None
         self._in = queue.SimpleQueue()         # (t, cam, det) from the reader threads, and commands (functions)
         self._jobs = queue.SimpleQueue()       # delay searches for the search thread
@@ -114,7 +116,7 @@ class TrackingPipeline:
         def run():
             try:
                 fut.set_result(fn())
-            except Exception as e:                       # noqa: BLE001  (handed to the caller)
+            except Exception as e:                       # handed to the caller
                 fut.set_exception(e)
         self._call(run)
         return fut.result(timeout)
@@ -137,7 +139,8 @@ class TrackingPipeline:
             return {"recent": tuple(self._recent), "cost_ms": float(np.median(self._cost)) if self._cost else 0.0,
                     "age_ms_p50": 1000 * float(np.median(self._age)) if self._age else None,
                     "last_impact": self._last_imp, "last_apex": self._last_apex,
-                    "b_delay": self.b_delay, "locked": lock is None, "lock_status": None if lock is None else lock.status,
+                    "b_delay": self.b_delay, "locked": lock is None,
+                    "lock_status": None if lock is None else lock.status,
                     "take_points": None if take is None else len(take[0]),
                     "detections": self.detections, "points": self.points}
 
@@ -166,9 +169,9 @@ class TrackingPipeline:
                         item()
                 self._feed(batch)
                 self._maybe_search()
-        except Exception as e:                               # noqa: BLE001  (reported through `failed`)
+        except Exception as e:                               # reported through `failed`
             self.failed = e
-            self.log("tracking thread failed:\n" + traceback.format_exc())
+            log.exception("tracking thread failed")
 
     def _feed(self, batch):
         """Detections (t, cam, det), both cameras' frames in stamp order, through the delay lock and the tracker."""
@@ -219,7 +222,7 @@ class TrackingPipeline:
         self.delay_lock, self.lock_info, self.b_delay = DelayLock(self.cg), None, CAMB_DELAY
         self._gen += 1                                       # a search still running reports to the old lock
         self._reset_tracking()
-        self.log("camB delay: calibration restarted; toss the ball through both views a few times")
+        log.info("camB delay: calibration restarted; toss the ball through both views a few times")
 
     def _start_take(self):
         self.take = ([], ([], []), [])
@@ -249,8 +252,8 @@ class TrackingPipeline:
             gen, lock, (A, B) = job
             try:
                 verdict = lock.judge(A, B)
-            except Exception:                                # noqa: BLE001  (logged; the next search tries again)
-                self.log("camB delay search failed:\n" + traceback.format_exc())
+            except Exception:                                # logged; the next search tries again
+                log.exception("camB delay search failed")
                 verdict = None
             self._call(lambda gen=gen, lock=lock, verdict=verdict: self._install(gen, lock, verdict))
 
@@ -263,4 +266,4 @@ class TrackingPipeline:
             return
         self.b_delay, self.lock_info, self.delay_lock = d, lock.result, None
         self._reset_tracking()
-        self.log(f"camB delay locked: {d * 1000:+.2f} ms ({lock.result})")
+        log.info("camB delay locked: %+.2f ms (%s)", d * 1000, lock.result)

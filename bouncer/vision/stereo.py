@@ -170,7 +170,7 @@ class Tracker3D:
 def load_calib(session):
     """(CameraGroup, R, t) of calib/<session>: calibration.toml (aniposelib) and world_frame.npz (the desk frame:
     p_desk = R @ X_mm / 1000 + t)."""
-    import aniposelib as al                     # only here, so the tracker itself runs without it (tests, replays)
+    import aniposelib as al  # only here, so the tracker itself runs without it (tests, replays)
     session = Path(session)
     cg = al.CameraGroup.load(str(session / "calibration.toml"))
     W = np.load(session / "world_frame.npz")

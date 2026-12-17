@@ -54,7 +54,8 @@ def main(argv=None):
                 draw(msk, det, 0.5)
                 label = stats_text(c) + ("  bg" if detectors[c.index].background is not None else "")
                 cv2.putText(img, label, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2)
-                info = "no ball" if det is None else f"u {det.u:6.1f}  v {det.v:6.1f}  r {det.r:4.1f}  round {det.circ:.2f}"
+                info = ("no ball" if det is None
+                        else f"u {det.u:6.1f}  v {det.v:6.1f}  r {det.r:4.1f}  round {det.circ:.2f}")
                 cv2.putText(msk, info, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
                 rows.append(np.hstack([img, msk]))
             if len(rows) == 2:

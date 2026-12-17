@@ -7,8 +7,17 @@ import time
 import numpy as np
 import pytest
 
-from bouncer.ball_link import (MAGIC, VERSION, BallSender, ClockOffset, UdpBallSource, _PACKET, decode, encode,
-                           packet_version)
+from bouncer.ball_link import (
+    _PACKET,
+    MAGIC,
+    VERSION,
+    BallSender,
+    ClockOffset,
+    UdpBallSource,
+    decode,
+    encode,
+    packet_version,
+)
 
 
 def test_round_trip_is_exact():
@@ -158,7 +167,7 @@ def test_losses_restarts_and_foreign_packets_are_counted(link):
 def test_discard_pending_drops_the_backlog_without_counting_losses(link):
     tx_clock, rx_clock, tx, src = link
     tx_clock.t, rx_clock.t = 1.0, 5001.0
-    for k in range(5):
+    for _ in range(5):
         tx.send(0.99, [0.0, 0.4, 0.3])
     deadline = time.monotonic() + 2.0
     dropped = 0

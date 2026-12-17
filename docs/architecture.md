@@ -130,15 +130,19 @@ config/            tuned, machine-specific settings (detector cutoffs)
 spike/             experiments and demos; they import the package, nothing imports them
 ```
 
-Layering rules, checked by `tests/test_architecture.py`:
+Layering rules, checked by `tests/test_architecture.py` (it reads every module's imports with `ast`):
 
-- the pure control modules and `control/loop.py` import nothing from `robot/`, `vision/`, `sim/` or `tools/`, and no
-  sockets, OpenCV or xArm SDK;
-- nothing in `bouncer/` imports from `tests/` or `spike/`, and nothing loads modules by file path;
-- `vision/` never imports `control/`, `robot/` or `sim/` (the two processes share only `ball_link.py`,
-  `config.py` and `geometry.py`);
+- everything in `control/` except `live.py` (the control process's command, which builds the backends) imports
+  nothing from `robot/`, `vision/`, `sim/` or `tools/`, and no sockets, OpenCV, MuJoCo, aniposelib or xArm SDK;
+- the shared modules (`ball_link.py`, `config.py`, `geometry.py`, `paths.py`, `results.py`, `scene.py`) import no
+  subpackage, so either process can import them without the other's code;
+- `vision/` never imports `control/`, `robot/`, `sim/` or `tools/` (the two processes share only the shared
+  modules);
+- `robot/` never imports `control/`, `vision/`, `sim/` or `tools/` (the simulator depends on the arm side, not the
+  other way round);
 - only `robot/lite6.py` and the tools import the xArm SDK, and they import it inside functions, so the simulator
-  and the tests never need it.
+  and the tests never need it;
+- nothing in `bouncer/` imports from `tests/` or `spike/`, touches `sys.path` or loads modules by file path.
 
 The single-writer rule for the control state (which module owns which state, and when it resets) is in
 `bouncer/control/loop.py`'s docstring.

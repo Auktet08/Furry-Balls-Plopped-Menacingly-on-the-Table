@@ -5,9 +5,9 @@ import json
 import numpy as np
 import pytest
 
-from bouncer.sim.command_path import CommandPath
 from bouncer.config import ArmResponseConfig
 from bouncer.control.cycle_log import CycleLogger
+from bouncer.sim.command_path import CommandPath
 from bouncer.tools.fit_lag import fit_cycle_log, main
 
 DT = 0.004

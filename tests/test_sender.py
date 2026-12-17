@@ -1,3 +1,4 @@
+import logging
 import time
 
 import numpy as np
@@ -5,9 +6,9 @@ import pytest
 
 import bouncer.vision.sender as sender_cli
 from bouncer.ball_link import UdpBallSource
-from bouncer.vision.transform import RigidTransform
 from bouncer.config import ControlConfig
 from bouncer.vision.sender import BounceVolume, VisionSender, replay, take_points
+from bouncer.vision.transform import RigidTransform
 
 FACE = np.array(ControlConfig().face_nominal)
 RZ90 = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.0]])     # tracker x -> base y, tracker y -> base -x
@@ -68,7 +69,7 @@ def test_volume_contains(d, inside):
 def test_on_point_transforms_and_sends_with_the_stamp_latency_taken_off():
     T = RigidTransform(RZ90, FACE.copy())             # tracker origin on the face centre, turned 90 deg
     tx = FakeSender()
-    vs = VisionSender(T, BounceVolume(), tx, stamp_latency=0.025, log=lambda s: None)
+    vs = VisionSender(T, BounceVolume(), tx, stamp_latency=0.025)
     assert vs.on_point(10.000, [0.10, 0.0, 0.20])
     (_, t_cap, p), = tx.sent
     assert t_cap == pytest.approx(9.975)
@@ -76,17 +77,20 @@ def test_on_point_transforms_and_sends_with_the_stamp_latency_taken_off():
     assert (vs.sent, vs.rejected) == (1, 0)
 
 
-def test_on_point_rejects_points_outside_the_volume():
+def test_on_point_rejects_points_outside_the_volume(caplog):
+    caplog.set_level(logging.INFO, logger="bouncer.vision.sender")
     T = RigidTransform(RZ90, FACE.copy())
-    tx, notes = FakeSender(), []
-    vs = VisionSender(T, BounceVolume(), tx, log=notes.append)
+    tx = FakeSender()
+    vs = VisionSender(T, BounceVolume(), tx)
     assert not vs.on_point(1.0, [0.0, 0.40, 0.0])     # tracker +y 0.4 m -> base -x 0.4 m: off to the side
     assert not vs.on_point(1.1, [0.0, 0.0, -0.5])     # under the face
     assert not vs.on_point(1.2, [np.nan, 0, 0])
     assert vs.on_point(1.3, [0.0, 0.0, 0.3])
     assert (vs.sent, vs.rejected) == (1, 3)
     assert [s[1] for s in tx.sent] == [1.3]
+    notes = [r.getMessage() for r in caplog.records]
     assert len([n for n in notes if "outside" in n]) == 1        # rate limited: one note, not one per point
+    assert any("first point sent" in n for n in notes)
 
 
 # ---- replay ---------------------------------------------------------------------------------------------------------
@@ -114,8 +118,7 @@ def test_replay_restamps_onto_the_clock_and_sends_after_the_delay(tmp_path):
     take = write_take(tmp_path / "take", ROWS)
     clock = FakeClock(100.0)
     tx = FakeSender(clock)
-    vs = VisionSender(RigidTransform.from_shift([0, 0, 0], FACE), BounceVolume(), tx, stamp_latency=0.004,
-                      log=lambda s: None)
+    vs = VisionSender(RigidTransform.from_shift([0, 0, 0], FACE), BounceVolume(), tx, stamp_latency=0.004)
     n = replay(take, vs.on_point, delay=0.012, repeat=2, clock=clock, sleep=clock.sleep, lead=0.5, pause=1.0)
     assert n == 8 and vs.sent == 8
     offsets = np.array([0.0, 0.008, 0.025, 0.033])                       # the ok rows, from the first

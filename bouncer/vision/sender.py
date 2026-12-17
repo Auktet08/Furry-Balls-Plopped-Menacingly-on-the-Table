@@ -19,10 +19,10 @@ Pseudocode (the design notes):
         if in_bounce_volume(p_base):                    # basic outlier rejection before transmitting
             send(t_cap, p_base)
 
-The transform: --transform FILE (bouncer/vision/transform.py; fitted in the lab with bouncer/tools/fit_transform.py), else --shift TX TY
-TZ, the tracker point that lands on the nominal face centre with the board's axes taken as the base's (default 0 0 0,
-the board centre; good enough for the ghost at home, not for the arm). The bounce volume is a box around the nominal
-face centre (ControlConfig.face_nominal, or --config's), the same point the control process parks at.
+The transform: --transform FILE (bouncer/vision/transform.py; fitted in the lab with bouncer/tools/fit_transform.py),
+else --shift TX TY TZ, the tracker point that lands on the nominal face centre with the board's axes taken as the base's
+(default 0 0 0, the board centre; good enough for the ghost at home, not for the arm). The bounce volume is a box around
+the nominal face centre (ControlConfig.face_nominal, or --config's), the same point the control process parks at.
 
 Capture times are the tracker's (taken when a frame is decoded, so late by the camera's glass-to-decode latency;
 --stamp-latency-ms takes a measured latency off every stamp), on this process's time.perf_counter clock. Each packet
@@ -40,6 +40,7 @@ stack that live mode needs).
 import argparse
 import collections
 import json
+import logging
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,8 +48,10 @@ from pathlib import Path
 import numpy as np
 
 from bouncer.ball_link import PORT, BallSender
-from bouncer.vision.transform import RigidTransform
 from bouncer.config import ControlConfig, RunConfig, load_config
+from bouncer.vision.transform import RigidTransform
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -73,12 +76,11 @@ class VisionSender:
     WARN_EVERY_S = 5.0                # at most one "outside the volume" note per this long, so a bad transform shows
                                       # in the terminal without flooding it
 
-    def __init__(self, transform, volume, sender, stamp_latency=0.0, log=None, clock=time.perf_counter):
+    def __init__(self, transform, volume, sender, stamp_latency=0.0, clock=time.perf_counter):
         self.transform, self.volume, self.sender = transform, volume, sender
         self.stamp_latency = stamp_latency          # s, taken off every capture stamp
         self.sent = self.rejected = 0
         self.ages = collections.deque(maxlen=100_000)   # s, frame stamp to send, per point sent
-        self.log = log if log is not None else _say      # flushed, so the notes show up even through `| tee`
         self.clock = clock
         self._last_warn = -np.inf
 
@@ -91,11 +93,11 @@ class VisionSender:
             now = self.clock()
             if now - self._last_warn >= self.WARN_EVERY_S:
                 self._last_warn = now
-                self.log(f"send: {self.rejected} point(s) outside the bounce volume so far, latest at base "
-                         f"{_mm(p_base)} mm (if every point lands here, check the transform)")
+                log.warning("%d point(s) outside the bounce volume so far, latest at base %s mm (if every point "
+                            "lands here, check the transform)", self.rejected, _mm(p_base))
             return False
         if self.sent == 0:
-            self.log(f"send: first point sent, base {_mm(p_base)} mm")
+            log.info("first point sent, base %s mm", _mm(p_base))
         t_send = self.sender.send(t_cap - self.stamp_latency, p_base)
         if t_send is not None:
             self.ages.append(t_send - t_cap)
@@ -167,7 +169,7 @@ def live(argv, on_point):
     """Run the live tracker with argv as its options; it calls on_point(t, p) with every accepted point (tracker
     frame, m) as soon as it makes it: in capture order, a frame or two after capture (the wait for camB)."""
     check_tracker_args(argv)
-    from bouncer.vision import live as tracker        # OpenCV, aniposelib and the cameras: live mode only
+    from bouncer.vision import live as tracker  # OpenCV, aniposelib and the cameras: live mode only
     tracker.main(list(argv), on_point=on_point)
 
 
@@ -188,7 +190,8 @@ def main(argv=None):
     common.add_argument("--host", default="127.0.0.1", help="the control process's address (default 127.0.0.1)")
     common.add_argument("--port", type=int, default=PORT, help=f"the control process's UDP port (default {PORT})")
     tf = common.add_mutually_exclusive_group()
-    tf.add_argument("--transform", help="tracker-to-base transform JSON (bouncer/vision/transform.py, bouncer/tools/fit_transform.py)")
+    tf.add_argument("--transform",
+                    help="tracker-to-base transform JSON (bouncer/vision/transform.py, bouncer/tools/fit_transform.py)")
     tf.add_argument("--shift", nargs=3, type=float, metavar=("TX", "TY", "TZ"),
                     help="no transform file: the tracker point (m) that lands on the nominal face centre, axes kept "
                          "(default 0 0 0, the board centre)")

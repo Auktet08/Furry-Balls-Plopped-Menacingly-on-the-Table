@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from bouncer.control.ballistics import Arc
 from bouncer.config import MirrorConfig
+from bouncer.control.ballistics import Arc
 from bouncer.control.mirror import MirrorLaw
 from bouncer.control.predictor import FlightPrediction
 

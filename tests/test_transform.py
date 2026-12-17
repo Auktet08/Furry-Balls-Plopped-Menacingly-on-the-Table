@@ -120,7 +120,7 @@ def test_apply_takes_one_point_or_many():
     assert np.allclose(T.apply(P), np.array([T.apply(p) for p in P]))
 
 
-# ---- the CLI, bouncer/tools/fit_transform.py ----------------------------------------------------------------------------------
+# ---- the CLI, bouncer/tools/fit_transform.py ------------------------------------------------------------------------
 
 def write_pairs(path, A, B, extra_line=""):
     lines = ["# lab notes are skipped", "pose, tracker_x, tracker_y, tracker_z, base_x, base_y, base_z"]

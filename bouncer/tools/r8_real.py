@@ -2,8 +2,8 @@
 
     .venv/bin/python -m bouncer r8-real [--takes runs/<take> ...] [--cuts 0.060 0.084 0.120] [--label r8-real-vs-sim]
 
-The mirror runs on the current flight's fixed-g parabola (bouncer/control/mirror.py), so what decides its timing is how well
-that fit, made from the frames seen up to a cut-off before the contact, predicts when the ball comes down to the
+The mirror runs on the current flight's fixed-g parabola (bouncer/control/mirror.py), so what decides its timing is how
+well that fit, made from the frames seen up to a cut-off before the contact, predicts when the ball comes down to the
 contact height. The cut-off is how long before the contact the paddle's motion is committed: about the command
 path's lag plus the camera latency, and at least the 84 ms the camera loses the ball before a contact (half the
 168 ms window). The sim's results already include the errors its camera model makes (noise, missing frames, stamp
@@ -19,10 +19,10 @@ For every flight of a recorded take (bouncer/vision/events.py run afresh on its 
   - sim twin: a sim ball launched from the same release state (gravity + drag, bouncer.sim.world.fly), seen through the
     sim camera model (bouncer.sim.camera.SimCamera, default CameraConfig) with its contact at the launch. Truth: the sim
     ball's own crossing of the same height.
-Prediction for each cut-off d: the fixed-g arc (bouncer.control.ballistics.fit_arc, as BallPredictor fits it; g = --pred-g, the
-mirror's 9.81 by default) of the frames stamped up to (truth - d), where it comes down to the contact height, once
-at least PredictorConfig.min_points frames are in. Errors: time (predicted minus true, ms; positive = the fit says
-later) and horizontal position (mm). (The 2026-12-14 results in results/ used 6 frames minimum, the old
+Prediction for each cut-off d: the fixed-g arc (bouncer.control.ballistics.fit_arc, as BallPredictor fits it; g =
+--pred-g, the mirror's 9.81 by default) of the frames stamped up to (truth - d), where it comes down to the contact
+height, once at least PredictorConfig.min_points frames are in. Errors: time (predicted minus true, ms; positive = the
+fit says later) and horizontal position (mm). (The 2026-12-14 results in results/ used 6 frames minimum, the old
 controller's ARC_MIN; the predictor now needs 4.)
 
 Reading the time error against the mirror's lag-error study (docs/control-and-simulation.md, "Third pass", section 3): a
@@ -39,10 +39,10 @@ from pathlib import Path
 import numpy as np
 
 from bouncer import paths
-from bouncer.control.ballistics import fit_arc
-from bouncer.sim.camera import SimCamera
 from bouncer.config import CameraConfig, PhysicsConfig, PredictorConfig
+from bouncer.control.ballistics import fit_arc
 from bouncer.results import new_result_dir, write_json
+from bouncer.sim.camera import SimCamera
 from bouncer.sim.world import fly
 from bouncer.vision import events
 

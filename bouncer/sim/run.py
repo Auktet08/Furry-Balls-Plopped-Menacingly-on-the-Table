@@ -39,6 +39,7 @@ def render_video(m, cfg, trace, path, fps=30, size=(720, 1280)):
     """Render a recorded run offscreen to an mp4 (MuJoCo Renderer + OpenCV). -> number of frames written."""
     import cv2
     import mujoco
+
     from bouncer import scene
     d = mujoco.MjData(m)
     arm = scene.Arm(m)
@@ -67,6 +68,7 @@ def replay_in_viewer(m, cfg, trace):
     """Play a recorded run back in real time in the MuJoCo viewer, looping."""
     import mujoco
     import mujoco.viewer
+
     from bouncer import scene
     d = mujoco.MjData(m)
     arm = scene.Arm(m)

@@ -49,7 +49,8 @@ class PredictorConfig:
 
 @dataclass
 class MirrorConfig:
-    """The fast vertical loop (bouncer/control/mirror.py): face height = nominal - alpha x (ball height one lag ahead)."""
+    """The fast vertical loop (bouncer/control/mirror.py): face height = nominal - alpha x (ball height one lag
+    ahead)."""
     tau_lag: float = 0.040            # assumed arm lag (look-ahead time), s; tau_lag in the design notes
     h_target: float = 0.25            # target apex above the contact height, m
     alpha_0: float = 0.099            # alpha at the target apex: the steady bounce's paddle speed / ball speed at
@@ -65,8 +66,8 @@ class MirrorConfig:
                                       # it; the code before the refactor) | "nominal" (the nominal height, the
                                       # mirror term easing in from 0: low drops then meet a paddle that isn't
                                       # rising, 15 dead balls in 200; docs/control-and-simulation.md "Results")
-    # How each piece works (bouncer/control/mirror.py's docstring). Defaults: the winners of the comparison on the standard
-    # drops (docs/control-and-simulation.md, "Results"); the design notes' choice is the other one.
+    # How each piece works (bouncer/control/mirror.py's docstring). Defaults: the winners of the comparison on the
+    # standard drops (docs/control-and-simulation.md, "Results"); the design notes' choice is the other one.
     bridge: str = "rebound"           # after a predicted contact, until the new flight is fitted: "rebound" |
                                       # "old_arc" (the design notes)
     turn: str = "cubic"               # the paddle's turn at a contact: "cubic" | "hold" (the design notes)
@@ -95,8 +96,8 @@ class LateralConfig:
 
 @dataclass
 class ShaperConfig:
-    """The Cartesian target shaper (bouncer/control/shaper.py): the pose command's corners rounded off before the guard's IK, so
-    the joints stay in step. Limits per axis of the face centre, and per component of the face normal."""
+    """The Cartesian target shaper (bouncer/control/shaper.py): the pose command's corners rounded off before the
+    guard's IK, so the joints stay in step. Limits per axis of the face centre, and per component of the face normal."""
     enabled: bool = True              # (not in the design notes; without it no drop passes)
     acc_z: float = 5.0                # m/s^2, vertical: what the mirror's turn at a contact needs (4 loses 7 points
                                       # to dead balls), though at the working pose it asks ~24 rad/s^2 of joint 2
@@ -116,12 +117,12 @@ class GuardConfig:
     qdd_max: float = LITE6_QDD_MAX    # joint acceleration clamp, rad/s^2. The datasheet's 20 binds on joint 2 when
                                       # bouncing: 141/200 pass in sim at 20, 169 at 22, 190 at 25, 196 at 30 (with
                                       # the simulated arm able to do the same). Raise it only to what the real arm
-                                      # follows in bouncer.tools.motion_test's probe segments (docs/lab-bringup-lite6.md, 3):
-                                      # never above the arm's own limit
-    joint_limiter: str = "braking_acc"   # how the clamps act (bouncer/robot/guard.py limit_joint_step): "braking_acc" (never
-                                      # closes faster than it can stop, counting the target's own acceleration) |
-                                      # "braking" (the same, assuming the target holds its speed) | "rate" (a plain
-                                      # rate limiter, the design notes)
+                                      # follows in bouncer.tools.motion_test's probe segments
+                                      # (docs/lab-bringup-lite6.md, 3): never above the arm's own limit
+    joint_limiter: str = "braking_acc"   # how the clamps act (bouncer/robot/guard.py limit_joint_step):
+                                      # "braking_acc" (never closes faster than it can stop, counting the target's
+                                      # own acceleration) | "braking" (the same, assuming the target holds its
+                                      # speed) | "rate" (a plain rate limiter, the design notes)
     brake_floor: float = 0.05         # "braking_acc": braking never counted below this share of qdd_max (0.01: 125
                                       # passes, 0.05 and 0.1: 121, 0.2: 115, 0.5: 108, measured before the apex-pose
                                       # first fall; the middle of the flat part)
@@ -138,7 +139,8 @@ class ControlConfig:
     beliefs; a simulated run's true values are in PhysicsConfig."""
     face_nominal: list = field(default_factory=lambda: [0.0, 0.40, 0.25])
                                       # paddle-face centre at the working pose, base frame, m (good joint margins and
-                                      # the least joint acceleration per paddle acceleration; docs/control-and-simulation.md)
+                                      # the least joint acceleration per paddle acceleration;
+                                      # docs/control-and-simulation.md)
     handle_heading_deg: float = 45.0  # yaw: the handle's direction (face centre away from the clamp), from base +x
     g: float = G
     ball_radius: float = 0.020
@@ -191,8 +193,9 @@ class PhysicsConfig:
 
 @dataclass
 class ArmResponseConfig:
-    """How the simulated Lite 6 turns streamed joint targets into motion (bouncer/sim/command_path.py): dead time, then a
-    critically damped filter, then the arm's own joint clamps. Fitted on the real arm with command_path.fit_from_log."""
+    """How the simulated Lite 6 turns streamed joint targets into motion (bouncer/sim/command_path.py): dead time, then
+    a critically damped filter, then the arm's own joint clamps. Fitted on the real arm with
+    command_path.fit_from_log."""
     lag: float = 0.040                # total effective lag (dead time + filter group delay), s
     dead_share: float = 0.5           # share of `lag` that is pure dead time; the rest is the filter's 2 tau
     jitter: float = 0.002             # +/- uniform jitter on the dead time per control tick, s

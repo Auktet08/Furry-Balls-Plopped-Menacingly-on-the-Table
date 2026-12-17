@@ -1,7 +1,7 @@
 """Read-only check of the real Lite 6 against our MuJoCo model, before Lite6Backend ever streams to it.
 
-    .venv/bin/python -m bouncer lite6-check --ip 192.168.1.185     # the real arm (nothing moves)
-    .venv/bin/python -m bouncer lite6-check --fake                 # against the test double (bouncer/robot/fake_xarm.py)
+    .venv/bin/python -m bouncer lite6-check --ip 192.168.1.185   # the real arm (nothing moves)
+    .venv/bin/python -m bouncer lite6-check --fake               # the test double (bouncer/robot/fake_xarm.py)
 
 It never moves the arm and never changes its mode, state or settings: it only connects, reads and disconnects
 (one SDK side effect we cannot avoid: on connect the SDK itself clears a pending controller *warning*, not an

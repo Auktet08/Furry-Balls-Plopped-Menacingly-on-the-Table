@@ -3,8 +3,8 @@ import math
 import numpy as np
 import pytest
 
-from bouncer.sim.command_path import CommandPath, fit_from_log
 from bouncer.config import ArmResponseConfig
+from bouncer.sim.command_path import CommandPath, fit_from_log
 
 DT = 0.004                 # control period: 250 Hz
 

@@ -4,9 +4,16 @@ import numpy as np
 import pytest
 
 from bouncer.control.ballistics import fit_arc, fit_rms, steady_bounce
-from bouncer.geometry import (PaddlePose, clip_norm, move_toward, normal_from_roll_pitch, roll_pitch_from_normal,
-                          smoothstep, tilt_angle, tilt_matrix)
-
+from bouncer.geometry import (
+    PaddlePose,
+    clip_norm,
+    move_toward,
+    normal_from_roll_pitch,
+    roll_pitch_from_normal,
+    smoothstep,
+    tilt_angle,
+    tilt_matrix,
+)
 
 # ---- geometry -------------------------------------------------------------------------------------------------------
 
