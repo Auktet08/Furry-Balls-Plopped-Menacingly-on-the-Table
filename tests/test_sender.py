@@ -7,7 +7,8 @@ import pytest
 import bouncer.vision.sender as sender_cli
 from bouncer.ball_link import UdpBallSource
 from bouncer.config import ControlConfig
-from bouncer.vision.sender import BounceVolume, VisionSender, replay, take_points
+from bouncer.vision.sender import BounceVolume, VisionSender, replay
+from bouncer.vision.track_file import take_points
 from bouncer.vision.transform import RigidTransform
 
 FACE = np.array(ControlConfig().face_nominal)

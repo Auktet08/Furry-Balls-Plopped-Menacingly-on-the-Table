@@ -141,7 +141,7 @@ def test_a_recorded_take_reads_back_through_every_reader(fake_rig, tmp_path, mon
     """The take folder is a contract (docs/architecture.md, section 5): what `track --headless --record` writes,
     `send replay`, `events` and `track --replay` read."""
     from bouncer import paths
-    from bouncer.vision import events, sender, takes
+    from bouncer.vision import events, takes, track_file
 
     state, at = fake_rig
     monkeypatch.setattr(paths, "RUNS", str(tmp_path))
@@ -151,7 +151,7 @@ def test_a_recorded_take_reads_back_through_every_reader(fake_rig, tmp_path, mon
     for name in ("track.csv", "camA.npz", "camB.npz", "events.jsonl", "report.json"):
         assert (take / name).exists(), name
 
-    T, P = sender.take_points(take)                        # send replay
+    T, P = track_file.take_points(take)                    # send replay
     err = [np.linalg.norm(p - at(tt - state["t0"])) for tt, p in zip(T, P) if tt > state["t0"]]
     assert len(err) > 150 and np.median(err) < 0.003
     T2, P2 = events.read_track(str(take))                  # bouncer events

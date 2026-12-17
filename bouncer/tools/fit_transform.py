@@ -58,7 +58,7 @@ import time
 
 import numpy as np
 
-from bouncer.vision.sender import take_points
+from bouncer.vision.track_file import take_points
 from bouncer.vision.transform import fit_from_points
 
 COLUMNS = ("tracker_x", "tracker_y", "tracker_z", "base_x", "base_y", "base_z")
