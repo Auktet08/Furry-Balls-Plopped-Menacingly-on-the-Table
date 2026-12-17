@@ -1,0 +1,328 @@
+{
+ "n": 200,
+ "seed": 0,
+ "rows": [
+  {
+   "variant": "m800-stamp-only",
+   "overrides": [
+    "camera.rate=94",
+    "camera.latency=0.043",
+    "camera.noise=0.00145"
+   ],
+   "n": 200,
+   "pass": 113,
+   "pass_rate": 0.565,
+   "failures": {
+    "walk-off": 68,
+    "apex off-band": 11,
+    "apex runaway": 4,
+    "dead ball": 2,
+    "period doubling": 2
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 22.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 1.0012153565844923,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 193
+   },
+   "runs_with_arm_clamp": 156,
+   "peak_tcp_speed": 1.1749894440947009,
+   "peak_tcp_acc": 221.26251862522125,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.549221166344653,
+    "wrist_deg": 18.885410898458417,
+    "limits_deg": 19.549349739048548,
+    "reach_m": 0.0686122941723713,
+    "inner_m": 0.1146743445415741,
+    "column_m": 0.07744493416694681
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 193
+   }
+  },
+  {
+   "variant": "m800-plus-pairing",
+   "overrides": [
+    "camera.rate=94",
+    "camera.latency=0.059",
+    "camera.noise=0.00145"
+   ],
+   "n": 200,
+   "pass": 71,
+   "pass_rate": 0.355,
+   "failures": {
+    "walk-off": 94,
+    "apex off-band": 26,
+    "period doubling": 6,
+    "dead ball": 2,
+    "apex runaway": 1
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 21.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 1.0071536128892253,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 193
+   },
+   "runs_with_arm_clamp": 164,
+   "peak_tcp_speed": 1.2830064862328945,
+   "peak_tcp_acc": 205.99857769100743,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 8.477675645482606,
+    "wrist_deg": 18.630901352919487,
+    "limits_deg": 18.4778042181865,
+    "reach_m": 0.06797631744248384,
+    "inner_m": 0.11160547105949295,
+    "column_m": 0.07750447863846771
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 193
+   }
+  },
+  {
+   "variant": "m800-plus-pairing-gui5",
+   "overrides": [
+    "camera.rate=94",
+    "camera.latency=0.064",
+    "camera.noise=0.00145"
+   ],
+   "n": 200,
+   "pass": 58,
+   "pass_rate": 0.29,
+   "failures": {
+    "walk-off": 97,
+    "apex off-band": 26,
+    "period doubling": 13,
+    "apex runaway": 6
+   },
+   "survival_s_median": 9.300250000001096,
+   "bounces_median": 19.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 1.0184241209022038,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 193
+   },
+   "runs_with_arm_clamp": 162,
+   "peak_tcp_speed": 1.1801684995572845,
+   "peak_tcp_acc": 143.3543067158227,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 8.830145662602563,
+    "wrist_deg": 16.59296598311951,
+    "limits_deg": 18.830274235306458,
+    "reach_m": 0.06823787779691515,
+    "inner_m": 0.1112935693147129,
+    "column_m": 0.07699927151271846
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 193
+   }
+  },
+  {
+   "variant": "m1280-stamp-only",
+   "overrides": [
+    "camera.rate=101",
+    "camera.latency=0.060",
+    "camera.noise=0.00109"
+   ],
+   "n": 200,
+   "pass": 85,
+   "pass_rate": 0.425,
+   "failures": {
+    "walk-off": 70,
+    "apex off-band": 28,
+    "period doubling": 11,
+    "dead ball": 5,
+    "apex runaway": 1
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 21.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 1.0088928852429464,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 200
+   },
+   "runs_with_arm_clamp": 169,
+   "peak_tcp_speed": 1.1650610383078923,
+   "peak_tcp_acc": 209.12065918460803,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.140467768854853,
+    "wrist_deg": 18.173851624744703,
+    "limits_deg": 19.140596341558744,
+    "reach_m": 0.07491584081353864,
+    "inner_m": 0.10717820122741475,
+    "column_m": 0.07735315527916692
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 200
+   }
+  },
+  {
+   "variant": "m1280-plus-pairing",
+   "overrides": [
+    "camera.rate=101",
+    "camera.latency=0.075",
+    "camera.noise=0.00109"
+   ],
+   "n": 200,
+   "pass": 56,
+   "pass_rate": 0.28,
+   "failures": {
+    "walk-off": 81,
+    "apex off-band": 42,
+    "dead ball": 10,
+    "period doubling": 7,
+    "apex runaway": 4
+   },
+   "survival_s_median": 10.0,
+   "bounces_median": 21.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 1.0215007909240266,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 200
+   },
+   "runs_with_arm_clamp": 171,
+   "peak_tcp_speed": 1.1741886387123301,
+   "peak_tcp_acc": 194.73183764710237,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 10.520252459506985,
+    "wrist_deg": 18.343110262445517,
+    "limits_deg": 20.520381032210878,
+    "reach_m": 0.07020642200247995,
+    "inner_m": 0.11191149134329542,
+    "column_m": 0.07698737710425932
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 200
+   }
+  },
+  {
+   "variant": "m640-stamp-only",
+   "overrides": [
+    "camera.rate=82",
+    "camera.latency=0.041",
+    "camera.noise=0.00182"
+   ],
+   "n": 200,
+   "pass": 64,
+   "pass_rate": 0.32,
+   "failures": {
+    "walk-off": 108,
+    "apex off-band": 21,
+    "dead ball": 6,
+    "period doubling": 1
+   },
+   "survival_s_median": 7.271499999998618,
+   "bounces_median": 15.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 0.9984794067914476,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 157
+   },
+   "runs_with_arm_clamp": 140,
+   "peak_tcp_speed": 1.2349263495515885,
+   "peak_tcp_acc": 145.39020851019578,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.625286274546953,
+    "wrist_deg": 10.312486038605003,
+    "limits_deg": 19.62541484725085,
+    "reach_m": 0.05658065619085467,
+    "inner_m": 0.11129277009475746,
+    "column_m": 0.07478881123632775
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 157
+   }
+  },
+  {
+   "variant": "m640-plus-pairing",
+   "overrides": [
+    "camera.rate=82",
+    "camera.latency=0.059",
+    "camera.noise=0.00182"
+   ],
+   "n": 200,
+   "pass": 21,
+   "pass_rate": 0.105,
+   "failures": {
+    "walk-off": 147,
+    "apex off-band": 16,
+    "dead ball": 10,
+    "period doubling": 4,
+    "apex high": 1,
+    "apex runaway": 1
+   },
+   "survival_s_median": 4.046249999999922,
+   "bounces_median": 9.0,
+   "low_energy_share": 0.335,
+   "impact_speed_ratio_median": 1.0037160453522243,
+   "runs_with_guard_action": {
+    "clamped_to_box": 0,
+    "clamped_tilt": 0,
+    "ik_failed": 0,
+    "near_singularity": 0,
+    "speed_clamped": 0,
+    "accel_clamped": 157
+   },
+   "runs_with_arm_clamp": 141,
+   "peak_tcp_speed": 1.2000981211384942,
+   "peak_tcp_acc": 137.63918637447728,
+   "envelope_violations": 0,
+   "min_margin": {
+    "elbow_deg": 9.32714387910186,
+    "wrist_deg": 17.522424829625802,
+    "limits_deg": 19.32727245180575,
+    "reach_m": 0.0703514003476054,
+    "inner_m": 0.11154869769366368,
+    "column_m": 0.07701504082321509
+   },
+   "speed_probe": {
+    "limit_m_s": 0.25,
+    "runs_over": 157
+   }
+  }
+ ],
+ "wall_s": 347.24110491600004
+}

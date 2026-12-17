@@ -1,0 +1,220 @@
+# Architecture
+
+How the bouncer's software is split, what crosses each boundary, and why. The control law itself (predictor,
+mirror law, lateral controller, shaper, guard) and its results are in `docs/control-and-simulation.md`; the choice
+not to use ROS 2 is `docs/adr/0001-ros2-evaluation.md`.
+
+## 1. What limits the design
+
+One UFACTORY Lite 6 with a paddle, two Arducam B0332 global-shutter cameras (USB 2.0, MJPG, ~105-121 fps at 800x600)
+and one Windows laptop. A hand-dropped ball is kept bouncing for 10 s.
+
+Two things decide the pass rate in simulation, and so decide the design:
+
+- **Latency from the ball to the arm.** Every millisecond between the camera's exposure and the arm's response is
+  look-ahead the predictor has to make up. Around the operating point the sim loses one to two and a half drops of
+  200 per millisecond of camera latency (section 3).
+- **Joint acceleration** (the Lite 6's datasheet 20 rad/s²): handled inside the control process by the shaper and the
+  guard, not by the architecture.
+
+So the hot path (camera to arm) has no middleware, no allocation per control tick, and nothing slow on any thread
+it passes through. Everything else (windows, recording, analysis) hangs off it and may be slow.
+
+## 2. Processes and machines
+
+```
+ Windows laptop
+ +-- vision process: python -m bouncer send live  (.venv-calib: OpenCV 4.x, aniposelib) ----------------------+
+ |  camA reader thread: read -> stamp -> gray -> detect --+                                                     |
+ |  camB reader thread: read -> stamp -> gray -> detect --+-> queue -> tracking thread: pair (camB interpolated  |
+ |                                                                   to camA's stamp, stamp offset, aliases)   |
+ |                                                                   -> triangulate -> base frame -> volume    |
+ |                                                                   -> UDP send (first listener), then takes  |
+ |  main thread: preview window (reads snapshots), keys -> pipeline commands, the camB delay-lock search       |
+ +-------------------------------------------------------------------------------------------------------------+
+            | UDP, one 48-byte datagram per point (bouncer/ball_link.py, version 2)
+            v
+ +-- control process: python -m bouncer live  (.venv: MuJoCo, xArm SDK) --------------------------------------+
+ |  one thread, 250 Hz fixed schedule: drain points -> predictor -> mirror (z) + lateral (xy, tilt) -> shaper  |
+ |  -> backend: guard (box, tilt, IK, joint limits) -> Lite 6 (xArm SDK Mode 1) | simulated arm (ghost)        |
+ +-------------------------------------------------------------------------------------------------------------+
+            | TCP, Ethernet (xArm SDK: set_servo_angle_j out, 100 Hz real-time report back)
+            v
+       Lite 6 controller
+```
+
+Two processes, not one: the vision side needs OpenCV 4 and aniposelib (which pins OpenCV below 5) and spends its
+time in camera threads and a GUI; the control side needs a quiet interpreter with its garbage collector off during
+play. A crash in one doesn't take the other down: the control process parks the paddle when points stop
+(`stale_track_s`), and the vision process never waits on the control process (fire-and-forget UDP).
+
+Where each process runs:
+
+| Option | Vision | Control | Link | Notes |
+|---|---|---|---|---|
+| **A (recommended)** | Windows | Windows | `127.0.0.1` | One `perf_counter` clock (QPC), no virtual network. Both venvs exist on the Windows copy. |
+| B | Windows | WSL2 | WSL mirrored networking: `127.0.0.1`; NAT mode: `send --host <WSL address>` and `live --bind 0.0.0.0` | Two clocks: link version 2 maps the vision process's stamps onto the control clock (section 5). |
+| C (sim at home) | replay of a take (`send replay`) | any | `127.0.0.1` | No cameras; the take's points are re-stamped onto the current clock. |
+
+## 3. Latency budget (800x600, 2 ms exposure)
+
+| Stage | Typical | Source |
+|---|---|---|
+| Exposure to frame stamp (USB, MJPG decode, driver) | ~40 ms | CAMERAS.md, `bouncer latency-check` (screen flashes) |
+| Detection in the reader thread | ~0.5 ms | CAMERAS.md (brightness detector) |
+| Pairing wait: camB's frame one interval past camA's stamp must arrive (alias candidate +1) | 1-2 camB frames, ~12-16 ms on average | `bouncer/vision/stereo.py` (Tracker3D) |
+| Window loop (before this refactor only) | 2.5 ms + half the drawing time on average, 5 ms + drawing at worst | `cv2.waitKey(5)` per loop iteration |
+| Triangulation, transform, UDP send | < 0.1 ms | `Stereo` ~0.03 ms per candidate |
+| Control tick (250 Hz) | 0-4 ms | `ControlLoop.run` |
+| Arm: dead time + servo filter | ~40 ms (assumed; fitted in the lab with `bouncer fit-lag`) | `ArmResponseConfig.lag` |
+
+The camera-mode choice (`results/20261216-220220-camera-mode-choice`) gave the sim each mode's glass-to-stamp
+latency only. With the pairing wait added (1.5 camB frame intervals at each mode's measured rate) and, for 800x600,
+an estimated 5 ms for the old window loop (`results/20261216-223507-vision-pipeline-latency`; guard and simulated arm
+at 20 rad/s², the branch defaults otherwise):
+
+| Mode | Glass-to-stamp only | + pairing wait | + pairing + 5 ms window loop |
+|---|---|---|---|
+| 800x600, 94 fps | 113/200 (43 ms) | 71/200 (59 ms) | 58/200 (64 ms) |
+| 1280x800, 101 fps | 85/200 (60 ms) | 56/200 (75 ms) | |
+| 640x480, 82 fps | 64/200 (41 ms) | 21/200 (59 ms) | |
+
+800x600 stays the best mode, but the live path as it was is worth roughly 58/200 in the sim, not 113. Taking the
+tracker off the window loop (this refactor) is worth about 13 of those drops; the pairing wait, about 40. The wait
+comes from trying camB one frame late as well as on time (the stamp-alias candidate): a point can't leave until
+camB's next frame is in. Whether that candidate earns its frame of latency on real takes is the next question for
+the tracker (not changed here).
+
+The vision process now reports each point's age at send (frame stamp to UDP send: the pairing wait and the
+processing), so the lab measures that row instead of estimating it. The sim's `camera.latency` should be the
+glass-to-stamp latency plus that age.
+
+## 4. Packages and layers
+
+```
+bouncer/
+  config.py        every setting as dataclasses with a strict JSON round-trip (ControlConfig, Lite6Config, RunConfig)
+  geometry.py      PaddlePose, rotations, small helpers                                    pure
+  scene.py         MuJoCo model of arm, clamp, paddle and ball; FK, IK, envelope, start pose  MuJoCo, no I/O
+  ball_link.py     the vision -> control contract (packet, sender, receiver, clock mapping)   network
+  results.py       result folders and JSON helpers                                         files
+  control/         the control process
+    ballistics, predictor, mirror, lateral, shaper                                         pure
+    loop.py        ControlLoop: one tick, the fixed-rate run; backend, ball source and clock are injected   pure
+    realtime.py    RealClock, process priority                                             OS
+    cycle_log.py   per-tick log, preallocated                                              files at the end
+    live.py        the command line: UDP source, real clock, backend choice, ghost viewer   wiring
+  robot/           the arm
+    backend.py     ArmBackend protocol, ArmFeedback                                        pure
+    guard.py       PoseGuard: box, tilt, IK, singularity and joint-limit checks, joint speed/acceleration clamps
+    lite6.py       Lite6Backend (xArm SDK, Mode 1)                                         hardware
+    fake_xarm.py   a test double of the SDK, used by the tests and `lite6-check --fake`
+  vision/          the vision process
+    camera.py      find, open and read the Arducams (reader threads, stamps)               hardware
+    detector.py    brightness blob detector                                                 pure (OpenCV)
+    stereo.py      Stereo (DLT + reprojection), Tracker3D, DelayLock and the delay search   pure (OpenCV, aniposelib)
+    events.py      per-bounce events from the 3D track                                      pure
+    transform.py   tracker-to-base transform, Kabsch fit                                    pure
+    pipeline.py    TrackingPipeline: the tracking thread and its listeners                  threads
+    takes.py       take recording (track.csv, raw detections, events, video), summaries, offline replay
+    preview.py     the window: views, status lines, keys                                    GUI
+    live.py        cameras + pipeline + preview (+ takes), used by `send live` and `track`
+    sender.py      the vision process's command line: bounce volume, UDP sender, replay
+  sim/             the simulator: world, simulated camera, impact law, arm response model, sim backend,
+                   one episode (run.py), studies over the standard drops (sweep.py)
+  tools/           lab and analysis commands: lite6_check, motion_test, fit_lag, fit_transform, r8_real,
+                   latency_check, cam_check, detect_tune, track3d
+tests/             unit tests, the architecture rules, the tracker equivalence test
+results/           result folders (sim studies, live runs): the evidence behind every default
+config/            tuned, machine-specific settings (detector cutoffs)
+spike/             experiments and demos; they import the package, nothing imports them
+```
+
+Layering rules, checked by `tests/test_architecture.py`:
+
+- the pure control modules and `control/loop.py` import nothing from `robot/`, `vision/`, `sim/` or `tools/`, and no
+  sockets, OpenCV or xArm SDK;
+- nothing in `bouncer/` imports from `tests/` or `spike/`, and nothing loads modules by file path;
+- `vision/` never imports `control/`, `robot/` or `sim/` (the two processes share only `ball_link.py`,
+  `config.py` and `geometry.py`);
+- only `robot/lite6.py` and the tools import the xArm SDK, and they import it inside functions, so the simulator
+  and the tests never need it.
+
+The single-writer rule for the control state (which module owns which state, and when it resets) is in
+`bouncer/control/loop.py`'s docstring.
+
+## 5. Contracts
+
+**Ball link, version 2** (`bouncer/ball_link.py`), one UDP datagram per accepted 3D point, little-endian, 48 bytes:
+
+| Field | Type | Meaning |
+|---|---|---|
+| magic | 2 bytes | `b"BL"` |
+| version | u16 | 2 |
+| seq | u32 | counts every point sent; gaps are lost packets |
+| t_cap | f64 | capture time on the **sender's** `perf_counter` clock, measured latency already taken off, s |
+| t_send | f64 | when the packet was sent, same clock, s |
+| x, y, z | 3 x f64 | ball centre in the Lite 6 base frame (z up), m |
+
+The receiver keeps the smallest (arrival - t_send) seen over the last ~5 s as the offset between the two clocks
+(that sample had the least queueing; on one machine the offset is the loopback transit, tens of microseconds) and
+hands the control loop `t_cap + offset`. A point older than `max_age_s` (0.5 s) on arrival is dropped and counted.
+Version 1 packets (no send time) are refused and counted, so an old sender can't feed stamps from another clock.
+
+**Files**
+
+| File | Written by | Read by |
+|---|---|---|
+| `results/<stamp>-<label>/config.json` (RunConfig) | every sim run and live run | `--config`; unknown keys are an error |
+| `calib/<session>/calibration.toml`, `world_frame.npz` | the anipose calibration (`docs/plans/anipose-setup.md`) | `bouncer.vision.stereo.load_calib` |
+| `calib/tracker_to_base.json` (R, t, source, rms) | `bouncer fit-transform` | `send --transform`; refused if R is not a rotation |
+| `runs/<stamp>-track3d-<label>/` (track.csv, camA/camB.npz, events.jsonl, report.json, video) | `track` / `send live` takes | `send replay`, `fit-transform --median`, `r8-real`, analysis scripts |
+| `results/<stamp>-live-<backend>/cycles.npz` | the control loop | `fit-lag` |
+| `config/detect_params.json` | `bouncer detect-tune` | the detector |
+
+## 6. Time
+
+Each process stamps with `time.perf_counter` (monotonic; QPC on Windows, CLOCK_MONOTONIC on Linux). A frame is
+stamped in its reader thread when the driver hands it over; `send --stamp-latency-ms` takes the measured
+glass-to-stamp latency off before sending, so `t_cap` estimates the exposure. The control process works only on its
+own clock: link version 2 moves every stamp onto it on arrival. The cycle log and summaries use the control clock.
+
+## 7. Threads and lifecycle
+
+Vision process: two camera reader threads (read, stamp, detect: they never block on anything but the driver), one
+tracking thread (the only thread that touches the tracker; listeners run on it in order, the UDP sender first), the
+main thread (preview window, keys, the delay-lock search every 0.5 s until it locks: it installs the result through a
+command, so the search never stalls points), and one writer thread per camera while a take records video. Start-up:
+open both cameras, then start the pipeline, then the window. Shut-down in reverse, always through `finally`.
+
+Control process: one thread. Start-up: bind the UDP port (fails before the arm moves if it is taken), connect the
+backend (the Lite 6's slow move to the start pose, then Mode 1), discard the points that queued meanwhile, run.
+`ControlLoop.run` always calls `backend.shutdown()` (state 4) and writes the cycle log, whatever ends it.
+
+## 8. Safety (software side; the e-stop is the backstop)
+
+- Guard on every target: box around the nominal face, tilt clamp, IK with joint-limit and singularity margins,
+  joint speed and acceleration limits (`robot/guard.py`).
+- The Lite 6 backend stops the arm on repeated SDK errors, a controller error, a stopped or paused state, or a target
+  far from the reported angles (`robot/lite6.py`).
+- Stale track (no point for 250 ms): the episode ends and the paddle eases to its park pose.
+- Late ticks: whole missed periods are skipped, never replayed back to back.
+- Stamps: points from another clock, or older than 0.5 s, never reach the predictor (link version 2).
+
+## 9. Configuration
+
+Control and simulation: `bouncer/config.py`, one dataclass tree; every run saves its `config.json`, and `--config` /
+`--set PATH=VALUE` load and override it. Arm connection: `Lite6Config` (IP, start speed, payload). Vision: camera mode,
+exposure and the camera port keys in `bouncer/vision/camera.py` (machine-specific: re-run `bouncer cam-check` after
+moving a camera), detector cutoffs in `config/detect_params.json`, tracker constants in `bouncer/vision/stereo.py`,
+the bounce volume and stamp latency as `send` options.
+
+## 10. Testing
+
+- `python -m pytest` runs every unit test without hardware: control modules, guard, Lite 6 backend against the fake
+  SDK, ball link over a real socket with two clocks, the tracking pipeline with fake cameras, tracker equivalence,
+  the layering rules.
+- The standard 200 drops (`python -m bouncer sweep dropset`) are the acceptance test for anything that touches the
+  control path: a structural change must leave every drop's outcome unchanged.
+- Hardware steps, in order, are `docs/lab-bringup-lite6.md`.
+- CI (`.github/workflows/ci.yml`) runs ruff and pytest on every push.
