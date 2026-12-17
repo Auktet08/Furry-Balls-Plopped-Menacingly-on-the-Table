@@ -20,6 +20,21 @@ git submodule update --init third_party/mujoco_menagerie
 .venv/bin/python -m pytest                                 # all pass, no hardware needed
 ```
 
+Cameras, on Windows in the camera venv (each command's `--help` and docstring say more):
+
+```bash
+.venv-calib/bin/pip install -e ".[vision]"                 # the package, and the camera finder by USB port
+.venv-calib/bin/python -m bouncer cam-check                # both cameras side by side: frame rate, camA left, focus
+.venv-calib/bin/python -m bouncer detect-tune              # the detector's cutoffs (config/detect_params.json)
+.venv-calib/bin/python -m bouncer latency-check            # glass-to-stamp latency: note the median for
+                                                           # send --stamp-latency-ms
+.venv-calib/bin/python -m bouncer track --headless --background --seconds 60
+```
+
+The last one is the tracker without its window: a status line every 2 s with points per second, the points' age
+at send (p50) and the tracker's cost per frame. Toss the ball through both views until the line shows
+`camB delay <x> ms` (the lock); the window (`bouncer track`) shows the same.
+
 Copy the stereo calibration (`calib/<session>`, not in git) onto the lab machine. The tracker uses the newest
 session that has `calibration.toml` and `world_frame.npz` (or `--session`), and refuses one calibrated at another
 capture mode than the cameras deliver. The cameras capture 800×600 since 2026-12-16 and the earlier sessions were
@@ -114,9 +129,10 @@ Put the chosen value into the saved config with the fitted lag.
 
 ## 4. Camera-to-base transform
 
-Follow the procedure in `bouncer/tools/fit_transform.py`'s docstring: a ball resting in a ring on the face at 6–10 arm poses,
-a 2 s track3d take at each, its median point (`bouncer fit-transform --median`), and the base point from the model's FK.
-Expect an rms of 1–3 mm. Then check one more pose against `bouncer send`'s "first point sent" line.
+Follow the procedure in `bouncer/tools/fit_transform.py`'s docstring: a ball resting in a ring on the face at 6–10
+arm poses, a 2 s take at each (`bouncer track`, SPACE starts and stops it), its median point (`bouncer fit-transform
+--median`), and the base point from the model's FK. Expect an rms of 1–3 mm. Then check one more pose against
+`bouncer send`'s "first point sent" line.
 
 ## 5. Ghost run: real ball, simulated arm
 
@@ -126,7 +142,10 @@ Expect an rms of 1–3 mm. Then check one more pose against `bouncer send`'s "fi
 ```
 
 Drop balls by hand over the paddle position. The viewer shows the arm the controller would drive. The run folder's
-summary counts episodes and lost points (0 lost expected).
+summary counts episodes and lost points (0 lost expected). Add `--stamp-latency-ms <latency-check median>` to `send`,
+and `--headless` to run the tracker without its window. When `send` stops it prints the points' age at send (p50,
+p99): the sim's `camera.latency` for this setup is the glass-to-stamp latency plus that p50
+(docs/architecture.md, section 3).
 
 ## 6. Bouncing
 

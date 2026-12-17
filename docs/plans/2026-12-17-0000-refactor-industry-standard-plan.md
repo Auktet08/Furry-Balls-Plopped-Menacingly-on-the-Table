@@ -89,6 +89,23 @@ Python. This plan is the refactor that follows from it.
 - **U8 Review.** One correctness pass over the whole diff (done in this session: subagents need the user's consent),
   fixes, re-run of tests and the 200 drops.
 
+## Progress (2026-12-17, overnight)
+
+| Unit | Commit | Status |
+|---|---|---|
+| U0 Evidence | (results folders) | Done. Pairing wait: 113 -> 71/200 at 800x600; with the old window loop 58/200 (`results/20261216-223507-vision-pipeline-latency`). Drop-set baseline 141/200. |
+| U1 Plan and architecture | a4b4c62 | Done. |
+| U2 Ball link version 2 | 3d630b8 | Done; cherry-picks onto `refactor/arch-combined` on its own. |
+| U3 Package | 599fa97 | Done. 200 drops identical, drop by drop. |
+| U4 Vision into the package | 67e0a28 | Done. Golden test against the original tracker (`tests/data/tracker_golden.npz`). Behaviour changes: the default calibration is the newest complete session (was a fixed 2026-12-13 one); a calibration at another capture mode is refused. |
+| U5 Tracking thread | adafbda | Done, with `--headless`. Fake cameras end to end: age at send p50 ~10 ms (pairing wait included). |
+| U6 Lint, logging, CI | ef7aa27 | Done. CI replayed locally on a fresh clone (Python 3.12, pip): ruff clean, all tests pass. |
+| U7 Docs | (this commit) | Done. |
+| U8 Review | | See the commit after this one. |
+
+Not verified here (no hardware on this machine): everything in the last section, and the CI workflow on GitHub
+itself (its steps were run locally).
+
 ## Out of scope
 
 - ROS 2 packages (see the ADR for the bridge path).

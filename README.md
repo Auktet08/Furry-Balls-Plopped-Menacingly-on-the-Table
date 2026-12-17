@@ -59,18 +59,53 @@ get them). Documents refer to these paths as they are on the development machine
 git clone --recurse-submodules <this repo>
 python3.12 -m venv .venv
 .venv/bin/pip install -e ".[control,dev]"        # numpy, MuJoCo, PyYAML, xArm SDK, pytest, ruff
-.venv/bin/pip install opencv-python              # for --video and the spike scripts (headless on a server)
+.venv/bin/pip install opencv-python              # for --video, the tracker tests and the spike scripts
+                                                 # (opencv-python-headless on a server)
 .venv/bin/python -m pytest                       # unit tests, no hardware needed
 .venv/bin/python -m bouncer sim --label try      # one simulated bounce episode on the Lite 6
 .venv/bin/python -m bouncer                      # every command
 ```
 
 The camera venv (`.venv-calib`, Python 3.12 with aniposelib and OpenCV 4) is set up as in
-`docs/plans/anipose-setup.md`; add the package to it with `.venv-calib/bin/pip install -e .` (numpy only). On
-Windows `.venv/bin/python` is `.venv\Scripts\python`.
+`docs/plans/anipose-setup.md`; add the package to it with `.venv-calib/bin/pip install -e ".[vision]"` (numpy and
+cv2-enumerate-cameras, which finds the Arducams by USB port on Windows). On Windows `.venv/bin/python` is
+`.venv\Scripts\python`.
 
 Developed with Python 3.12-3.14, MuJoCo 4.1.0 and NumPy 2.5 on an Apple Silicon Mac, then on the lab machine's
 Windows and WSL2. The Menagerie submodule is the whole repository; the sim needs only `ufactory_lite6/`.
+
+## Commands
+
+Every command is `python -m bouncer <command>` (or `bouncer <command>` once installed); `--help` lists its options.
+
+| Where | Command | What it does |
+|---|---|---|
+| control process (`.venv`) | `live` | The 250 Hz control loop: ball points in over UDP, paddle poses to the Lite 6 or the simulated ghost arm |
+| | `motion-test` | A scripted paddle motion through the same loop, no ball (first motions, lag and acceleration probes) |
+| | `lite6-check` | Read-only checks of the real arm against the model (`--fake` for the test double) |
+| | `fit-lag` | The arm's lag from a cycle log, as config overrides |
+| vision process (`.venv-calib`) | `send` | The vision sender: `send live` runs the tracker and sends its points; `send replay` plays a recorded take |
+| | `track` | The stereo tracker alone: window or `--headless`, takes, `--replay` of a saved take |
+| | `cam-check` | Both cameras side by side: frame rate, order, focus |
+| | `detect-tune` | Tune the ball detector's cutoffs (saved to `config/detect_params.json`) |
+| | `latency-check` | The cameras' glass-to-stamp latency, from screen flashes |
+| | `events` | Per-bounce events (impact, apex, drift) from a take |
+| | `fit-transform` | The tracker-to-base transform from paired points |
+| simulation (`.venv`) | `sim` | One simulated bounce episode (`--view`, video) |
+| | `sweep` | Studies over the standard drops: `sweep dropset` is the regression test for the control path |
+| | `r8-real` | The predictor on recorded real flights against the sim's camera model |
+
+## Development
+
+```bash
+.venv/bin/python -m pytest                                  # unit tests, the layering rules, the tracker golden test
+.venv/bin/ruff check bouncer tests                          # lint (pyproject.toml); no reformatter
+SIM_PROCS=16 .venv/bin/python -m bouncer sweep dropset      # the 200 standard drops: 141/200 at the defaults
+```
+
+CI (`.github/workflows/ci.yml`) runs the first two on every push. A change to the control path must also leave the
+200 drops unchanged, drop by drop (compare `runs.json` with the last result folder). The layering rules
+(`docs/architecture.md`, section 4) are checked by `tests/test_architecture.py`.
 
 ## License
 

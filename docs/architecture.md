@@ -24,20 +24,21 @@ it passes through. Everything else (windows, recording, analysis) hangs off it a
 
 ```
  Windows laptop
- +-- vision process: python -m bouncer send live  (.venv-calib: OpenCV 4.x, aniposelib) ----------------------+
- |  camA reader thread: read -> stamp -> gray -> detect --+                                                     |
+ +-- vision process: python -m bouncer send live  (.venv-calib: OpenCV 4.x, aniposelib) -------------------------+
+ |  camA reader thread: read -> stamp -> gray -> detect --+                                                      |
  |  camB reader thread: read -> stamp -> gray -> detect --+-> queue -> tracking thread: pair (camB interpolated  |
- |                                                                   to camA's stamp, stamp offset, aliases)   |
- |                                                                   -> triangulate -> base frame -> volume    |
- |                                                                   -> UDP send (first listener), then takes  |
- |  main thread: preview window (reads snapshots), keys -> pipeline commands, the camB delay-lock search       |
- +-------------------------------------------------------------------------------------------------------------+
+ |                                                                   to camA's stamp, stamp offset, aliases)     |
+ |                                                                   -> triangulate -> base frame -> volume      |
+ |                                                                   -> UDP send (first listener), then takes    |
+ |  delay-search thread: camB's stamp offset from copies of the detections, until it locks                       |
+ |  main thread: preview window (reads snapshots; keys -> pipeline commands) or the headless status loop         |
+ +---------------------------------------------------------------------------------------------------------------+
             | UDP, one 48-byte datagram per point (bouncer/ball_link.py, version 2)
             v
- +-- control process: python -m bouncer live  (.venv: MuJoCo, xArm SDK) --------------------------------------+
- |  one thread, 250 Hz fixed schedule: drain points -> predictor -> mirror (z) + lateral (xy, tilt) -> shaper  |
- |  -> backend: guard (box, tilt, IK, joint limits) -> Lite 6 (xArm SDK Mode 1) | simulated arm (ghost)        |
- +-------------------------------------------------------------------------------------------------------------+
+ +-- control process: python -m bouncer live  (.venv: MuJoCo, xArm SDK) -----------------------------------------+
+ |  one thread, 250 Hz fixed schedule: drain points -> predictor -> mirror (z) + lateral (xy, tilt) -> shaper    |
+ |  -> backend: guard (box, tilt, IK, joint limits) -> Lite 6 (xArm SDK Mode 1) | simulated arm (ghost)          |
+ +---------------------------------------------------------------------------------------------------------------+
             | TCP, Ethernet (xArm SDK: set_servo_angle_j out, 100 Hz real-time report back)
             v
        Lite 6 controller
@@ -118,12 +119,12 @@ bouncer/
     pipeline.py    TrackingPipeline: the tracking thread and its listeners                  threads
     takes.py       take recording (track.csv, raw detections, events, video), summaries, offline replay
     preview.py     the window: views, status lines, keys                                    GUI
-    live.py        cameras + pipeline + preview (+ takes), used by `send live` and `track`
+    live.py        cameras + pipeline + preview or headless loop (+ takes), used by `send live` and `track`
     sender.py      the vision process's command line: bounce volume, UDP sender, replay
   sim/             the simulator: world, simulated camera, impact law, arm response model, sim backend,
                    one episode (run.py), studies over the standard drops (sweep.py)
   tools/           lab and analysis commands: lite6_check, motion_test, fit_lag, fit_transform, r8_real,
-                   latency_check, cam_check, detect_tune, track3d
+                   latency_check, cam_check, detect_tune
 tests/             unit tests, the architecture rules, the tracker equivalence test
 results/           result folders (sim studies, live runs): the evidence behind every default
 config/            tuned, machine-specific settings (detector cutoffs)
@@ -185,11 +186,15 @@ own clock: link version 2 moves every stamp onto it on arrival. The cycle log an
 
 ## 7. Threads and lifecycle
 
-Vision process: two camera reader threads (read, stamp, detect: they never block on anything but the driver), one
-tracking thread (the only thread that touches the tracker; listeners run on it in order, the UDP sender first), the
-main thread (preview window, keys, the delay-lock search every 0.5 s until it locks: it installs the result through a
-command, so the search never stalls points), and one writer thread per camera while a take records video. Start-up:
-open both cameras, then start the pipeline, then the window. Shut-down in reverse, always through `finally`.
+Vision process (`bouncer/vision/pipeline.py`): two camera reader threads (read, stamp, detect: they never block on
+anything but the driver), one tracking thread (the only thread that touches the tracker, the delay lock, the bounce
+events and the take; listeners run on it in order, the UDP sender first), one delay-search thread (every 0.5 s until
+the lock, on copies of the detections; the tracking thread installs its verdict, so the search never stalls a point),
+the main thread (the preview window, or with `--headless` a status line every 2 s), and one writer thread per camera
+while a take records video. Other threads change the tracker's state only through commands on the tracking thread's
+queue, in order with the detections, so a take holds exactly what came between its start and stop. If the tracking
+thread fails, the main loop sees it and exits. Start-up: open both cameras, then start the pipeline, then the window.
+Shut-down in reverse (a take still recording is saved), always through `finally`.
 
 Control process: one thread. Start-up: bind the UDP port (fails before the arm moves if it is taken), connect the
 backend (the Lite 6's slow move to the start pose, then Mode 1), discard the points that queued meanwhile, run.
@@ -213,6 +218,9 @@ exposure and the camera port keys in `bouncer/vision/camera.py` (machine-specifi
 moving a camera), detector cutoffs in `config/detect_params.json`, tracker constants in `bouncer/vision/stereo.py`,
 the bounce volume and stamp latency as `send` options.
 
+Logging: library modules log through `logging.getLogger(__name__)`; `bouncer <command>` sets up logging once (INFO and
+up, on stderr), and a command's own results (status lines, summaries) are printed on stdout.
+
 ## 10. Testing
 
 - `python -m pytest` runs every unit test without hardware: control modules, guard, Lite 6 backend against the fake
@@ -221,7 +229,9 @@ the bounce volume and stamp latency as `send` options.
 - The standard 200 drops (`python -m bouncer sweep dropset`) are the acceptance test for anything that touches the
   control path: a structural change must leave every drop's outcome unchanged.
 - Hardware steps, in order, are `docs/lab-bringup-lite6.md`.
-- CI (`.github/workflows/ci.yml`) runs ruff and pytest on every push.
+- CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.12 and 3.14 on every push and pull request,
+  with only the Lite 6 folder of the menagerie submodule. The 200 drops are not in CI (about a minute on 16 cores):
+  run them by hand for any change to the control path.
 
 ## 11. Where the old files went
 
