@@ -98,6 +98,38 @@ def test_headless_tracker_sends_points_on_the_ball(fake_rig, capsys):
     assert "points/s" in capsys.readouterr().out
 
 
+def test_the_live_tracker_runs_the_callers_detector_and_event_finder(fake_rig):
+    """LiveTracker takes its detector and event finder from the caller (any task's), one detector per camera."""
+    calls = collections.Counter()
+
+    class CountingDetector:
+        def __init__(self, i):
+            self.i, self.inner = i, live_mod.BallDetector(live_mod.DetectParams())
+
+        def __call__(self, gray):
+            calls[self.i] += 1
+            return self.inner(gray)
+
+        def set_background(self, gray):
+            self.inner.set_background(gray)
+
+    class EveryPoint:
+        def add(self, t, p):
+            return [{"type": "point", "t": t}]
+
+    tracker = live_mod.LiveTracker("fake-session", b_delay=0.0, detector_factory=CountingDetector,
+                                   events=EveryPoint)
+    try:
+        time.sleep(0.8)
+        tracker.check()
+        snap = tracker.pipeline.snapshot()
+    finally:
+        tracker.close()
+    assert sorted(tracker.dets) == [0, 1] and all(isinstance(d, CountingDetector) for d in tracker.dets.values())
+    assert calls[0] > 30 and calls[1] > 30
+    assert snap["points"] > 0 and snap["last_events"]["point"]["t"] > 0
+
+
 def test_a_calibration_for_another_mode_is_refused_and_the_cameras_closed(fake_rig):
     state, _ = fake_rig
     state["mode"] = (1280, 800)

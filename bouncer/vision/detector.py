@@ -1,4 +1,4 @@
-"""Find a white ping-pong ball by brightness.
+"""Find a white ping-pong ball by brightness; and what any detector promises the cameras and the tracker (Detector).
 
 The cameras are monochrome, so the detector keeps pixels brighter than a cutoff, cleans up specks, and picks
 the roundest blob of a plausible size. Its centre comes from the blob's image moments, which gives sub-pixel
@@ -11,6 +11,7 @@ The settings are tuned on both cameras with `bouncer detect-tune` and kept in co
 import json
 import math
 from dataclasses import asdict, dataclass
+from typing import Protocol, runtime_checkable
 
 import cv2
 
@@ -37,6 +38,19 @@ class DetectParams:
         PARAMS_FILE.write_text(json.dumps(asdict(self), indent=2) + "\n")
 
 
+@runtime_checkable
+class Detector(Protocol):
+    """What a camera's reader thread runs on every frame (bouncer/vision/camera.py `process`): a grey image in, (a
+    detection or None, a mask for the window) out. A detection is anything with u and v, its image point in px
+    (Detection below); the tracker reads only those. One detector per camera, made by the caller
+    (bouncer/vision/live.py LiveTracker's detector_factory). set_background(gray) gives it a frame of what to ignore,
+    set_background(None) makes it forget it; a detector with no use for one may do nothing."""
+
+    def __call__(self, gray): ...
+
+    def set_background(self, gray): ...
+
+
 @dataclass
 class Detection:
     u: float      # ball centre, px from the left
@@ -46,7 +60,8 @@ class Detection:
 
 
 class BallDetector:
-    """Callable(gray) -> (Detection or None, mask). One per camera, because each has its own background."""
+    """A Detector: callable(gray) -> (Detection or None, mask). One per camera, because each has its own
+    background."""
 
     def __init__(self, params):
         self.p = params

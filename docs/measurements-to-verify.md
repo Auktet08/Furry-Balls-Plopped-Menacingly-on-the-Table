@@ -42,7 +42,7 @@ before then.
 | What | Value in the code | Where | Status |
 |---|---|---|---|
 | Paddle and clamp dimensions | Typical paddle sizes; the clamp is a design, not built | `bouncer/scene.py` (`PADDLE`, `CLAMP`, `LAYOUT`) | Unverified |
-| Paddle payload | 0.25 kg at 120 mm along the tool axis | `bouncer/config.py` (`Lite6Config.payload_kg`, `payload_com_mm`) | Unverified |
+| Paddle payload | 0.25 kg at 120 mm along the tool axis | `bouncer/config.py` (`Lite6Config.payload_kg`, `payload_com_mm`), put into the paddle's `Tool` by `bouncer/bounce/paddle.py` | Unverified |
 | Working pose | Face centre (0, 0.40, 0.25) m in the base frame, handle at 45 deg | `bouncer/bounce/config.py` (`ControlConfig.face_nominal`, `handle_heading_deg`) | Chosen in simulation; where it lands in the cell depends on the base-frame row above |
 | Ball and restitution | 20 mm radius; e_n 0.85 | `bouncer/bounce/config.py` (`ControlConfig.ball_radius`, `PhysicsConfig.e_n`) | e_n is a placeholder until measured on the paddle |
 

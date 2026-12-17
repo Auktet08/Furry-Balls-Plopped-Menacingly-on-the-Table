@@ -6,6 +6,7 @@ import pytest
 from bouncer.bounce.control.ballistics import fit_arc, fit_rms, steady_bounce
 from bouncer.geometry import (
     PaddlePose,
+    Pose,
     clip_norm,
     move_toward,
     normal_from_roll_pitch,
@@ -16,6 +17,50 @@ from bouncer.geometry import (
 )
 
 # ---- geometry -------------------------------------------------------------------------------------------------------
+
+def test_pose_from_axes_is_a_right_handed_frame_with_x_across_the_tool_axis():
+    pose = Pose.from_axes([0.1, 0.4, 0.2], [0.2, -0.1, 1.0], [1.0, 0.5, 0.3])
+    R = pose.rotation
+    np.testing.assert_allclose(R.T @ R, np.eye(3), atol=1e-12)
+    assert np.linalg.det(R) == pytest.approx(1.0)
+    np.testing.assert_allclose(pose.tool_axis, np.array([0.2, -0.1, 1.0]) / np.linalg.norm([0.2, -0.1, 1.0]))
+    assert pose.heading @ pose.tool_axis == pytest.approx(0.0, abs=1e-12)
+    assert pose.heading @ [1.0, 0.5, 0.3] > 0
+    with pytest.raises(ValueError, match="parallel"):
+        Pose.from_axes([0, 0, 0], [0, 0, 1], [0, 0, 2])
+
+
+def test_pose_is_read_only_and_checks_its_shapes():
+    pose = Pose([0, 0, 0], np.eye(3))
+    with pytest.raises(ValueError):
+        pose.position[0] = 1.0
+    with pytest.raises(ValueError, match="shape"):
+        Pose([0, 0], np.eye(3))
+
+
+@pytest.mark.parametrize("n", [[0.3, 0.1, 1.0], [0.0, 0.0, -1.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]])
+def test_with_tool_axis_turns_only_the_tool_axis_and_keeps_the_frame_rigid(n):
+    pose = Pose.from_axes([0.1, 0.2, 0.3], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
+    turned = pose.with_tool_axis(n)
+    np.testing.assert_allclose(turned.tool_axis, np.array(n) / np.linalg.norm(n), atol=1e-12)
+    np.testing.assert_allclose(turned.rotation.T @ turned.rotation, np.eye(3), atol=1e-12)
+    np.testing.assert_allclose(turned.position, pose.position)
+    np.testing.assert_allclose(turned.as_matrix()[:3, :3], turned.rotation)
+
+
+def test_a_paddle_pose_offers_what_the_guard_reads_and_converts_to_a_pose():
+    pp = PaddlePose(0.1, 0.4, 0.25, 0.05, -0.08, 1.2)
+    np.testing.assert_array_equal(pp.tool_axis, pp.normal)
+    np.testing.assert_array_equal(pp.heading, pp.handle_direction)
+    pose = pp.to_pose()
+    np.testing.assert_allclose(pose.position, pp.position)
+    np.testing.assert_allclose(pose.tool_axis, pp.normal, atol=1e-12)
+    h = pp.handle_direction - (pp.handle_direction @ pp.normal) * pp.normal
+    np.testing.assert_allclose(pose.heading, h / np.linalg.norm(h), atol=1e-12)
+    n = normal_from_roll_pitch(-0.02, 0.07)
+    np.testing.assert_allclose(pp.with_tool_axis(n).normal, n, atol=1e-12)
+    assert pp.with_tool_axis(n).yaw == pp.yaw
+
 
 def test_positive_pitch_tips_the_normal_toward_plus_x_and_positive_roll_toward_minus_y():
     assert normal_from_roll_pitch(0.0, 0.1)[0] > 0

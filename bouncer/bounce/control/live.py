@@ -27,10 +27,13 @@ def build_backend(kind, cfg, arm, q_start, ip=None):
     if kind == "sim":
         from bouncer.bounce.sim.backend import MuJoCoSimBackend
         return MuJoCoSimBackend(cfg.control, cfg.arm, arm, q_start, np.random.default_rng(cfg.seed))
+    from bouncer.bounce.paddle import guard_limits, paddle_tool
     from bouncer.config import Lite6Config
     from bouncer.robot.lite6 import Lite6Backend
     lite6_cfg = Lite6Config(ip=ip) if ip else Lite6Config()
-    backend = Lite6Backend(cfg.control, lite6_cfg, arm, q_start)
+    ctl = cfg.control
+    backend = Lite6Backend(lite6_cfg, arm, paddle_tool(arm, lite6_cfg), ctl.guard,
+                           guard_limits(ctl.guard, ctl.face_nominal), q_start)
     backend.connect()                 # enables the arm, sets payload and TCP, moves slowly to q_start, Mode 1
     return backend
 

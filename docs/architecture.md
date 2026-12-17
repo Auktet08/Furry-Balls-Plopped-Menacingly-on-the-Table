@@ -95,27 +95,32 @@ glass-to-stamp latency plus that age.
 ```
 bouncer/
   config.py        settings every task shares (GuardConfig, Lite6Config) and their strict JSON round-trip
-  geometry.py      PaddlePose, rotations, small helpers                                    pure
+  geometry.py      Pose (any tool's TCP), PaddlePose, rotations, small helpers             pure
   scene.py         MuJoCo model of arm, clamp, paddle and ball; FK, IK, envelope, start pose  MuJoCo, no I/O
   results.py       result folders and JSON helpers                                         files
   robot/           the arm (task-neutral layer)
-    backend.py     ArmBackend protocol, ArmFeedback                                        pure
-    guard.py       PoseGuard: box, tilt, IK, singularity and joint-limit checks, joint speed/acceleration clamps
-    lite6.py       Lite6Backend (xArm SDK, Mode 1)                                         hardware
+    backend.py     ArmBackend protocol (send_tcp_pose; send_pose_guarded, bounce's adapter), ArmFeedback   pure
+    guard.py       GuardLimits (the task's box and tool-axis limit); PoseGuard: limits, IK, singularity and
+                   joint-limit checks, joint speed/acceleration clamps
+    tool.py        Tool: what is on the flange (TCP offset, payload)                       pure
+    lite6.py       Lite6Backend (xArm SDK, Mode 1): takes a Tool and the task's GuardLimits  hardware
     fake_xarm.py   a test double of the SDK, used by the tests and `lite6-check --fake`
   vision/          the cameras and the stereo tracker (task-neutral layer)
     camera.py      find, open and read the Arducams (reader threads, stamps)               hardware
-    detector.py    brightness blob detector                                                 pure (OpenCV)
-    stereo.py      Stereo (DLT + reprojection), Tracker3D, DelayLock and the delay search   pure (OpenCV, aniposelib)
+    detector.py    Detector protocol; the brightness ball detector                          pure (OpenCV)
+    stereo.py      Stereo (DLT + reprojection, locate_static for a still object), Tracker3D, DelayLock and the
+                   delay search                                                             pure (OpenCV, aniposelib)
     events.py      per-bounce events from the 3D track                                      pure
     transform.py   tracker-to-base transform, Kabsch fit                                    pure
-    pipeline.py    TrackingPipeline: the tracking thread and its listeners                  threads
+    pipeline.py    TrackingPipeline: the tracking thread, its listeners, the caller's event finder   threads
     takes.py       take recording (track.csv, raw detections, events, video), summaries, offline replay
     track_file.py  a take's accepted points from track.csv, without OpenCV                  files
     preview.py     the window: views, status lines, keys                                    GUI
-    live.py        cameras + pipeline + preview or headless loop (+ takes), used by `send live` and `track`
+    live.py        cameras + pipeline + preview or headless loop (+ takes), used by `send live` and `track`;
+                   LiveTracker takes its detector and event finder from the caller
   bounce/          the bounce task
     config.py      bounce's settings: ControlConfig (the control process), RunConfig (one simulated episode)
+    paddle.py      the paddle as the arm's tool: its GuardLimits and its Tool, for both backends
     ball_link.py   the vision -> control contract (packet, sender, receiver, clock mapping)   network
     sender.py      the vision process's command line: bounce volume, UDP sender, replay
     control/       the control process
@@ -142,9 +147,10 @@ workspace_bounds/  the cell: CAD, bounds.yaml, generated meshes (meshes/, not in
 
 Two tasks share the arm and the cameras: bounce (`bounce/`) and pick-and-place (`pickplace/`). They sit
 on `robot/`, `vision/` and the shared modules, and never import each other; what both need moves down a layer.
-`robot/` and `vision/` were written for the bounce task and still carry its assumptions (a `PaddlePose` interface,
-a guard box around the bounce point, a ball-only tracker); pick-and-place doesn't use them yet. `CLAUDE.md`
-section 4 lists that debt and its targets.
+`robot/` and `vision/` were written for the bounce task. Since phase 0's U5 their interfaces take any task's
+pose, tool and guard limits, and the tracker takes its detector and event finder from its caller (section 5); what
+still assumes bounce (the paddle adapter, the ball detector and events living in `vision/`, the guard's box settings
+in `GuardConfig`) is listed with its targets in `CLAUDE.md` section 4. Pick-and-place doesn't use them yet.
 
 The import rules are listed once, in `CLAUDE.md` section 2, and `tests/test_architecture.py` checks them (it reads
 every module's imports with `ast`). Why each one holds, by its number there:
@@ -173,6 +179,32 @@ The single-writer rule for the control state (which module owns which state, and
 `bouncer/bounce/control/loop.py`'s docstring.
 
 ## 5. Contracts
+
+**The arm** (`bouncer/robot/backend.py`), what every backend promises a task; `tests/test_arm_backend_contract.py`
+runs the same suite against the simulated arm and the Lite 6 backend on the fake SDK.
+
+- `send_tcp_pose(pose, dt) -> ArmFeedback`: `pose` is a `geometry.Pose`, the TCP's position (base frame, m) and
+  rotation (columns: the TCP's x, y, z axes; z is the tool axis). The guard clamps it into the task's `GuardLimits`
+  (a box for the TCP, and a cone for the tool axis around a reference direction), solves the IK, rejects unsafe
+  solutions and limits each joint step; the feedback carries the streamed joint target, the arm's latest angles,
+  the guard's flags and the backend's status code.
+- `send_pose_guarded(paddle_pose, dt)`: the bounce task's call. A `PaddlePose` has the members the guard reads
+  (`position`, `tool_axis`, `heading`, `with_position`, `with_tool_axis`), so it goes through `send_tcp_pose` as it
+  is, with the bounce code's arithmetic unchanged.
+- `shutdown()`: stop the arm; safe twice.
+- The task supplies its `GuardLimits` and, for the real arm, its `Tool` (TCP offset in the flange frame, payload):
+  bounce builds both in `bouncer/bounce/paddle.py`.
+
+**The tracker** (`bouncer/vision/`), what it promises a task; `tests/test_vision_contracts.py` checks it on the
+synthetic stereo rig.
+
+- A detector meets `vision/detector.py` `Detector`: `detector(gray) -> (detection or None, mask)`, a detection
+  having `u, v` (px), and `set_background(gray or None)`. `LiveTracker` takes a factory for one per camera.
+- `TrackingPipeline(..., events=factory)`: the task's event finder, `add(t, p) -> [event dicts with "type", "t"]`,
+  fed every accepted point; its events go to takes and to `snapshot()["last_events"]`. None: no events.
+- `Stereo.locate_static(uvs_a, uvs_b) -> StaticFix`: a still object from any number of each camera's frames, with
+  no time sync (each camera's median point, triangulated): the point, its reprojection error, the counts used, and
+  each camera's spread (how far its detections wander; large means the object moved).
 
 **Ball link, version 2** (`bouncer/bounce/ball_link.py`), one UDP datagram per accepted 3D point, little-endian,
 48 bytes:
@@ -230,8 +262,9 @@ backend (the Lite 6's slow move to the start pose, then Mode 1), discard the poi
 
 ## 8. Safety (software side; the e-stop is the backstop)
 
-- Guard on every target: box around the nominal face, tilt clamp, IK with joint-limit and singularity margins,
-  joint speed and acceleration limits (`robot/guard.py`).
+- Guard on every target: the task's workspace box and tool-axis limit (bounce's: a box around the nominal face and
+  a tilt from +z, `bounce/paddle.py`), IK with joint-limit and singularity margins, joint speed and acceleration
+  limits (`robot/guard.py`).
 - The Lite 6 backend stops the arm on repeated SDK errors, a controller error, a stopped or paused state, or a target
   far from the reported angles (`robot/lite6.py`).
 - Stale track (no point for 250 ms): the episode ends and the paddle eases to its park pose.
@@ -242,7 +275,9 @@ backend (the Lite 6's slow move to the start pose, then Mode 1), discard the poi
 
 Bounce's control and simulation: `bouncer/bounce/config.py`, one dataclass tree; every run saves its `config.json`, and
 `--config` / `--set PATH=VALUE` load and override it. Shared with every task (`bouncer/config.py`): the guard
-(`GuardConfig`), the arm connection (`Lite6Config`: IP, start speed, payload) and the JSON machinery. Vision: camera
+(`GuardConfig`; its box and tilt fields are bounce's, turned into `GuardLimits` by `bounce/paddle.py`), the arm
+connection (`Lite6Config`: IP, start speed, payload; the payload is the paddle's, put into its `Tool` the same way)
+and the JSON machinery. Vision: camera
 mode, exposure and the camera port keys in `bouncer/vision/camera.py` (machine-specific: re-run `bouncer cam-check` after
 moving a camera), detector cutoffs in `config/detect_params.json`, tracker constants in `bouncer/vision/stereo.py`,
 the bounce volume and stamp latency as `send` options.
@@ -253,8 +288,8 @@ up, on stderr), and a command's own results (status lines, summaries) are printe
 ## 10. Testing
 
 - `python -m pytest` runs every unit test without hardware: control modules, guard, Lite 6 backend against the fake
-  SDK, ball link over a real socket with two clocks, the tracking pipeline with fake cameras, tracker equivalence,
-  the layering rules.
+  SDK, the arm and tracker contracts (section 5), ball link over a real socket with two clocks, the tracking pipeline
+  with fake cameras, tracker equivalence, the layering rules.
 - The standard 200 drops (`python -m bouncer sweep dropset`) are the acceptance test for anything that touches the
   control path: a structural change must leave every drop's outcome unchanged.
 - Hardware steps, in order, are `docs/lab-bringup-lite6.md`.

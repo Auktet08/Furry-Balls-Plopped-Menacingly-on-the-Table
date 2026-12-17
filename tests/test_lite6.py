@@ -8,6 +8,7 @@ import pytest
 
 from bouncer import scene
 from bouncer.bounce.config import ControlConfig, PhysicsConfig
+from bouncer.bounce.paddle import guard_limits, paddle_tool
 from bouncer.config import Lite6Config
 from bouncer.geometry import make_pose
 from bouncer.robot.fake_xarm import FakeXArmAPI
@@ -29,11 +30,17 @@ def q_start(arm):
     return scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
 
 
+def new_backend(arm, q_start, lite6_cfg, factory):
+    """A Lite6Backend with the paddle and the bounce task's guard limits, as live.py builds it."""
+    return Lite6Backend(lite6_cfg, arm, paddle_tool(arm, lite6_cfg), CFG.guard,
+                        guard_limits(CFG.guard, CFG.face_nominal), q_start, xarm_api_factory=factory)
+
+
 def make(arm, q_start, fake=None, **lite6):
     """(backend, fake): a backend whose factory returns the fake, standing at REST_DEG, no start-up pauses."""
     fake = fake if fake is not None else FakeXArmAPI("10.0.0.1", is_radian=True)
     fake.place(np.radians(REST_DEG))
-    backend = Lite6Backend(CFG, Lite6Config(ip="10.0.0.1", **lite6), arm, q_start, xarm_api_factory=lambda ip: fake)
+    backend = new_backend(arm, q_start, Lite6Config(ip="10.0.0.1", **lite6), lambda ip: fake)
     backend._sleep = lambda s: None
     backend._clock = ticking_clock(CFG.dt)            # sends arrive on schedule, however fast the test runs
     return backend, fake
@@ -156,7 +163,7 @@ def test_refuses_to_stream_when_the_report_thread_is_stale(arm, q_start):
 def test_an_unreachable_arm_is_a_clear_error(arm, q_start):
     def unreachable(ip):
         raise Exception("connect socket failed")       # what the SDK's constructor raises
-    backend = Lite6Backend(CFG, Lite6Config(ip="10.9.9.9"), arm, q_start, xarm_api_factory=unreachable)
+    backend = new_backend(arm, q_start, Lite6Config(ip="10.9.9.9"), unreachable)
     with pytest.raises(RuntimeError, match="could not connect to the arm at 10.9.9.9"):
         backend.connect()
     assert backend.api is None
@@ -284,7 +291,7 @@ def test_an_arm_that_does_not_follow_stops_the_run(arm, q_start):
 # -- shutdown ----------------------------------------------------------------------------------------------------------
 def test_shutdown_before_connect_does_nothing(arm, q_start):
     built = []
-    backend = Lite6Backend(CFG, Lite6Config(), arm, q_start, xarm_api_factory=lambda ip: built.append(ip))
+    backend = new_backend(arm, q_start, Lite6Config(), lambda ip: built.append(ip))
     backend.shutdown()
     backend.shutdown()
     assert built == []

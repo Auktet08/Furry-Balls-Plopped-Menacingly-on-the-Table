@@ -1,19 +1,82 @@
 """Small geometry helpers shared by the controllers, the guard and the backends.
 
-The paddle pose is six numbers in the Lite 6 base frame:
+A tool pose, for any tool (Pose): the TCP's position in the Lite 6 base frame (m) and its orientation, a rotation
+matrix whose columns are the TCP frame's x, y and z axes in the base frame. The z axis is the tool axis (out of a
+paddle's face, along a gripper's fingers).
+
+The guard (bouncer/robot/guard.py) reads five members of whatever pose it is given, so a task can keep its own
+pose type: position, tool_axis (the TCP's z axis, unit), heading (a direction for the TCP's x axis: the IK keeps
+only its part across the tool axis), with_position(p) and with_tool_axis(n) (the same pose, its tool axis turned
+to n). Pose and PaddlePose both have them.
+
+The paddle pose (PaddlePose, the bounce task's) is six numbers in the Lite 6 base frame:
 
     x, y, z      the face centre, m
     roll, pitch  the face tilt: the face normal is Ry(pitch) Rx(roll) z_hat, so a small positive roll tips the
                  normal toward -y and a small positive pitch tips it toward +x
     yaw          the handle heading: the direction from the clamp to the face centre, from base +x, rad
 
-The inverse kinematics takes the face centre, the face normal and the handle heading; PaddlePose converts.
+Its tool axis is the face normal and its heading the handle heading.
 """
 
 import math
 from dataclasses import dataclass
 
 import numpy as np
+
+
+@dataclass(frozen=True, eq=False)
+class Pose:
+    """A TCP pose in the base frame: position (3,), m, and rotation (3, 3), columns the TCP's x, y, z axes. Both are
+    stored as read-only float arrays."""
+    position: np.ndarray
+    rotation: np.ndarray
+
+    def __post_init__(self):
+        for name, shape in (("position", (3,)), ("rotation", (3, 3))):
+            a = np.array(getattr(self, name), float)
+            if a.shape != shape:
+                raise ValueError(f"Pose.{name} must have shape {shape}, not {a.shape}")
+            a.flags.writeable = False
+            object.__setattr__(self, name, a)
+
+    @classmethod
+    def from_axes(cls, position, tool_axis, heading):
+        """The pose at `position` whose z axis is tool_axis and whose x axis is heading's part across it."""
+        z = np.asarray(tool_axis, float) / np.linalg.norm(tool_axis)
+        x = np.asarray(heading, float) - np.dot(heading, z) * z
+        if np.linalg.norm(x) < 1e-9:
+            raise ValueError("Pose.from_axes: the heading is parallel to the tool axis")
+        x = x / np.linalg.norm(x)
+        return cls(position, np.column_stack([x, np.cross(z, x), z]))
+
+    @property
+    def tool_axis(self):
+        return self.rotation[:, 2].copy()
+
+    @property
+    def heading(self):
+        return self.rotation[:, 0].copy()
+
+    def with_position(self, p):
+        return Pose(p, self.rotation)
+
+    def with_tool_axis(self, n):
+        """The same position, orientation turned by the smallest rotation that takes the tool axis to n."""
+        z, n = self.rotation[:, 2], np.asarray(n, float) / np.linalg.norm(n)
+        axis = np.cross(z, n)
+        s, c = float(np.linalg.norm(axis)), float(np.dot(z, n))
+        if s < 1e-12:
+            if c > 0:
+                return self
+            return Pose(self.position, rotation_about(self.rotation[:, 0], math.pi) @ self.rotation)
+        return Pose(self.position, rotation_about(axis / s, math.atan2(s, c)) @ self.rotation)
+
+    def as_matrix(self):
+        """4x4 homogeneous transform, base frame from TCP frame."""
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = self.rotation, self.position
+        return T
 
 
 @dataclass(frozen=True)
@@ -55,6 +118,23 @@ class PaddlePose:
 
     def with_tilt(self, roll, pitch):
         return PaddlePose(self.x, self.y, self.z, float(roll), float(pitch), self.yaw)
+
+    # -- what the guard reads of any pose (module docstring) ----------------------------------------------------------
+    @property
+    def tool_axis(self):
+        return self.normal
+
+    @property
+    def heading(self):
+        return self.handle_direction
+
+    def with_tool_axis(self, n):
+        """n must point up (n_z > 0): roll_pitch_from_normal."""
+        return self.with_tilt(*roll_pitch_from_normal(n))
+
+    def to_pose(self):
+        """The same pose as a Pose: z axis the face normal, x axis the handle heading across it."""
+        return Pose.from_axes(self.position, self.normal, self.handle_direction)
 
 
 def make_pose(x, y, z, roll, pitch, yaw):

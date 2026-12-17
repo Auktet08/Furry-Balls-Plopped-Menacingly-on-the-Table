@@ -1,5 +1,5 @@
 """The stereo tracker: 2D detections from both cameras -> 3D ball points in the desk frame, and the search for
-camB's stamp delay.
+camB's stamp delay. Also, for any task, a still object's position from many frames (Stereo.locate_static).
 
 Method, kept minimal on purpose (docs/plans/anipose-setup.md "After this"; add complexity only on a shown failure):
   1. Each camera's reader thread runs the 2D detector (bouncer/vision/detector.py, settings from
@@ -23,6 +23,7 @@ code against the original's output on a synthetic stream (tests/data/tracker_gol
 """
 
 import collections
+from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
@@ -54,6 +55,22 @@ def npy(x):
     return x.detach().cpu().numpy() if hasattr(x, "detach") else np.asarray(x)
 
 
+@dataclass(frozen=True)
+class StaticFix:
+    """Stereo.locate_static's answer."""
+    X: np.ndarray                 # the object's point, mm, calibration frame (as Stereo's)
+    reproj: float                 # mean reprojection error of the two cameras' median points, px
+    n: tuple                      # detections used, (camA, camB)
+    spread: tuple                 # per camera, the distance from its median point within which 90% of its
+                                  # detections lie, px: about the pixel noise for a still object and a steady
+                                  # detector (a few wrong detections don't count); more means the object moved or
+                                  # the detector often found something else
+
+    def desk(self, R, t):
+        """The point in the desk frame, m (world_frame.npz's R, t; as Tracker3D maps its points)."""
+        return R @ (self.X / 1000.0) + t
+
+
 class Stereo:
     """Two-camera triangulation (linear DLT on undistorted points) and reprojection error, from the aniposelib
     calibration. Same results as cg.triangulate / cg.reprojection_error (within 0.2 mm, checked 2026-12-13 on 800
@@ -79,6 +96,24 @@ class Stereo:
         e = np.mean([np.hypot(*(cv2.projectPoints(X[None], rv, tv, K, D)[0].reshape(2) - uv))
                      for uv, (K, D, rv, tv, _) in zip((uva, uvb), self.cams)])
         return X, float(e)
+
+    def locate_static(self, uvs_a, uvs_b):
+        """A still object's point from many frames of each camera's detections, with no time sync: the object doesn't
+        move, so the frames need not be paired. Each camera's detections are reduced to their median point (a few
+        wrong detections don't move it), and the two medians are triangulated. uvs_a, uvs_b: camA's and camB's
+        detections, each (u, v) px or None (nothing found in that frame), any number each. -> StaticFix. Raises
+        ValueError if a camera has no detection."""
+        medians, spreads, counts = [], [], []
+        for name, uvs in (("camA", uvs_a), ("camB", uvs_b)):
+            pts = np.array([uv for uv in uvs if uv is not None], float).reshape(-1, 2)
+            if len(pts) == 0:
+                raise ValueError(f"Stereo.locate_static: no {name} detection")
+            m = np.median(pts, axis=0)
+            medians.append(m)
+            spreads.append(float(np.percentile(np.linalg.norm(pts - m, axis=1), 90)))
+            counts.append(len(pts))
+        X, e = self(*medians)
+        return StaticFix(X, e, tuple(counts), tuple(spreads))
 
 
 class Tracker3D:

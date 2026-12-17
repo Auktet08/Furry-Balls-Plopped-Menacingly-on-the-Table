@@ -36,7 +36,7 @@ def status_lines(snap, now, fps_a):
              + (f"   camB delay {snap['b_delay'] * 1000:+.2f} ms" if snap["locked"] else "")
              + ("" if snap["take_points"] is None else f"   REC {snap['take_points']}"))
     text3 = ""
-    imp, apex = snap["last_impact"], snap["last_apex"]
+    imp, apex = snap["last_events"].get("impact"), snap["last_events"].get("apex")    # the bounce task's events
     if imp is not None and now - imp["t"] < 2.0:
         per = "-" if imp["period"] is None else f"{imp['period'] * 1000:.0f} ms"
         dr = "-" if imp["dxy"] is None else "%+.0f %+.0f mm" % tuple(1000 * np.array(imp["dxy"]))
@@ -53,7 +53,8 @@ def render(live, snap, frames, now):
         s = VIEW_W / f[2].shape[1]
         vis = cv2.cvtColor(cv2.resize(f[2], None, fx=s, fy=s), cv2.COLOR_GRAY2BGR)
         draw(vis, f[3][0], s)
-        cv2.putText(vis, stats_text(c) + ("  bg" if live.dets[c.index].background is not None else ""),
+        has_bg = getattr(live.dets[c.index], "background", None) is not None
+        cv2.putText(vis, stats_text(c) + ("  bg" if has_bg else ""),
                     (10, vis.shape[0] - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 0), 1)
         views.append(vis)
     vis = np.hstack(views)

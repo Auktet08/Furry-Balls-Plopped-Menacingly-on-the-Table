@@ -51,12 +51,13 @@ Plans and notes written before 2026-12-17 name files by their old paths (`sim/<n
 
 - `bouncer/`: the package, in layers (`CLAUDE.md` section 2).
   - Shared modules at the top: paths, config, geometry, the MuJoCo scene, results.
-  - Task-neutral layers: `robot/` (guard, Lite 6 backend) and `vision/` (cameras, ball detector, stereo tracker,
-    bounce events, takes, tracker-to-base transform). Both still carry bounce-only assumptions (`CLAUDE.md`
-    section 4).
+  - Task-neutral layers: `robot/` (the arm contract, guard with task-supplied limits, tool, Lite 6 backend) and
+    `vision/` (cameras, the detector contract and the ball detector, stereo tracker and still-object locate, bounce
+    events, takes, tracker-to-base transform). Both still carry some bounce code (`CLAUDE.md` section 4).
   - The bounce task, `bounce/`: `control/` (predictor, mirror law, lateral controller, shaper, the 250 Hz loop),
     `sim/` (the MuJoCo simulation of the arm, paddle, ball and camera stream, with sweeps), the vision sender, the
-    ball link between the two processes, and bounce's lab commands in `tools/`.
+    ball link between the two processes, the paddle as the arm's tool (`paddle.py`), and bounce's lab commands in
+    `tools/`.
   - The pick-and-place task: `pickplace/` (the cell, the Lite 6 with the xArm Gripper and the can in MuJoCo; the
     planned and simulated pick).
   - `tools/`: lab and analysis commands any task can use, including the cell CAD meshes and viewer.

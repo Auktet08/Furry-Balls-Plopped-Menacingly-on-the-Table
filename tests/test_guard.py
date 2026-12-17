@@ -7,11 +7,13 @@ import pytest
 
 from bouncer import scene
 from bouncer.bounce.config import ControlConfig, PhysicsConfig
+from bouncer.bounce.paddle import guard_limits
 from bouncer.config import GuardConfig
-from bouncer.geometry import PaddlePose
-from bouncer.robot.guard import GuardFlag, PoseGuard
+from bouncer.geometry import PaddlePose, Pose
+from bouncer.robot.guard import GuardFlag, GuardLimits, PoseGuard
 
 CFG = ControlConfig()
+LIMITS = guard_limits(GuardConfig(), CFG.face_nominal)      # the bounce task's: a box round the face, tilt from +z
 DT = CFG.dt
 YAW = math.radians(CFG.handle_heading_deg)
 
@@ -24,7 +26,7 @@ def arm():
 @pytest.fixture
 def guard(arm):
     q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
-    return PoseGuard(GuardConfig(), arm, CFG.face_nominal, q0)
+    return PoseGuard(GuardConfig(), arm, LIMITS, q0)
 
 
 def park(dz=0.0, dx=0.0, roll=0.0, pitch=0.0):
@@ -96,7 +98,7 @@ def test_rate_limiter_overshoots_a_far_target_and_braking_does_not(arm):
     q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
     peaks = {}
     for limiter in ("rate", "braking", "braking_acc"):
-        g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, CFG.face_nominal, q0)
+        g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, LIMITS, q0)
         target = park(dz=0.06)
         q_goal = g.solve_ik(target)[0]
         travel = [np.abs(g.guard(target, DT).q_cmd - q0) for _ in range(150)]
@@ -118,7 +120,7 @@ def test_braking_acc_follows_a_stroke_beyond_the_limit_most_closely(arm):
     x, y, z = CFG.face_nominal
     worst = {}
     for limiter in ("rate", "braking", "braking_acc"):
-        g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, CFG.face_nominal, q0)
+        g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, LIMITS, q0)
         errors = []
         for k in range(int(3.0 / DT)):
             t = k * DT
@@ -136,7 +138,7 @@ def test_rejected_ik_while_moving_brakes_the_joints_to_a_stop(arm, limiter):
     """A held tick must stop the joints: the IK failing in the middle of a fast stroke may not leave them coasting
     (with "braking" they once did, at whatever speed they had, toward the region the IK had rejected)."""
     q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
-    g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, CFG.face_nominal, q0)
+    g = PoseGuard(GuardConfig(joint_limiter=limiter), arm, LIMITS, q0)
     for k in range(40):                                                # a 0.3 m/s vertical stroke
         g.guard(park(dz=0.3 * k * DT), DT)
     qd_moving = np.max(np.abs(g.qd_cmd))
@@ -156,4 +158,60 @@ def test_rejected_ik_while_moving_brakes_the_joints_to_a_stop(arm, limiter):
 def test_an_unknown_limiter_name_is_refused(arm):
     q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
     with pytest.raises(ValueError, match="joint_limiter = 'in_step'"):
-        PoseGuard(GuardConfig(joint_limiter="in_step"), arm, CFG.face_nominal, q0)
+        PoseGuard(GuardConfig(joint_limiter="in_step"), arm, LIMITS, q0)
+
+
+# -- any task's pose and limits ---------------------------------------------------------------------------------------
+def test_a_pose_and_the_same_paddle_pose_get_the_same_joint_targets(arm):
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    paddle, general = PoseGuard(GuardConfig(), arm, LIMITS, q0), PoseGuard(GuardConfig(), arm, LIMITS, q0)
+    for k in range(60):
+        pose = park(dz=0.0004 * k, roll=0.002 * k, pitch=-0.001 * k)
+        a, b = paddle.guard(pose, DT), general.guard(pose.to_pose(), DT)
+        np.testing.assert_allclose(b.q_cmd, a.q_cmd, atol=1e-9)
+        assert a.flags == b.flags and isinstance(b.pose, Pose)
+
+
+def test_a_clamped_pose_comes_back_as_the_type_sent(guard):
+    far = park(dz=1.0, roll=0.5)
+    r_paddle = guard.clamp_pose(far)
+    r_general = guard.clamp_pose(far.to_pose())
+    assert isinstance(r_paddle[0], PaddlePose) and isinstance(r_general[0], Pose)
+    assert r_paddle[1] == r_general[1] == GuardFlag.CLAMPED_TO_BOX | GuardFlag.CLAMPED_TILT
+    np.testing.assert_allclose(r_general[0].position, r_paddle[0].position)
+    np.testing.assert_allclose(r_general[0].tool_axis, r_paddle[0].normal, atol=1e-12)
+
+
+def test_limits_for_a_tool_pointing_down(arm):
+    """A gripper's limits: its axis within 20 deg of -z. Pointing straight down passes; tipped 30 deg it is turned
+    back to 20 deg, about the same horizontal direction, and the position is kept."""
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    down = GuardLimits(box_lo=(-0.3, 0.1, 0.0), box_hi=(0.3, 0.5, 0.4), axis=(0, 0, -1), max_tilt_deg=20.0)
+    g = PoseGuard(GuardConfig(), arm, down, q0)
+    p = [0.0, 0.3, 0.2]
+    straight = Pose.from_axes(p, [0, 0, -1], [1, 0, 0])
+    assert g.clamp_pose(straight)[1] == GuardFlag.OK
+    t = math.radians(30)
+    tipped = Pose.from_axes(p, [math.sin(t), 0, -math.cos(t)], [0, 1, 0])
+    clamped, flags = g.clamp_pose(tipped)
+    assert flags == GuardFlag.CLAMPED_TILT
+    np.testing.assert_allclose(clamped.tool_axis, [math.sin(math.radians(20)), 0, -math.cos(math.radians(20))],
+                               atol=1e-12)
+    np.testing.assert_allclose(clamped.position, p)
+    np.testing.assert_allclose(clamped.heading, tipped.heading, atol=1e-12)    # turned about y: x unchanged
+
+
+def test_a_tool_axis_opposite_the_reference_is_turned_back_toward_its_heading(arm):
+    q0 = scene.start_q(arm.m, CFG.face_nominal, CFG.handle_heading_deg)
+    g = PoseGuard(GuardConfig(), arm, GuardLimits((-1, -1, -1), (1, 1, 1), axis=(0, 0, 1), max_tilt_deg=10.0), q0)
+    clamped, flags = g.clamp_pose(Pose.from_axes([0, 0.3, 0.2], [0, 0, -1], [1, 0, 0]))
+    assert flags == GuardFlag.CLAMPED_TILT and np.all(np.isfinite(clamped.rotation))
+    t = math.radians(10)
+    np.testing.assert_allclose(clamped.tool_axis, [math.sin(t), 0, math.cos(t)], atol=1e-12)
+
+
+def test_limits_refuse_a_box_inside_out_and_a_zero_axis():
+    with pytest.raises(ValueError, match="not a box"):
+        GuardLimits(box_lo=(0, 0, 0.5), box_hi=(1, 1, 0.4))
+    with pytest.raises(ValueError, match="not a direction"):
+        GuardLimits(box_lo=(0, 0, 0), box_hi=(1, 1, 1), axis=(0, 0, 0))

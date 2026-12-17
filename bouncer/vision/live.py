@@ -24,6 +24,10 @@ Threads: each camera's reader thread detects the ball; the tracking thread (boun
 triangulates and hands every accepted point to its listeners at once; the window only reads snapshots. The method
 is in bouncer/vision/stereo.py, per-bounce events (plan R9) in bouncer/vision/events.py, what a take saves in
 bouncer/vision/takes.py.
+
+LiveTracker takes its detector and its event finder from the caller. This command (and `bouncer send live`, which
+runs it) passes the ball detector and the bounce events; both are the bounce task's and move there with the rest
+of the ball code.
 """
 
 import argparse
@@ -35,6 +39,7 @@ import time
 from bouncer import paths
 from bouncer.vision.camera import open_pair
 from bouncer.vision.detector import BallDetector, DetectParams
+from bouncer.vision.events import BounceEvents
 from bouncer.vision.pipeline import TrackingPipeline
 from bouncer.vision.stereo import calibration_size_mismatch, latest_session, load_calib
 from bouncer.vision.takes import VideoRecorder, replay, save_take
@@ -44,18 +49,22 @@ log = logging.getLogger(__name__)
 
 class LiveTracker:
     """One live session: calibration, both cameras with their detectors, the tracking pipeline, and takes.
-    listeners: on_point(t, p) functions, called on the tracking thread with every accepted point."""
+    listeners: on_point(t, p) functions, called on the tracking thread with every accepted point. detector_factory:
+    callable(camera index) -> a Detector (bouncer/vision/detector.py) for that camera; None: the ball detector with
+    the saved settings (and thresh). events: the event finder factory TrackingPipeline takes (None: no events)."""
 
-    def __init__(self, session, label="take", thresh=None, b_delay=None, aliases=True, video=None, listeners=()):
+    def __init__(self, session, label="take", thresh=None, b_delay=None, aliases=True, video=None, listeners=(),
+                 detector_factory=None, events=None):
         self.session, self.label = session, label
         self.cg, R, t = load_calib(session)
         self.params = DetectParams.load()
         if thresh is not None:
             self.params.thresh = thresh
         self.dets = {}
+        make = detector_factory if detector_factory is not None else (lambda i: BallDetector(self.params))
 
         def factory(i):
-            self.dets[i] = BallDetector(self.params)
+            self.dets[i] = make(i)
             return self.dets[i]
 
         self.cams = open_pair(process_factory=factory, history_len=256)
@@ -70,7 +79,7 @@ class LiveTracker:
                 for c, r in zip(self.cams, self.recs):
                     c.on_frame = r.on_frame
                 log.info("video: on, saved with each take at scale %s", video)
-            self.pipeline = TrackingPipeline(self.cg, R, t, b_delay, aliases, listeners)
+            self.pipeline = TrackingPipeline(self.cg, R, t, b_delay, aliases, listeners, events=events)
             if b_delay is None:
                 log.info("camB delay: not locked yet; toss the ball through both views a few times")
             else:
@@ -165,7 +174,8 @@ def live(session, label="take", thresh=None, b_delay=None, aliases=True, video=N
          seconds=None, background=False, record=False):
     """The live tracker. on_point(t, p): called with every accepted point (desk frame, m) as soon as the tracker makes
     it, on the tracking thread (the vision sender sends it from there)."""
-    tracker = LiveTracker(session, label, thresh, b_delay, aliases, video, [] if on_point is None else [on_point])
+    tracker = LiveTracker(session, label, thresh, b_delay, aliases, video, [] if on_point is None else [on_point],
+                          events=BounceEvents)
     try:
         if headless:
             run_headless(tracker, seconds, background, record)

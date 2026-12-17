@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from bouncer.vision.detector import Detection
+from bouncer.vision.events import BounceEvents
 from bouncer.vision.pipeline import TrackingPipeline
 from bouncer.vision.stereo import DelayLock, Tracker3D
 from tests import stereo_rig as rig
@@ -121,7 +122,7 @@ def test_redo_starts_the_delay_measurement_over(scene):
 
 def test_a_take_gets_every_point_and_detection_in_between(scene):
     cg, R, t, _, events = scene
-    with TrackingPipeline(cg, R, t, b_delay=B_DELAY) as pl:
+    with TrackingPipeline(cg, R, t, b_delay=B_DELAY, events=BounceEvents) as pl:
         assert pl.stop_take() is None
         pl.start_take()
         for te, cam, uv in events:

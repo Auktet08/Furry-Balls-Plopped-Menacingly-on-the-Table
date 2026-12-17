@@ -1,13 +1,15 @@
-"""What every arm backend promises the control loop. Swapping the simulated arm for the real Lite 6 is swapping the
-backend object: bouncer/bounce/control/loop.py calls only these two methods.
+"""What every arm backend promises the tasks above it. Swapping the simulated arm for the real Lite 6 is swapping the
+backend object.
 
-    send_pose_guarded(pose, dt) -> ArmFeedback   guard the paddle pose, stream the joint target, report back
-    shutdown()                                    stop the arm cleanly (called from the loop's `finally`)
+    send_tcp_pose(pose, dt) -> ArmFeedback       guard a TCP pose (geometry.Pose), stream the joint target, report
+    send_pose_guarded(pose, dt) -> ArmFeedback   the same for the bounce task's PaddlePose: an adapter onto
+                                                 send_tcp_pose (bouncer/bounce/control/loop.py calls it)
+    shutdown()                                   stop the arm cleanly (called from the loop's `finally`)
 
-Implementations:
+Implementations (tests/test_arm_backend_contract.py runs one suite against both):
     bouncer/bounce/sim/backend.py   MuJoCoSimBackend: the arm's response is the command-path model, its pose MuJoCo's
     bouncer/robot/lite6.py          Lite6Backend: UFACTORY's xArm SDK in Mode 1 (joint streaming)
-Both run the same PoseGuard (bouncer/robot/guard.py).
+Both run the same PoseGuard (bouncer/robot/guard.py), with the task's GuardLimits.
 """
 
 from dataclasses import dataclass
@@ -15,7 +17,7 @@ from typing import Protocol
 
 import numpy as np
 
-from bouncer.geometry import PaddlePose
+from bouncer.geometry import PaddlePose, Pose
 from bouncer.robot.guard import GuardFlag
 
 
@@ -28,6 +30,8 @@ class ArmFeedback:
 
 
 class ArmBackend(Protocol):
+    def send_tcp_pose(self, pose: Pose, dt: float) -> ArmFeedback: ...
+
     def send_pose_guarded(self, pose: PaddlePose, dt: float) -> ArmFeedback: ...
 
     def shutdown(self) -> None: ...

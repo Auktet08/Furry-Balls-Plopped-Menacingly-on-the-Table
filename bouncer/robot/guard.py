@@ -1,14 +1,19 @@
-"""The safety guard: paddle pose in, safe joint target out. Every arm backend runs it before it streams anything, so
+"""The safety guard: a tool pose in, a safe joint target out. Every arm backend runs it before it streams anything, so
 the simulated arm and the real Lite 6 get exactly the same joint targets for the same poses.
 
 Per tick, in order:
-  1. Workspace box and tilt check: a pose outside the box (around the nominal face point) or tilted past the guard's
-     clamp is clamped back inside, and flagged.
-  2. Inverse kinematics for the face centre, normal and handle heading, seeded from the last joint target. A pose
-     the IK can't reach, or a solution near the wrist singularity (joint 5 near 0), past the reach rule or near a
-     joint limit, is rejected: the target becomes "stay where you are" and step 3 brings the arm to a smooth stop.
+  1. Workspace and orientation limits (GuardLimits, set by the task): a TCP outside the task's box is clamped back
+     into it, and a tool axis tipped further than the task allows from its reference direction is turned back to
+     the limit; both are flagged.
+  2. Inverse kinematics for the TCP position, tool axis and heading, seeded from the last joint target. A pose the
+     IK can't reach, or a solution near the wrist singularity (joint 5 near 0), past the reach rule or near a joint
+     limit, is rejected: the target becomes "stay where you are" and step 3 brings the arm to a smooth stop.
   3. Joint speed and acceleration clamps on the step from the last target: what our own code promises the arm never
      to ask for, whatever the controllers above it do.
+
+The pose may be a geometry.Pose or any type with the five members the guard reads (bouncer/geometry.py docstring);
+the bounce task sends its PaddlePose as it is. The limits are the task's: the bounce task's are a box around the
+nominal face point and a tilt from +z (bouncer/bounce/paddle.py guard_limits).
 
 Owns (single writer):  q_cmd, qd_cmd (the last joint target and its rate).
 """
@@ -20,7 +25,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from bouncer.config import check_choice
-from bouncer.geometry import PaddlePose, roll_pitch_from_normal, stop_speed, tilt_angle
+from bouncer.geometry import Pose, stop_speed
 
 JOINT_LIMITERS = ("braking_acc", "braking", "rate")     # GuardConfig.joint_limiter (limit_joint_step)
 
@@ -28,8 +33,8 @@ JOINT_LIMITERS = ("braking_acc", "braking", "rate")     # GuardConfig.joint_limi
 class GuardFlag(enum.IntFlag):
     """What the guard changed this tick (several can be set). Logged every cycle."""
     OK = 0
-    CLAMPED_TO_BOX = 1            # the pose was outside the workspace box
-    CLAMPED_TILT = 2              # the pose was tilted past the guard's clamp
+    CLAMPED_TO_BOX = 1            # the TCP was outside the workspace box
+    CLAMPED_TILT = 2              # the tool axis was tipped past the orientation limit
     IK_FAILED = 4                 # no IK solution: holding position
     NEAR_SINGULARITY = 8          # the solution was too close to a singularity or limit: holding position
     SPEED_CLAMPED = 16            # the joint speed clamp acted
@@ -37,21 +42,46 @@ class GuardFlag(enum.IntFlag):
 
 
 @dataclass(frozen=True)
+class GuardLimits:
+    """Where the task lets its tool go (step 1). Every pose is clamped into these before the IK sees it."""
+    box_lo: tuple                 # the TCP's workspace box, lower corner, base frame, m
+    box_hi: tuple                 # ... upper corner, m
+    axis: tuple = (0.0, 0.0, 1.0)   # the reference direction for the tool axis, base frame (made unit): +z for a
+                                    # paddle face up, -z for a gripper pointing down
+    max_tilt_deg: float = 180.0   # the tool axis stays within this angle of `axis`
+
+    def __post_init__(self):
+        lo, hi = np.asarray(self.box_lo, float), np.asarray(self.box_hi, float)
+        if lo.shape != (3,) or hi.shape != (3,) or np.any(lo > hi):
+            raise ValueError(f"GuardLimits: box_lo {self.box_lo} and box_hi {self.box_hi} are not a box")
+        axis = np.asarray(self.axis, float)
+        if axis.shape != (3,) or np.linalg.norm(axis) < 1e-9:
+            raise ValueError(f"GuardLimits: axis {self.axis} is not a direction")
+        object.__setattr__(self, "box_lo", tuple(float(v) for v in lo))
+        object.__setattr__(self, "box_hi", tuple(float(v) for v in hi))
+        object.__setattr__(self, "axis", tuple(float(v) for v in axis / np.linalg.norm(axis)))
+
+
+@dataclass(frozen=True)
 class GuardResult:
     q_cmd: np.ndarray             # joint target to stream, rad
     qd_cmd: np.ndarray            # its rate, rad/s
     flags: GuardFlag
-    pose: PaddlePose              # the pose actually solved for (after the box and tilt clamps)
+    pose: Pose                    # the pose actually solved for (after step 1), of the type sent (a PaddlePose
+                                  # when the bounce task sent one)
 
 
 class PoseGuard:
-    def __init__(self, cfg, arm, face_nominal, q_start):
-        """cfg: GuardConfig; arm: scene.Arm (kinematics of the Lite 6 with its paddle); face_nominal: the box's
-        centre (base frame, m); q_start: the arm's joint angles at the start (the first seed and hold position)."""
+    def __init__(self, cfg, arm, limits, q_start):
+        """cfg: GuardConfig (the joint clamps, IK and margins); arm: scene.Arm (kinematics of the Lite 6 with its
+        tool); limits: GuardLimits, the task's; q_start: the arm's joint angles at the start (the first seed and
+        hold position)."""
         check_choice(cfg, "joint_limiter", JOINT_LIMITERS)
         self.cfg = cfg
         self.arm = arm
-        self.face_nominal = np.asarray(face_nominal, float)
+        self.limits = limits
+        self.box_lo, self.box_hi = np.array(limits.box_lo), np.array(limits.box_hi)
+        self.axis = np.array(limits.axis)
         self.qd_max = np.asarray(cfg.qd_max, float)
         self.hold_at(q_start)
 
@@ -66,7 +96,7 @@ class PoseGuard:
         """One tick: pose -> GuardResult."""
         flags = GuardFlag.OK
 
-        # 1. Workspace box and tilt.
+        # 1. Workspace box and orientation limit.
         pose, box_flags = self.clamp_pose(pose)
         flags |= box_flags
 
@@ -95,32 +125,31 @@ class PoseGuard:
 
     # -- the three steps ----------------------------------------------------------------------------------------------
     def clamp_pose(self, pose):
-        """-> (pose inside the box and tilt limit, GuardFlag)."""
-        c, nominal = self.cfg, self.face_nominal
+        """-> (pose inside the box and orientation limit, GuardFlag)."""
         flags = GuardFlag.OK
-        lo = nominal + [-c.box_half_xy, -c.box_half_xy, -c.box_below]
-        hi = nominal + [c.box_half_xy, c.box_half_xy, c.box_above]
         p = pose.position
-        p_clamped = np.clip(p, lo, hi)
+        p_clamped = np.clip(p, self.box_lo, self.box_hi)
         if np.any(p_clamped != p):
             flags |= GuardFlag.CLAMPED_TO_BOX
             pose = pose.with_position(p_clamped)
-        tilt_max = math.radians(c.tilt_max_deg)
-        n = pose.normal
-        tilt = tilt_angle(n)
+        tilt_max = math.radians(self.limits.max_tilt_deg)
+        n, axis = pose.tool_axis, self.axis
+        along = float(n @ axis)
+        tilt = math.acos(max(-1.0, min(1.0, along / np.linalg.norm(n))))
         if tilt > tilt_max:
             flags |= GuardFlag.CLAMPED_TILT
-            horizontal = n[:2] / np.linalg.norm(n[:2])
-            n_clamped = np.array([horizontal[0] * math.sin(tilt_max), horizontal[1] * math.sin(tilt_max),
-                                  math.cos(tilt_max)])
-            pose = pose.with_tilt(*roll_pitch_from_normal(n_clamped))
+            across = n - along * axis                  # turned back toward the axis in the plane of the two
+            if np.linalg.norm(across) < 1e-12:         # exactly opposite the axis: no such plane, tip toward heading
+                across = pose.heading - float(pose.heading @ axis) * axis
+            across = across / np.linalg.norm(across)
+            pose = pose.with_tool_axis(math.cos(tilt_max) * axis + math.sin(tilt_max) * across)
         return pose, flags
 
     def solve_ik(self, pose):
         """-> (q, solved): damped least squares seeded from q_cmd, a few iterations."""
         c = self.cfg
-        q, err_pos, err_rot, _ = self.arm.ik(pose.position, pose.normal, self.q_cmd, tol_p=1e-6, tol_r=1e-6,
-                                             iters=c.ik_iterations, h_target=pose.handle_direction)
+        q, err_pos, err_rot, _ = self.arm.ik(pose.position, pose.tool_axis, self.q_cmd, tol_p=1e-6, tol_r=1e-6,
+                                             iters=c.ik_iterations, h_target=pose.heading)
         solved = bool(np.all(np.isfinite(q))) and err_pos < c.ik_tolerance and err_rot < c.ik_tolerance
         return q, solved
 

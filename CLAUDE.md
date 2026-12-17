@@ -82,29 +82,33 @@ The import-level part is listed in `KNOWN_DEBT` (section 2). The plan that clear
 `docs/plans/2026-12-17-1200-refactor-parallel-lanes-phase0-plan.md`.
 
 - **The shared modules still hold bounce code.** `geometry.PaddlePose` and `scene.py` (paddle and ball) are
-  bounce-only, and `GuardConfig`'s box is around the paddle face. Target: they move into the bounce task once
-  `robot/` takes a general pose and a `Tool` (phase 0, U5).
+  bounce-only; `GuardConfig`'s box fields (`box_*`, `tilt_max_deg`) and `Lite6Config`'s payload are the paddle's
+  (`bounce/paddle.py` turns them into `GuardLimits` and a `Tool`). `robot/` takes a general `Pose`, a `Tool` and
+  `GuardLimits` since U5, so nothing blocks the move. Target: `PaddlePose` and those fields into the bounce task
+  (moving config fields changes the saved-config format: plan the migration).
 - **Two tools still assume the paddle.** `tools/lite6_check.py` reads bounce's `RunConfig` (the paddle model, its
   start pose, the guard); `tools/fit_transform.py` calibrates camera-to-base with the paddle face as its target.
   Target: checks and a calibration procedure that work with either tool.
 - **The stereo calibration procedure isn't versioned.** Its scripts (`record_calib.py`, `run_calib.py`,
   `desk_frame.py`) live in `calib/`, which git ignores. Target: commands in the package.
 
-- **`robot/` only knows the paddle.** `ArmBackend.send_pose_guarded` takes a `PaddlePose`; `PoseGuard` clamps to a
-  box around the bounce point and to a tilt from +z (a gripper pointing down would be clamped); `Lite6Backend` takes
-  the bounce `ControlConfig` and sets payload and TCP from the paddle. Pick-and-place doesn't use `robot/` yet: it
-  has its own `Kinematics` in `pickplace/demo.py`. Target: a `Tool` (geometry, TCP, payload), a general pose, a guard
-  configured per task, and Mode 0 point-to-point moves plus the gripper in the driver.
+- **`robot/` still carries the paddle adapter.** `ArmBackend.send_pose_guarded` (a `PaddlePose`) remains beside
+  `send_tcp_pose` (a `Pose`) for the bounce loop, so `robot/backend.py` still imports `PaddlePose` (`KNOWN_DEBT`).
+  The driver has no Mode 0 point-to-point moves or gripper, and pick-and-place doesn't use `robot/` yet: it has its
+  own `Kinematics` in `pickplace/demo.py`. Target: the adapter moves into bounce; the pick-and-place lane adds
+  point-to-point moves and the gripper against the `ArmBackend` contract (shared PRs, the fake SDK extended).
 - **Two arm models.** `bouncer/scene.py` (Lite 6 + paddle, `Arm`) and `pickplace/scene.py` (Lite 6 + gripper).
   `scene.Arm` doesn't check the names it looks up: a missing site silently becomes index -1. Target: one model
   builder that attaches a `Tool`, and an `Arm` that fails on a missing name.
 - **The cell is described three times**: `workspace_bounds/bounds.yaml`, the constants in `pickplace/scene.py`, and
   the CAD meshes. Target: one cell description that every scene, the guard and `lite6-check` read. Reconcile only
   after the user's measurements (section 1).
-- **`vision/` only knows the ball.** `Tracker3D` pairs one point per camera per frame, and the tracking pipeline
-  builds bounce events itself. Pick-and-place will need a static object triangulated through
-  `vision/stereo.Stereo` (no time sync: the object doesn't move). Target: detectors and listeners per task, the
-  stereo core shared.
+- **`vision/` still holds the ball code.** The ball detector (`detector.py`), the bounce events (`events.py`), the
+  window's bounce line (`preview.py`) and the replay's events (`takes.py`) are bounce's, and `track`
+  (`vision/live.py`) passes the ball detector and bounce events in. What they plug into is task-neutral since U5:
+  `Detector`, the event finder `TrackingPipeline` takes from its caller, and `Stereo.locate_static` for a still
+  object. `Tracker3D` pairs one moving point per camera per frame. Target: the ball detector and events move to
+  bounce; the stereo core stays shared.
 - **Stale facts**: the simulator's camera latency default (25 ms; measured ~40 ms plus pairing); `ARM.md` and the
   older plans describe a UR10e; `spike/` scripts load the UR5e.
 

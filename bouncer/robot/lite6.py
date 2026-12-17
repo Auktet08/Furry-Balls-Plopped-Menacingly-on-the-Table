@@ -9,8 +9,9 @@ arm.
 Start-up, in order (connect()); any failure stops the arm (state 4), disconnects and raises:
   1. connect; refuse anything that is not a Lite 6, or an arm that already reports a controller error (a person
      should see why before it is cleared); then clear errors and warnings, enable motion, Mode 0, state 0
-  2. set the paddle's payload, and the TCP offset to the paddle face (so the arm's own TCP report is the face
-     centre), then state 0 again and a 0.5 s pause, as UFACTORY's own Blockly code does after set_tcp_offset
+  2. set the tool's payload, and the TCP offset to the tool's TCP (so the arm's own TCP report is the paddle face
+     centre, for the bounce task's paddle), then state 0 again and a 0.5 s pause, as UFACTORY's own Blockly code does
+     after set_tcp_offset
   3. Mode 0 (position): move slowly to the start joint pose and wait. Mode 1 executes each streamed target directly
      (no planning), so the first streamed target must be where the arm already is; anywhere else would be a jump
   4. check every joint reached the start pose (else raise, still in Mode 0), then Mode 1 (servo), state 0, the
@@ -18,12 +19,13 @@ Start-up, in order (connect()); any failure stops the arm (state 4), disconnects
   5. seed the guard with the arm's actual angles (a blocking read) and zero joint speed, after checking the
      report thread's angles agree with that read (they are the per-tick feedback)
 
-Every tick: guard, stream, read the latest joint angles from the SDK's report thread (arm.angles; a blocking
-get_servo_angle call each tick would add a second network round trip). The run stops (shutdown, then RuntimeError)
-on max_consecutive_errors non-zero SDK codes in a row, a non-zero controller error code, the arm paused or stopped
-(state 3-5), or a streamed target more than TRACKING_LIMIT_DEG from the reported angles. A tick that comes sooner
+Every tick (send_tcp_pose; send_pose_guarded is the bounce task's adapter onto it): guard, stream, read the latest
+joint angles from the SDK's report thread (arm.angles; a blocking get_servo_angle call each tick would add a second
+network round trip). The run stops (shutdown, then RuntimeError) on max_consecutive_errors non-zero SDK codes in a
+row, a non-zero controller error code, the arm paused or stopped (state 3-5), or a streamed target more than
+TRACKING_LIMIT_DEG from the reported angles. A tick that comes sooner
 than dt after the previous one (any tick after a late one) is guarded with its real spacing, not dt
-(send_pose_guarded), so the joint limits hold in real time.
+(send_tcp_pose), so the joint limits hold in real time.
 
 The report socket: the SDK's default ('rich', port 30002) reports at 5 Hz, so arm.angles would be up to 200 ms old.
 We open the real-time report ('real', port 30003, 100 Hz; xarm_ros's README calls it 'dev' and gives the rates). It
@@ -81,16 +83,18 @@ def default_xarm_api(ip):
 
 
 class Lite6Backend:
-    def __init__(self, control_cfg, arm_cfg, arm, q_start, xarm_api_factory=None):
-        """control_cfg: ControlConfig; arm_cfg: Lite6Config (IP, payload, TCP offset, start speed); arm: scene.Arm
-        (kinematics for the guard); q_start: the start joint pose, rad; xarm_api_factory: callable(ip) -> XArmAPI
-        (tests pass a fake; default: default_xarm_api, the real SDK)."""
+    def __init__(self, arm_cfg, arm, tool, guard_cfg, limits, q_start, xarm_api_factory=None):
+        """arm_cfg: Lite6Config (IP, whether to set the TCP offset, start speed, error limit); arm: scene.Arm
+        (kinematics of the arm with its tool, for the guard); tool: Tool (TCP offset and payload); guard_cfg:
+        GuardConfig; limits: GuardLimits, the task's; q_start: the start joint pose, rad; xarm_api_factory:
+        callable(ip) -> XArmAPI (tests pass a fake; default: default_xarm_api, the real SDK)."""
         self.cfg = arm_cfg
-        self.guard = PoseGuard(control_cfg.guard, arm, control_cfg.face_nominal, q_start)
+        self.tool = tool
+        self.guard = PoseGuard(guard_cfg, arm, limits, q_start)
         self.q_start = np.array(q_start, float)
         self._factory = xarm_api_factory if xarm_api_factory is not None else default_xarm_api
         self._sleep = time.sleep          # tests replace it: the start-up pauses are for the real controller
-        self._clock = time.perf_counter   # ... and this (the burst throttle in send_pose_guarded)
+        self._clock = time.perf_counter   # ... and this (the burst throttle in send_tcp_pose)
         self._t_last_send = None
         self._consecutive_errors = 0
         self.q_actual = None              # the arm's latest reported joint angles, rad (as MuJoCoSimBackend.q_actual)
@@ -139,12 +143,13 @@ class Lite6Backend:
         self._check(api.set_state(0), "set_state(0)")
 
         # 2. Payload and TCP offset (both only last until the controller reboots: we never call save_conf).
-        self._check(api.set_tcp_load(self.cfg.payload_kg, list(self.cfg.payload_com_mm)), "set_tcp_load")
-        _say(f"payload {self.cfg.payload_kg} kg at {list(self.cfg.payload_com_mm)} mm (flange frame)")
+        tool = self.tool
+        self._check(api.set_tcp_load(tool.payload_kg, list(tool.payload_com_mm)), "set_tcp_load")
+        _say(f"{tool.name}: payload {tool.payload_kg} kg at {list(tool.payload_com_mm)} mm (flange frame)")
         if self.cfg.set_tcp_offset:
-            offset = tcp_offset_from_model(self.guard.arm)
+            offset = list(tool.tcp_offset)
             self._check(api.set_tcp_offset(offset, is_radian=True, wait=True), "set_tcp_offset")
-            _say("TCP offset to the paddle face: " + _fmt_offset(offset))
+            _say(f"TCP offset to the {tool.name}'s TCP: " + _fmt_offset(offset))
         self._check(api.set_state(0), "set_state(0)")
         self._sleep(SETTLE_AFTER_TCP_S)
         error, _ = self._error_warn()
@@ -193,6 +198,10 @@ class Lite6Backend:
 
     # -- every tick -------------------------------------------------------------------------------------------------
     def send_pose_guarded(self, pose, dt):
+        """The bounce task's PaddlePose has the members the guard reads (bouncer/geometry.py): send_tcp_pose."""
+        return self.send_tcp_pose(pose, dt)
+
+    def send_tcp_pose(self, pose, dt):
         """Guard the pose, stream the joint target, report back. The only network wait is set_servo_angle_j's
         reply (one LAN round trip; the SDK waits for every command's reply, up to its 2 s timeout); the rest are
         plain attribute reads the report thread fills. Stops the arm and raises RuntimeError on the failures listed
@@ -296,13 +305,14 @@ class Lite6Backend:
         raise RuntimeError("Lite 6 streaming stopped: " + message)
 
 
-# -- the paddle face as the arm's TCP -------------------------------------------------------------------------------
+# -- the model's TCP in the flange frame -----------------------------------------------------------------------------
 def tcp_offset_from_model(arm):
-    """[x, y, z (mm), roll, pitch, yaw (rad)] of the paddle face in the flange frame, for set_tcp_offset: the
-    constant transform from the model's `flange` site to its `paddle_face` site (x along the handle, z out of the
-    face), in the RPY convention of rpy_to_matrix. With the default paddle: [5, 0, 191, pi, -pi/2, 0], the face 5 mm
-    out along flange x (half the blade) and 191 mm along the tool axis (scene.LAYOUT face_z). Pitch -90 deg is the
-    RPY gimbal lock: roll and yaw are then not unique, and matrix_to_rpy puts it all in roll."""
+    """[x, y, z (mm), roll, pitch, yaw (rad)] of the model's TCP site in the flange frame, for Tool.tcp_offset and
+    set_tcp_offset: the constant transform from the model's `flange` site to its TCP site (for the bounce model, the
+    `paddle_face` site: x along the handle, z out of the face), in the RPY convention of rpy_to_matrix. With the
+    default paddle: [5, 0, 191, pi, -pi/2, 0], the face 5 mm out along flange x (half the blade) and 191 mm along the
+    tool axis (scene.LAYOUT face_z). Pitch -90 deg is the RPY gimbal lock: roll and yaw are then not unique, and
+    matrix_to_rpy puts it all in roll."""
     q0 = np.zeros(6)                      # any joint angles: both sites sit on link6
     p_flange, R_flange = arm.flange_pose(q0)
     p_face, R_face = arm.fk(q0)

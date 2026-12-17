@@ -99,8 +99,8 @@ KNOWN_DEBT = {
         ("bouncer.tools.lite6_check", "bouncer.bounce"),   # bounce's RunConfig: the paddle model, start pose, guard
     },
     "robot/ and vision/ use nothing bounce-only from the shared modules": {
-        ("bouncer.robot.backend", "bouncer.geometry.PaddlePose"),     # "robot/ only knows the paddle" (U5)
-        ("bouncer.robot.guard", "bouncer.geometry.PaddlePose"),
+        ("bouncer.robot.backend", "bouncer.geometry.PaddlePose"),     # send_pose_guarded, the bounce task's
+                                                                      # adapter onto send_tcp_pose
     },
 }
 

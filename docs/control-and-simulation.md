@@ -97,13 +97,15 @@ loop's fake plug-ins).
 | `bounce/control/live.py` | `bouncer live`: the control process (`--backend sim` ghost / `--backend lite6`) |
 | `bounce/control/realtime.py` | `RealClock` (sleep, then spin the last 0.5 ms), `raise_process_priority` |
 | `bounce/control/cycle_log.py` | `CycleLogger`: per-tick columns preallocated, one .npz at the end |
-| `robot/backend.py` | The `ArmBackend` interface (`send_pose_guarded`, `shutdown`) and `ArmFeedback` |
-| `robot/guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps (braking: no overshoot on a steady target, and it allows for the target's own acceleration) |
+| `robot/backend.py` | The `ArmBackend` interface (`send_tcp_pose`; `send_pose_guarded`, the bounce adapter onto it; `shutdown`) and `ArmFeedback` |
+| `robot/tool.py` | `Tool`: TCP offset and payload of what is on the flange |
+| `bounce/paddle.py` | The paddle as the arm's tool: the guard's limits (box around the nominal face, tilt from +z) and its `Tool` |
+| `robot/guard.py` | `PoseGuard`: the task's box and tool-axis clamps (`GuardLimits`), IK, singularity and joint-limit checks, joint speed/acceleration clamps (braking: no overshoot on a steady target, and it allows for the target's own acceleration) |
 | `robot/lite6.py` | `Lite6Backend`: the real arm through the xArm SDK |
 | `robot/fake_xarm.py` | `FakeXArmAPI`: the SDK's calls the backend and `lite6-check` use, for tests and `lite6-check --fake` |
 | `vision/camera.py`, `detector.py` | The Arducams (discovery, capture threads, stamps) and the brightness ball detector |
 | `vision/stereo.py`, `events.py` | The stereo tracker (pairing, triangulation, aliases, camB delay lock) and per-bounce events |
-| `vision/pipeline.py` | `TrackingPipeline`: the tracking thread (detections in, points out to the listeners at once), the off-thread delay search |
+| `vision/pipeline.py` | `TrackingPipeline`: the tracking thread (detections in, points out to the listeners at once, then to the caller's event finder), the off-thread delay search |
 | `vision/live.py`, `preview.py`, `takes.py` | `bouncer track`: cameras + pipeline + window (or headless); takes and their offline replay |
 | `bounce/sender.py` | `bouncer send`: the live tracker or a recorded take -> transform -> bounce volume -> UDP |
 | `vision/transform.py` | `RigidTransform`: the tracker-to-base transform and its JSON file |
