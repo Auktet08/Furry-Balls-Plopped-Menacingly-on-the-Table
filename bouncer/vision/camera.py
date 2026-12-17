@@ -4,7 +4,7 @@ Used by the tracker (bouncer/vision/live.py), the camera tools (cam-check, detec
 spike scripts; interface kept stable:
     WIDTH, HEIGHT, FPS, EXPOSURE_MS, ROTATE_180, NAMES
     open_pair(indexes=None, process_factory=None, **settings) -> [camA, camB]
-    Camera: .index .name .cap .process .on_frame .history .mode
+    Camera: .index .name .cap .process .on_frame .on_result .history .mode
             latest(), history_since(seq), stats(), close()
     find_arducams(), stats_text(cam)
 
@@ -171,8 +171,9 @@ class Camera:
     """One camera, read continuously in a background thread.
 
     process: optional function(gray) -> result, run in the reader thread on every frame; the newest result is kept
-    with its frame's stamp, and every (seq, t, result) is appended to `history`. on_frame: optional
-    function(t, gray), called in the reader thread after process (recording)."""
+    with its frame's stamp, and every (seq, t, result) is appended to `history`. on_result: optional
+    function(seq, t, result), called in the reader thread right after process (the tracking pipeline's input).
+    on_frame: optional function(t, gray), called in the reader thread after that (recording)."""
 
     def __init__(self, index, width=WIDTH, height=HEIGHT, fps=FPS, process=None, history_len=64,
                  rotate_180=ROTATE_180, name=None, exposure_ms=EXPOSURE_MS):
@@ -184,6 +185,7 @@ class Camera:
         if self.mode != (width, height):
             print(f"warning: {self.name} asked for {width}x{height} and got {self.mode[0]}x{self.mode[1]}")
         self.process = process
+        self.on_result = None
         self.on_frame = None
         self.history = collections.deque(maxlen=history_len)
         self._lock = threading.Lock()
@@ -232,9 +234,12 @@ class Camera:
             result = self.process(gray) if self.process else None
             with self._lock:
                 self._seq += 1
+                seq = self._seq
                 self._frame, self._t, self._result = gray, t, result
                 self._stamps.append(t)
-                self.history.append((self._seq, t, result))
+                self.history.append((seq, t, result))
+            if self.on_result is not None:
+                self.on_result(seq, t, result)
             if self.on_frame is not None:
                 self.on_frame(t, gray)
 

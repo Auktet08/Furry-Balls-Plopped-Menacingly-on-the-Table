@@ -5,9 +5,9 @@ process (bouncer/ball_link.py). No control work here, no waiting on the receiver
     .venv-calib/bin/python -m bouncer send live --transform calib/tracker_to_base.json [tracker options]
     .venv/bin/python -m bouncer send replay runs/<track3d take> --transform ... [--delay-ms 12] [--repeat 3]
 
-    live    the live tracker (`bouncer track`) with its window and keys as usual; it hands every accepted point to
-            the sender as soon as it makes it. Options this command doesn't know (--label, --session, --b-delay-ms,
-            --video, ...) go to the tracker.
+    live    the live tracker (`bouncer track`) with its window and keys as usual, or --headless; its tracking
+            thread hands every accepted point to the sender as soon as it makes it. Options this command doesn't
+            know (--label, --session, --b-delay-ms, --video, --headless, ...) go to the tracker.
     replay  a recorded take's accepted points, re-stamped onto the current clock and each sent --delay-ms after its
             capture time (the live tracker waits one to two frames for camB before it pairs a point). Between repeats
             it pauses 1 s, so the control loop sees the track go stale and starts a new episode.

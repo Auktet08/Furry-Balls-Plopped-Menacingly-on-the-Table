@@ -99,20 +99,24 @@ def make_rig():
 
 def flight(t_end=2.4, z0=0.40, e=0.85, g=9.81, drift=(0.03, -0.02)):
     """The ball's desk position as a function of time: dropped from z0 over the paddle (z = 0 at the face), bouncing
-    with restitution e and a slow sideways drift (m/s). -> function t -> (3,) m."""
+    with restitution e and a slow sideways drift (m/s), at rest on the face once its bounces are under 0.1 mm (with
+    e < 1 they would never add up to a long t_end). -> function t -> (3,) m."""
     segments = [(0.0, z0, 0.0)]                             # (start time, start z, start vz) of each arc
     t_imp = np.sqrt(2 * z0 / g)
     v_in = g * t_imp
     while t_imp < t_end:
         v_out = e * v_in
+        if v_out < 0.05:
+            break
         segments.append((t_imp, 0.0, v_out))
         t_imp += 2 * v_out / g
         v_in = v_out
 
     def at(t):
+        t = max(t, 0.0)                                     # held at z0 until the drop
         s0, z_s, vz = [s for s in segments if s[0] <= t][-1]
         tt = t - s0
-        return np.array([drift[0] * t, drift[1] * t, z_s + vz * tt - 0.5 * g * tt * tt])
+        return np.array([drift[0] * t, drift[1] * t, max(0.0, z_s + vz * tt - 0.5 * g * tt * tt)])
 
     return at
 

@@ -96,7 +96,8 @@ loop's fake plug-ins).
 | `robot/fake_xarm.py` | `FakeXArmAPI`: the SDK's calls the backend and `lite6-check` use, for tests and `lite6-check --fake` |
 | `vision/camera.py`, `detector.py` | The Arducams (discovery, capture threads, stamps) and the brightness ball detector |
 | `vision/stereo.py`, `events.py` | The stereo tracker (pairing, triangulation, aliases, camB delay lock) and per-bounce events |
-| `vision/live.py`, `takes.py` | `bouncer track`: the live tracker with its window; takes and their offline replay |
+| `vision/pipeline.py` | `TrackingPipeline`: the tracking thread (detections in, points out to the listeners at once), the off-thread delay search |
+| `vision/live.py`, `preview.py`, `takes.py` | `bouncer track`: cameras + pipeline + window (or headless); takes and their offline replay |
 | `vision/sender.py` | `bouncer send`: the live tracker or a recorded take -> transform -> bounce volume -> UDP |
 | `vision/transform.py` | `RigidTransform`: the tracker-to-base transform and its JSON file |
 | `sim/backend.py` | `MuJoCoSimBackend`: guard -> command-path model (sim/command_path.py) |

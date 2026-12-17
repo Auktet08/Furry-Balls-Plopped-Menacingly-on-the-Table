@@ -247,7 +247,11 @@ def best_b_delay(cg, A, B):
 
 class DelayLock:
     """Collects raw 2D detections after launch and measures camB's delay once, from calibration tosses.
-    add(cam, t, uv); try_lock() -> delay (s) once there is enough motion and the minimum is clear, else None."""
+    add(cam, t, uv); try_lock() -> delay (s) once there is enough motion and the minimum is clear, else None.
+
+    try_lock() is ready() + judge(*arrays()) + apply(verdict). judge() is the slow part (the delay search) and
+    touches none of the lock's state, so the tracking pipeline runs it on copies in another thread and applies
+    the verdict on the tracking thread."""
 
     def __init__(self, cg):
         self.cg = cg
@@ -263,21 +267,38 @@ class DelayLock:
     def arrays(self):
         return [dict(zip(("t", "u", "v"), np.array(r, dtype=float).T)) for r in self.raw]
 
-    def try_lock(self):
-        if len(self.raw[0]) < 50 or len(self.raw[1]) < 50:
-            return None
-        A, B = self.arrays()
+    def ready(self):
+        """Enough detections from both cameras to search."""
+        return len(self.raw[0]) >= 50 and len(self.raw[1]) >= 50
+
+    def judge(self, A, B):
+        """The search on raw tracks A, B (arrays()) -> verdict (delay s or None, new status or None, result or None,
+        start over: drop the detections so far)."""
         n = int(moving(A).sum())
         if n < LOCK_MOVING:
-            self.status = f"toss the ball through both views to lock the camB delay ({n}/{LOCK_MOVING})"
-            return None
+            return None, f"toss the ball through both views to lock the camB delay ({n}/{LOCK_MOVING})", None, False
         d, e, con = best_b_delay(self.cg, A, B)
-        self.result = {"delay_ms": None if d is None else d * 1000, "reproj_px": e, "contrast": con, "n_moving": n}
+        result = {"delay_ms": None if d is None else d * 1000, "reproj_px": e, "contrast": con, "n_moving": n}
         if d is None or e > LOCK_MAX_PX or con is None or con < LOCK_CONTRAST:
-            self.status = (f"no clear camB delay yet ({'-' if d is None else f'{d*1000:+.2f} ms'}, "
-                           f"{'-' if e is None else f'{e:.2f} px'}, contrast {'-' if con is None else f'{con:.1f}'}); "
-                           "keep tossing")
-            for r in self.raw:                            # start over with fresh tosses
+            status = (f"no clear camB delay yet ({'-' if d is None else f'{d*1000:+.2f} ms'}, "
+                      f"{'-' if e is None else f'{e:.2f} px'}, contrast {'-' if con is None else f'{con:.1f}'}); "
+                      "keep tossing")
+            return None, status, result, True             # start over with fresh tosses
+        return d, None, result, False
+
+    def apply(self, verdict):
+        """Take a verdict from judge() -> the delay (s) if it locked, else None."""
+        d, status, result, start_over = verdict
+        if status is not None:
+            self.status = status
+        if result is not None:
+            self.result = result
+        if start_over:
+            for r in self.raw:
                 r.clear()
-            return None
         return d
+
+    def try_lock(self):
+        if not self.ready():
+            return None
+        return self.apply(self.judge(*self.arrays()))
