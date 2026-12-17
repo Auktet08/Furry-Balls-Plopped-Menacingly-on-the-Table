@@ -69,6 +69,11 @@ bouncer/sim/camera.py: missing frames, stamp jitter and alias, the paddle-hidden
 calibration error, latency), its backend is `MuJoCoSimBackend`, and its clock's `wait_until` steps the physics
 (0.5 ms steps: ballistic flight with drag, the analytic impact law of bouncer/sim/impact.py, grip slip).
 
+The simulated stamps carry ±1 ms of white jitter. The real cameras' stamps on Windows are worse and correlated:
+frames are handed over on a 16 ms tick, so each stamp is 0–12 ms late in a 4.4 Hz sawtooth (standard deviation
+~3 ms; CAMERAS.md §4, 2026-12-17). The sim does not model that yet; white jitter of the same size costs one drop
+of 200 (`results/20261217-075042-camstamp-jitter4ms`).
+
 ## 2. Files
 
 All under `bouncer/`. Tests are in `tests/`, one file per module or command (`tests/fakes.py` holds the control
