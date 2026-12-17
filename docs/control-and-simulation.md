@@ -14,7 +14,7 @@ folders, old and new, are in `results/`.
 
 ```
   cameras ──> PROCESS 1: vision sender (bouncer/vision/sender.py, ~120 Hz)   .venv-calib (cv2, aniposelib)
-              spike/track3d.py's stereo tracker -> tracker-to-base transform (bouncer/vision/transform.py)
+              stereo tracker (bouncer/vision/stereo.py) -> tracker-to-base transform (bouncer/vision/transform.py)
               -> bounce-volume check -> one UDP packet per point (bouncer/ball_link.py: seq, t_cap, t_send, x, y, z)
                          │  127.0.0.1:5006, non-blocking, a few µs
                          v
@@ -94,7 +94,10 @@ loop's fake plug-ins).
 | `robot/guard.py` | `PoseGuard`: box and tilt clamps, IK, singularity and joint-limit checks, joint speed/acceleration clamps (braking: no overshoot on a steady target, and it allows for the target's own acceleration) |
 | `robot/lite6.py` | `Lite6Backend`: the real arm through the xArm SDK |
 | `robot/fake_xarm.py` | `FakeXArmAPI`: the SDK's calls the backend and `lite6-check` use, for tests and `lite6-check --fake` |
-| `vision/sender.py` | `bouncer send`: track3d live or a recorded take -> transform -> bounce volume -> UDP |
+| `vision/camera.py`, `detector.py` | The Arducams (discovery, capture threads, stamps) and the brightness ball detector |
+| `vision/stereo.py`, `events.py` | The stereo tracker (pairing, triangulation, aliases, camB delay lock) and per-bounce events |
+| `vision/live.py`, `takes.py` | `bouncer track`: the live tracker with its window; takes and their offline replay |
+| `vision/sender.py` | `bouncer send`: the live tracker or a recorded take -> transform -> bounce volume -> UDP |
 | `vision/transform.py` | `RigidTransform`: the tracker-to-base transform and its JSON file |
 | `sim/backend.py` | `MuJoCoSimBackend`: guard -> command-path model (sim/command_path.py) |
 | `sim/command_path.py` | The arm's response model: dead time + critically damped filter + joint clamps; `fit_from_log` |
@@ -108,6 +111,7 @@ loop's fake plug-ins).
 | `tools/lite6_check.py` | Read-only checks of the real arm: identity, errors, TCP and FK against the model, RPY convention, start-move path |
 | `tools/motion_test.py` | Scripted paddle motion without a ball, logged: eased sines inside the datasheet limits for first motions and `fit-lag`, and `--probe` strokes (~22 and ~27 rad/s² on joint 2) that measure how much joint acceleration the arm follows |
 | `tools/r8_real.py` | The predictor's fixed-g fit on recorded real flights vs the sim camera (needs `runs/`) |
+| `tools/cam_check.py`, `detect_tune.py`, `latency_check.py` | Camera tools: both views and frame rates, detector tuning, glass-to-stamp latency |
 
 ## 3. How to run
 

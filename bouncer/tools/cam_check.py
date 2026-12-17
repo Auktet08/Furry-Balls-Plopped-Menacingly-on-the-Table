@@ -1,9 +1,10 @@
 """Show both Arducams side by side with live frame-rate stats.
 
-    .venv/bin/python spike/cam_check.py               # window; q to quit
-    .venv/bin/python spike/cam_check.py --headless 10 # no window, print stats for 10 s
+    python -m bouncer cam-check               # window; q to quit
+    python -m bouncer cam-check --headless 10 # no window, print stats for 10 s
 
-The left image is camA and the right image camB (CAM_KEYS in cams.py); both are turned upright (ROTATE_180).
+The left image is camA and the right image camB (CAM_KEYS in bouncer/vision/camera.py); both are turned upright
+(ROTATE_180).
 Seen from behind the bar camA is the right camera, so the panels are in the order you see when facing the cameras.
 To override the order, pass --cams with OpenCV indexes, left then right.
 """
@@ -14,17 +15,17 @@ import time
 import cv2
 import numpy as np
 
-from cams import FPS, HEIGHT, WIDTH, open_pair, stats_text
+from bouncer.vision.camera import FPS, HEIGHT, WIDTH, open_pair, stats_text
 
 
-def main():
-    ap = argparse.ArgumentParser()
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bouncer cam-check", description=__doc__.split("\n\n")[0])
     ap.add_argument("--cams", type=int, nargs=2, help="OpenCV indexes, left then right (default: auto)")
     ap.add_argument("--width", type=int, default=WIDTH)
     ap.add_argument("--height", type=int, default=HEIGHT)
     ap.add_argument("--fps", type=int, default=FPS)
     ap.add_argument("--headless", type=float, metavar="SECONDS", help="print stats instead of showing a window")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     cams = open_pair(args.cams, width=args.width, height=args.height, fps=args.fps)
     print("opened cameras", [c.index for c in cams])

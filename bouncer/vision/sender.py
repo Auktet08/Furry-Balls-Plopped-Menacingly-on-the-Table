@@ -1,13 +1,13 @@
-"""Process 1: the vision sender. Runs the stereo tracker (spike/track3d.py) at camera rate (~120 Hz), maps each
+"""Process 1: the vision sender. Runs the stereo tracker (bouncer/vision/live.py) at camera rate (~120 Hz), maps each
 triangulated point into the robot base frame, drops outliers, and fires one UDP packet per point at the control
 process (bouncer/ball_link.py). No control work here, no waiting on the receiver.
 
-    .venv-calib/bin/python -m bouncer send live --transform calib/tracker_to_base.json [track3d options]
+    .venv-calib/bin/python -m bouncer send live --transform calib/tracker_to_base.json [tracker options]
     .venv/bin/python -m bouncer send replay runs/<track3d take> --transform ... [--delay-ms 12] [--repeat 3]
 
-    live    spike/track3d.py's live mode, unchanged: its window and keys work as usual. Its Tracker3D is swapped for
-            a subclass that also sends every accepted point. Options this script doesn't know (--label, --session,
-            --b-delay-ms, --video, ...) go to track3d.
+    live    the live tracker (`bouncer track`) with its window and keys as usual; it hands every accepted point to
+            the sender as soon as it makes it. Options this command doesn't know (--label, --session, --b-delay-ms,
+            --video, ...) go to the tracker.
     replay  a recorded take's accepted points, re-stamped onto the current clock and each sent --delay-ms after its
             capture time (the live tracker waits one to two frames for camB before it pairs a point). Between repeats
             it pauses 1 s, so the control loop sees the track go stale and starts a new episode.
@@ -24,7 +24,7 @@ TZ, the tracker point that lands on the nominal face centre with the board's axe
 the board centre; good enough for the ghost at home, not for the arm). The bounce volume is a box around the nominal
 face centre (ControlConfig.face_nominal, or --config's), the same point the control process parks at.
 
-Capture times are track3d's (taken when a frame is decoded, so late by the camera's glass-to-decode latency;
+Capture times are the tracker's (taken when a frame is decoded, so late by the camera's glass-to-decode latency;
 --stamp-latency-ms takes a measured latency off every stamp), on this process's time.perf_counter clock. Each packet
 also carries its send time, and the control process maps both onto its own clock (bouncer/ball_link.py), so the two
 processes may run on different clocks: Windows and WSL2, say. --host sends to another address than 127.0.0.1 (the
@@ -39,22 +39,16 @@ stack that live mode needs).
 
 import argparse
 import collections
-import importlib.util
 import json
-import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
-from bouncer import paths
 from bouncer.ball_link import PORT, BallSender
 from bouncer.vision.transform import RigidTransform
 from bouncer.config import ControlConfig, RunConfig, load_config
-
-ROOT = paths.ROOT
-TRACK3D = ROOT / "spike" / "track3d.py"
 
 
 @dataclass
@@ -158,46 +152,23 @@ def replay(take, on_point, delay=0.012, repeat=1, clock=time.perf_counter, sleep
 
 # ---- live -----------------------------------------------------------------------------------------------------------
 
-def sending_tracker(base, on_point):
-    """track3d's Tracker3D, also handing every accepted point (ok: reprojection within REPROJ_MAX) to on_point. The
-    points come out of add() in capture order, a frame or two after capture (the wait for camB)."""
-    class Sending(base):
-        def add(self, cam, t, uv):
-            new = super().add(cam, t, uv)
-            for q in new:
-                if q["ok"]:
-                    on_point(q["t"], q["p"])
-            return new
-    return Sending
-
-
-def load_track3d():
-    """spike/track3d.py as a module, without writing spike/__pycache__ (spike/ stays as it is)."""
-    sys.dont_write_bytecode = True
-    spec = importlib.util.spec_from_file_location("track3d", TRACK3D)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def check_track3d_args(argv):
-    """Refuse track3d's --replay (or any prefix of it, which track3d's parser would accept): it re-runs the tracker on
+def check_tracker_args(argv):
+    """Refuse the tracker's --replay (or any prefix of it, which its parser would accept): it re-runs the tracker on
     raw 2D detections as fast as it can, with the take's old stamps, so the control loop would get a burst of stale
     points."""
     for a in argv:
         opt = a.split("=", 1)[0]
         if len(opt) > 2 and "--replay".startswith(opt):
-            raise SystemExit("bouncer send live: track3d's --replay isn't real time; use `bouncer send replay <take>`")
+            raise SystemExit("bouncer send live: the tracker's --replay isn't real time; use `bouncer send replay "
+                             "<take>`")
 
 
 def live(argv, on_point):
-    """Run track3d's main() with argv as its options and the sending tracker in place. track3d looks Tracker3D up by
-    name each time it builds one (at start, after the camB delay locks, on r), so every tracker it makes sends."""
-    check_track3d_args(argv)
-    mod = load_track3d()
-    mod.Tracker3D = sending_tracker(mod.Tracker3D, on_point)
-    sys.argv = ["track3d.py"] + list(argv)
-    mod.main()
+    """Run the live tracker with argv as its options; it calls on_point(t, p) with every accepted point (tracker
+    frame, m) as soon as it makes it: in capture order, a frame or two after capture (the wait for camB)."""
+    check_tracker_args(argv)
+    from bouncer.vision import live as tracker        # OpenCV, aniposelib and the cameras: live mode only
+    tracker.main(list(argv), on_point=on_point)
 
 
 # ---- command line ---------------------------------------------------------------------------------------------------
@@ -212,7 +183,7 @@ def control_config(path):
 
 
 def main(argv=None):
-    # allow_abbrev off everywhere: an option meant for track3d must never be prefix-matched to one of ours
+    # allow_abbrev off everywhere: an option meant for the tracker must never be prefix-matched to one of ours
     common = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     common.add_argument("--host", default="127.0.0.1", help="the control process's address (default 127.0.0.1)")
     common.add_argument("--port", type=int, default=PORT, help=f"the control process's UDP port (default {PORT})")
@@ -239,15 +210,15 @@ def main(argv=None):
     rp.add_argument("--delay-ms", type=float, default=12.0, help="send each point this long after its stamp")
     rp.add_argument("--repeat", type=int, default=1, help="play the take this many times, 1 s apart")
     sub.add_parser("live", parents=[common], allow_abbrev=False,
-                   help="the live tracker (spike/track3d.py); options not listed here go to track3d")
+                   help="the live tracker (bouncer track); options not listed here go to it")
     a, rest = ap.parse_known_args(argv)
     if a.source == "replay":
         if rest:
-            ap.error(f"replay takes one take folder and no track3d options (got {rest})")
+            ap.error(f"replay takes one take folder and no tracker options (got {rest})")
         if a.delay_ms < 0 or a.repeat < 1:
             ap.error("--delay-ms must be >= 0 and --repeat >= 1")
     else:
-        check_track3d_args(rest)
+        check_tracker_args(rest)
     if a.stamp_latency_ms < 0:
         ap.error("--stamp-latency-ms must be >= 0 (a negative one would stamp points in the future)")
 

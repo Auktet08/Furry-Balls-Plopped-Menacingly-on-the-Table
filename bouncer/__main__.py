@@ -16,6 +16,11 @@ COMMANDS = {
     "fit-lag": ("bouncer.tools.fit_lag", "fit the command path's lag from a cycle log"),
     "fit-transform": ("bouncer.tools.fit_transform", "fit the tracker-to-base transform from paired points"),
     "r8-real": ("bouncer.tools.r8_real", "the predictor on recorded real flights against the sim's camera model"),
+    "track": ("bouncer.vision.live", "the live stereo tracker with its window, takes, or --replay of a saved take"),
+    "events": ("bouncer.vision.events", "per-bounce events (impact, apex, drift) from a take's track.csv"),
+    "cam-check": ("bouncer.tools.cam_check", "both cameras side by side: frame rate, order, focus"),
+    "detect-tune": ("bouncer.tools.detect_tune", "tune the ball detector's settings on both cameras"),
+    "latency-check": ("bouncer.tools.latency_check", "the cameras' glass-to-stamp latency from screen flashes"),
 }
 
 

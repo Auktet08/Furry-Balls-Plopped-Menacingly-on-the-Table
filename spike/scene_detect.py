@@ -517,9 +517,8 @@ class ClickSegmenter:
 
 
 def main():
-    import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from cams import HEIGHT, WIDTH, open_pair, stats_text
+    import _path  # noqa: F401  (the repository root on sys.path, for the bouncer package)
+    from bouncer.vision.camera import HEIGHT, WIDTH, open_pair, stats_text
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--calib", required=True, help="calib/<session> with calibration.toml and world_frame.npz")

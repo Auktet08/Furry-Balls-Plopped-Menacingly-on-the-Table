@@ -38,13 +38,15 @@ Plans and notes written before 2026-12-17 name files by their old paths (`sim/<n
 ## Layout
 
 - `bouncer/`: the package. `control/` (predictor, mirror law, lateral controller, shaper, the 250 Hz loop),
-  `robot/` (guard, Lite 6 backend), `vision/` (the vision sender, tracker-to-base transform), `sim/` (the MuJoCo
+  `robot/` (guard, Lite 6 backend), `vision/` (cameras, ball detector, stereo tracker, bounce events, takes, the
+  vision sender, tracker-to-base transform), `sim/` (the MuJoCo
   simulation of the arm, paddle, ball and camera stream, with sweeps), `tools/` (lab and analysis commands), and
   shared modules at the top (config, geometry, the MuJoCo scene, the ball link).
 - `tests/`: unit tests, no hardware needed.
 - `results/`: result folders of sim studies and live runs, the evidence behind the defaults.
-- `spike/`: camera capture, ball detection, stereo tracking (`track3d.py`), bounce events (`events.py`), replays
-  and the path-check demo. These scripts still load the UR5e model.
+- `config/`: tuned, machine-specific settings (the detector's `detect_params.json`).
+- `spike/`: experiments and demos (ball tests, replays, scene detection, the path-check demo); they import the
+  package. Several still load the UR5e model.
 - `third_party/mujoco_menagerie`: a Git submodule (MuJoCo Menagerie, for the Lite 6 model).
 
 Not in this repository (kept locally): recorded takes (`runs/`), camera calibrations (`calib/`), SAM 2 weights

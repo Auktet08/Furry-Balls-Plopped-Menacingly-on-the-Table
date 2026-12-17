@@ -10,7 +10,7 @@ path's lag plus the camera latency, and at least the 84 ms the camera loses the 
 jitter, one-frame alias stretches, the hidden window, drag against a fixed-g fit). So the question for the real
 tracker is whether its errors are about the same.
 
-For every flight of a recorded take (`spike/events.py` run afresh on its track.csv, read only):
+For every flight of a recorded take (bouncer/vision/events.py run afresh on its track.csv, read only):
   - real flight: the frames from the apex event's `release` (the ball's free-flight start, after any carry by the
     hand or paddle) down to EDGE_S before the next impact's low point. Truth, as in Rapp 2011 and
     spike/r8_predict.py: the whole arc's free-g fit, where it comes down to the next impact's height (free g
@@ -33,7 +33,6 @@ Writes a new folder under results/ (summary.json with per-take and pooled tables
 """
 
 import argparse
-import importlib.util
 import time
 from pathlib import Path
 
@@ -45,6 +44,7 @@ from bouncer.sim.camera import SimCamera
 from bouncer.config import CameraConfig, PhysicsConfig, PredictorConfig
 from bouncer.results import new_result_dir, write_json
 from bouncer.sim.world import fly
+from bouncer.vision import events
 
 ROOT = paths.ROOT
 G = 9.81
@@ -52,15 +52,6 @@ ARC_MIN = PredictorConfig().min_points      # frames of a flight before the pred
 EDGE_S = 0.012                              # s; frames this close before an impact's low point are left out
 
 
-def _load_events():
-    """spike/events.py (the tracker's bounce-event detector), imported from spike/, not copied."""
-    spec = importlib.util.spec_from_file_location("spike_events", ROOT / "spike/events.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-events = _load_events()
 CUTS = (0.060, 0.084, 0.120)                # s before the contact
 HIDE_AFTER = 0.084                          # s; the sim camera's hidden time after a contact (half its window)
 WINDOW_MS = (-10.0, 20.0)                   # time error the mirror tolerates (lag-error study)

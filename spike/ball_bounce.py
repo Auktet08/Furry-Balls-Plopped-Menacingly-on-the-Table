@@ -9,7 +9,7 @@ with a dark background behind the ball and a bright lamp on it. Then:
     b       capture the background with the ball out of view (after that only things brighter than the
             background count; set the cutoff to ~40)
     space   start a take; space again stops it, analyses it and saves it under runs/
-    q       quit (saves the detector settings to spike/detect_params.json)
+    q       quit (saves the detector settings to config/detect_params.json)
 
 Tests to run (each one a take of a few seconds):
     drop    drop the ball from rest, ~30 cm above the table, and let it bounce until it nearly stops.
@@ -29,7 +29,7 @@ Scale checks:
     With --baseline, the stereo arc gives g directly; g / 9.81 is the baseline's scale error (rough: a toe-in
     between the cameras also biases it).
 
-Timestamps are arrival times after decode (cams.py), not exposure times. Arc fits average out their jitter.
+Timestamps are arrival times after decode (bouncer/vision/camera.py), not exposure times. Arc fits average out their jitter.
 """
 
 import argparse
@@ -40,8 +40,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from cams import F_PX, HEIGHT, WIDTH, open_pair, stats_text
-from detect import BallDetector, DetectParams, draw
+import _path  # noqa: F401  (the repository root on sys.path, for the bouncer package)
+from bouncer.vision.camera import F_PX, HEIGHT, WIDTH, open_pair, stats_text
+from bouncer.vision.detector import BallDetector, DetectParams, draw
 
 BALL_R = 0.020
 G = 9.81

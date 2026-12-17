@@ -1,4 +1,4 @@
-"""The tracker-to-base transform: where spike/track3d.py's points (its "desk" frame, from the calibration board) sit
+"""The tracker-to-base transform: where the stereo tracker's points (its "desk" frame, from the calibration board) sit
 in the Lite 6 base frame (z up, against gravity). The vision process applies it before it sends a point:
 
     p_base = R @ p_tracker + t

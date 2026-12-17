@@ -10,7 +10,7 @@ Keys:
     space   play / pause (plays at 1/4 speed)
     , .     step one frame back / forward (pauses)
     m       jump to the next frame where either camera finds no ball
-    s       save the slider settings to spike/detect_params.json (used by ball_bounce.py and stereo.py)
+    s       save the slider settings to config/detect_params.json (used by the tracker, ball_bounce.py and stereo.py)
     q       quit without saving
 
 Frames are stored at half resolution; they are upscaled before detection so the radius limits stay in
@@ -25,7 +25,8 @@ import cv2
 import numpy as np
 
 from ball_bounce import RUNS
-from detect import BallDetector, DetectParams, draw
+import _path  # noqa: F401  (the repository root on sys.path, for the bouncer package)
+from bouncer.vision.detector import BallDetector, DetectParams, draw
 
 HALF = 0.5
 

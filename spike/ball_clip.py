@@ -23,8 +23,9 @@ import cv2
 import numpy as np
 
 from ball_bounce import RUNS, find_impacts, fit_arcs, impact_between, poly_at
-from cams import HEIGHT, WIDTH, open_pair, stats_text
-from detect import BallDetector, DetectParams, draw
+import _path  # noqa: F401  (the repository root on sys.path, for the bouncer package)
+from bouncer.vision.camera import HEIGHT, WIDTH, open_pair, stats_text
+from bouncer.vision.detector import BallDetector, DetectParams, draw
 
 CLIP_S = 10
 FPS = 120

@@ -13,7 +13,7 @@
 | The note's point | Where this repository stands (before this branch) | This branch |
 |---|---|---|
 | Native Windows for the cameras, not WSL2 + usbipd | Done on 2026-12-16 (commit 1fd0828): WSL needs usbipd and adds delay | Docs and the inter-process link now follow it (see "The clock problem" below) |
-| DirectShow, MJPG, fixed exposure, one camera per USB controller | Done (`spike/cams.py`, CAMERAS.md: MJPG set last, 2 ms exposure, ~105-121 fps each) | Unchanged, moved into the package |
+| DirectShow, MJPG, fixed exposure, one camera per USB controller | Done (`bouncer/vision/camera.py`, then `spike/cams.py`; CAMERAS.md: MJPG set last, 2 ms exposure, ~105-121 fps each) | Unchanged, moved into the package |
 | Contracts in their own package, no overloaded fields | One 40-byte UDP packet with magic and version (`bouncer/ball_link.py`) | Version 2: adds the send time, so stamps survive a change of clock (below) |
 | Collapsed hot path: raw frames never cross a process boundary | Done, and more collapsed than the note: capture, detection, pairing and triangulation all run in one process; only 3D points leave it | Unchanged |
 | A capture thread per camera that stamps frames on arrival | Done (`cams.Camera` reader threads stamp with `perf_counter`) | Unchanged |
@@ -76,5 +76,5 @@ process. Neither changes the control process, and neither puts a DDS hop between
 - Windows binary install, Lyrical (C++ needs Visual Studio Build Tools 2022, "Desktop development with C++"): https://docs.ros.org/en/lyrical/Installation/Windows-Install-Binary.html
 - REP 2000, release dates and support windows (Kilted: May 2025 to November 2026): https://www.ros.org/reps/rep-2000.html
 - "Feedback Requested: Future of ROS 2 Windows Support" (Open Robotics Discourse): https://discourse.openrobotics.org/t/feedback-requested-future-of-ros-2-windows-support/38847
-- Repository measurements: CAMERAS.md (latency, frame timing), `spike/track3d.py` docstrings (pairing, triangulation
+- Repository measurements: CAMERAS.md (latency, frame timing), `bouncer/vision/stereo.py` (then `spike/track3d.py`) docstrings (pairing, triangulation
   cost), `results/` folders named above.

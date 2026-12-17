@@ -7,7 +7,7 @@ import bouncer.vision.sender as sender_cli
 from bouncer.ball_link import UdpBallSource
 from bouncer.vision.transform import RigidTransform
 from bouncer.config import ControlConfig
-from bouncer.vision.sender import BounceVolume, VisionSender, replay, sending_tracker, take_points
+from bouncer.vision.sender import BounceVolume, VisionSender, replay, take_points
 
 FACE = np.array(ControlConfig().face_nominal)
 RZ90 = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.0]])     # tracker x -> base y, tracker y -> base -x
@@ -35,7 +35,7 @@ class FakeClock:
 
 
 def write_take(folder, rows, ok_column=True):
-    """A track.csv in spike/track3d.py's format: rows of (t, x, y, z, ok)."""
+    """A track.csv in the tracker's take format (bouncer/vision/takes.py): rows of (t, x, y, z, ok)."""
     folder.mkdir(parents=True, exist_ok=True)
     head = "t,x,y,z,vx,vy,vz,reproj_px,ok,alias" if ok_column else "t,x,y,z,vx,vy,vz,reproj_px"
     lines = [head]
@@ -159,23 +159,7 @@ def test_replay_end_to_end_over_localhost(tmp_path):
 
 # ---- live -----------------------------------------------------------------------------------------------------------
 
-def test_sending_tracker_passes_accepted_points_on_and_returns_all():
-    class Tracker:                                    # stands in for spike/track3d.py's Tracker3D
-        def __init__(self, out):
-            self.out = out
-
-        def add(self, cam, t, uv):
-            return self.out
-
-    out = [{"t": 1.0, "p": np.zeros(3), "ok": True}, {"t": 1.008, "p": np.ones(3), "ok": False},
-           {"t": 1.017, "p": np.zeros(3), "ok": True}]
-    got = []
-    trk = sending_tracker(Tracker, lambda t, p: got.append(t))(out)
-    assert trk.add(0, 1.02, (10.0, 20.0)) is out      # track3d still sees every point
-    assert got == [1.0, 1.017]
-
-
-def test_live_passes_unknown_options_to_track3d(monkeypatch):
+def test_live_passes_unknown_options_to_the_tracker(monkeypatch):
     seen = {}
     monkeypatch.setattr(sender_cli, "live", lambda argv, on_point: seen.update(argv=argv, on_point=on_point))
     vs = sender_cli.main(["live", "--label", "drop", "--stamp-latency-ms", "20", "--b-delay-ms", "-2.0", "--video",
@@ -186,7 +170,7 @@ def test_live_passes_unknown_options_to_track3d(monkeypatch):
     assert np.allclose(vs.transform.apply([0.01, 0, 0]), FACE)
 
 
-def test_live_refuses_track3d_replay():
+def test_live_refuses_the_trackers_replay():
     with pytest.raises(SystemExit, match="bouncer send replay"):
         sender_cli.live(["--replay", "runs/x"], lambda t, p: None)
     with pytest.raises(SystemExit):

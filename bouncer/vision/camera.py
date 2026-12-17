@@ -1,6 +1,7 @@
 """Capture from the two Arducam B0332 cameras: find them, open them, read frames in background threads.
 
-Interface used by the spike scripts (cam_check, detect, track3d, ball_bounce, ...), kept stable:
+Used by the tracker (bouncer/vision/live.py), the camera tools (cam-check, detect-tune, latency-check) and the
+spike scripts; interface kept stable:
     WIDTH, HEIGHT, FPS, EXPOSURE_MS, ROTATE_180, NAMES
     open_pair(indexes=None, process_factory=None, **settings) -> [camA, camB]
     Camera: .index .name .cap .process .on_frame .history .mode
@@ -12,8 +13,8 @@ after decode), converts it to grayscale, optionally turns it upright, and runs `
 The main thread only reads the newest results, so a slow window never stalls capture. (A separate reader/worker
 split was tried on 2026-12-13 and reverted: it did not reduce late stamps; docs/plans/anipose-setup.md.)
 
-Stamps are arrival times, so they are late by the glass-to-stamp latency measured with spike/latency_check.py
-(CAMERAS.md). sim/live_send.py --stamp-latency-ms takes it off.
+Stamps are arrival times, so they are late by the glass-to-stamp latency measured with `bouncer latency-check`
+(CAMERAS.md). `bouncer send --stamp-latency-ms` takes it off.
 """
 
 import collections
@@ -35,7 +36,7 @@ SYSTEM = platform.system()
 # 800x600 at 2 ms (2026-12-16). Measured glass-to-stamp latency, screen-flash test, 3 interleaved rounds: 1280x800
 # ~60 ms, 800x600 ~43, 640x480 ~41, 320x240 ~35. In the sim with each mode's latency, frame rate and pixel-scaled
 # noise: 113/200 drops pass at 800x600, 85 at 1280x800, 64 at 640x480, 0 at 320x240
-# (sim/results/20261216-220220-camera-mode-choice). The 4:3 modes crop the sides (about 58 deg wide instead of 69)
+# (results/20261216-220220-camera-mode-choice). The 4:3 modes crop the sides (about 58 deg wide instead of 69)
 # and keep the full sensor height. A calibration holds for one mode only.
 WIDTH, HEIGHT, FPS = 800, 600, 120
 EXPOSURE_MS = 2.0      # None: the camera's auto exposure. Otherwise a fixed exposure in ms (Windows and Linux).
@@ -127,7 +128,8 @@ def find_arducams():
         return [by_key[k] for k in want]
     if devices:
         print(f"warning: Arducam keys {[k for k, _ in devices]} (OpenCV indexes {[i for _, i in devices]}) do not "
-              f"match CAM_KEYS[{SYSTEM!r}] = {want} in cams.py; opening them in listing order, camA/camB may be "
+              f"match CAM_KEYS[{SYSTEM!r}] = {want} in bouncer/vision/camera.py; opening them in listing order, "
+              "camA/camB may be "
               "swapped")
         return [i for _, i in devices]
     print("warning: no Arducam found by ID; trying OpenCV indexes 0 and 1 (may include the laptop's own webcam)")

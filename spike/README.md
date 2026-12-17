@@ -1,5 +1,9 @@
 # Spike: cameras → ball → MuJoCo arm (2026-12-12)
 
+Since 2026-12-17 the camera capture, the detector, the stereo tracker, the bounce events and the camera tools are in
+the `bouncer` package (`bouncer/vision/`, `bouncer/tools/`; run them as `python -m bouncer <command>`). The scripts
+left here import the package through `_path.py`; the dated sections below name the files as they were then.
+
 A throwaway end-to-end slice, run before the plan's stages: two Arducams find a white ball, a rough stereo
 estimate gives its 3D position, and a MuJoCo UR5e moves its paddle under it. It doesn't pass any plan gate
 (no calibration, Mac instead of the Windows laptop, auto exposure, a sim arm without servoJ lag).
@@ -14,19 +18,19 @@ with the WSL repo as its `wsl` remote. On Windows `.venv/bin/python` is `.venv\S
 is plain `python`.
 
 - `.venv` (Python 3.13, OpenCV 5.1 with GUI, MuJoCo 4.1.0) and `.venv-calib` (Python 3.12, aniposelib-pytorch,
-  OpenCV 4.14) both have `cv2-enumerate-cameras`, which `cams.find_arducams()` uses to find the two boards.
+  OpenCV 4.14) both have `cv2-enumerate-cameras`, which `find_arducams()` (bouncer/vision/camera.py) uses to find the two boards.
 - One camera per USB controller (one each side of the laptop). Which board is camA is set by `CAM_KEYS` in
-  `cams.py`, from the device paths `find_arducams()` prints; keep each camera in its port.
+  bouncer/vision/camera.py, from the device paths `find_arducams()` prints; keep each camera in its port.
 - `calib/`, `runs/` and `models/` are not on this machine: copy them from the Mac, or recalibrate.
-- Camera latency: `spike/latency_check.py` (screen flashes, camera stamps), results in `CAMERAS.md`.
+- Camera latency: `python -m bouncer latency-check` (screen flashes, camera stamps), results in `CAMERAS.md`.
 - Live loop (`bouncer live`, ghost, 500 Hz) on a synthetic drop replay, nothing else running: tick compute
   p50 0.74 ms, p99 1.7 ms (Mac 0.3 / 0.95), 17 of 10,000 ticks over 2 ms late, no points lost. Re-check with
   the cameras and tracker running.
 
 | Step | Command | What to look for |
 |---|---|---|
-| 1. Both cameras | `.venv/bin/python spike/cam_check.py` | Both images upright, ~120 fps each, camA on the left of the window, camB on the right (as you see them facing the cameras). Order and rotation are set in `cams.py` (`CAM_KEYS`, `ROTATE_180`); update the keys if a camera moves to another USB port |
-| 2. Tune detection | `.venv/bin/python spike/detect.py` | Move the ball out of view and press `b`, then set the cutoff to ~40 so only the ball shows white in the mask. `q` saves |
+| 1. Both cameras | `.venv/bin/python -m bouncer cam-check` | Both images upright, ~120 fps each, camA on the left of the window, camB on the right (as you see them facing the cameras). Order and rotation are set in bouncer/vision/camera.py (`CAM_KEYS`, `ROTATE_180`); update the keys if a camera moves to another USB port |
+| 2. Tune detection | `.venv/bin/python -m bouncer detect-tune` | Move the ball out of view and press `b`, then set the cutoff to ~40 so only the ball shows white in the mask. `q` saves |
 | 3a. Sim, no cameras | `.venv/bin/mjpython spike/sim_follow.py --demo` | The paddle follows a fake ball moving in a figure-8 |
 | 3b. Sim, waiting for cameras | `.venv/bin/mjpython spike/sim_follow.py` | Prints "waiting for ball data" until step 4 runs |
 | 4. Stereo → sim | `.venv/bin/python spike/stereo.py --baseline 0.15` | Use your measured lens-to-lens distance in metres. Press `b` with the ball out of view, then move the ball slowly about 1 m in front of the cameras. `d` drops a sim ball onto the paddle |
@@ -39,8 +43,8 @@ Mapping: a ball 1 m straight in front of the cameras lands 0.45 m in front of th
 Moving the ball right, up or closer to the cameras moves it the same way in the sim when you look from the
 camera bar (the dark bar in the scene). Change where the bar stands with `--cam-pos x y z`.
 
-Files: `cams.py` capture threads and timestamps, `detect.py` brightness detector, `stereo.py` pairing by
-timestamp plus pinhole triangulation, `sim_follow.py` scene, IK and joint-speed limit.
+Files: `cams.py` capture threads and timestamps, `detect.py` brightness detector (both now in bouncer/vision/),
+`stereo.py` pairing by timestamp plus pinhole triangulation, `sim_follow.py` scene, IK and joint-speed limit.
 
 ## Can pick (2026-12-12, before the bounce sim)
 
@@ -136,7 +140,7 @@ Each take is saved under `runs/<time>-<label><n>/` (`report.json` plus raw per-c
 
 | Test | Command | Do this |
 |---|---|---|
-| 0. Detector | `.venv/bin/python spike/detect.py` | Ball out of view, `b`, cutoff ~40, check that only the ball is white. `q` saves |
+| 0. Detector | `.venv/bin/python -m bouncer detect-tune` | Ball out of view, `b`, cutoff ~40, check that only the ball is white. `q` saves |
 | 1. Drop on table | `.venv/bin/python spike/ball_bounce.py --label drop` | Table edge ~1-1.5 m from the bar, dark cloth behind. `b` with no ball, space, drop from ~30 cm, let it bounce out, space. Repeat 3-5 times |
 | 2. Drop on paddle | `... --label paddle` | Paddle flat on the table, rubber side up, same drops. Restitution of the paddle (R11 preview) |
 | 3. Hand bounce | `... --label hand` | Bounce the ball on a hand-held paddle for ~10 s at a steady ~25 cm. Period and its spread = the rhythm a stroke must hold (R12) |

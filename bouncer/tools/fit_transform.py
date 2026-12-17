@@ -16,7 +16,7 @@ Lab procedure (the Lite 6 with the paddle mounted, both cameras running, ~20 min
      O-ring or a loop of tape about 2 mm high with a 20-30 mm hole. The 40 mm ball sits in it touching the face, so
      its centre is the face centre plus 20 mm along the face normal. A ring higher than ~2.5 mm holds the ball off
      the face and that offset becomes an error.
-  2. Tracker: .venv-calib/bin/python spike/track3d.py --label calib. Set the background (b) with the ball out of
+  2. Tracker: .venv-calib/bin/python -m bouncer track --label calib. Set the background (b) with the ball out of
      view, then put it in the ring. The camB delay lock doesn't matter for a still ball.
   3. Poses: move the arm (UFACTORY Studio, or the SDK in mode 0, slowly) through 6-10 poses around the working face
      centre (ControlConfig.face_nominal, [0, 0.40, 0.25]), e.g. the corners of a box x -0.10..+0.10, y 0.32..0.46,

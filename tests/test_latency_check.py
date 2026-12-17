@@ -1,17 +1,12 @@
-"""spike/latency_check.py's analysis on a synthetic take: a global-shutter camera with known latency watching a
-screen that flips with a known display delay."""
+"""bouncer/tools/latency_check.py's analysis on a synthetic take: a global-shutter camera with known latency watching
+a screen that flips with a known display delay."""
 
 import csv
-import importlib.util
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-SPEC = importlib.util.spec_from_file_location(
-    "latency_check", Path(__file__).resolve().parents[1] / "spike" / "latency_check.py")
-lc = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(lc)
+from bouncer.tools import latency_check as lc
 
 
 def synthetic_take(latency, display, interval=0.0095, exposure=0.002, seconds=20.0, seed=1):

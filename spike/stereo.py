@@ -29,8 +29,9 @@ import time
 import cv2
 import numpy as np
 
-from cams import F_PX, HEIGHT, WIDTH, open_pair, stats_text
-from detect import BallDetector, DetectParams, draw
+import _path  # noqa: F401  (the repository root on sys.path, for the bouncer package)
+from bouncer.vision.camera import F_PX, HEIGHT, WIDTH, open_pair, stats_text
+from bouncer.vision.detector import BallDetector, DetectParams, draw
 
 BALL_R = 0.020             # m
 

@@ -1,12 +1,12 @@
 """Camera latency: how long after the screen changes does a frame showing it get its timestamp (plan R2).
 
-    .venv/bin/python spike/latency_check.py                          # 20 s of flashes, both cameras
-    .venv/bin/python spike/latency_check.py --seconds 40 --display-ms 12
-    .venv/bin/python spike/latency_check.py --analyze runs/<time>-latency [--display-ms 12]
+    python -m bouncer latency-check                          # 20 s of flashes, both cameras
+    python -m bouncer latency-check --seconds 40 --display-ms 12
+    python -m bouncer latency-check --analyze runs/<time>-latency [--display-ms 12]
 
 Turn the laptop so both cameras see its screen (any part of the image will do; the screen does not have to fill
 it), then run. A full-screen window flips between black and white at random intervals of 0.25-0.45 s, and the
-laptop clock (time.perf_counter, the clock cams.py stamps frames with) records each flip. Each camera's frames are
+laptop clock (time.perf_counter, the clock bouncer/vision/camera.py stamps frames with) records each flip. Each camera's frames are
 shrunk to 64x40 thumbnails and kept with their stamps. Afterwards the pixels that follow the flashes are found
 automatically, and each flip is matched with the first frame that shows it (brightness past half-way).
 
@@ -19,8 +19,8 @@ What the delay d = (frame stamp - flip time) contains:
     the default 0 the latency below is an upper bound.
   - exposure phase: the first frame to show the change has its exposure midpoint 0 to 1 frame interval after
     the panel changed, half an interval on average.
-  - glass-to-stamp latency L: exposure midpoint to the stamp cams.py takes after decode. This is what the sim's
-    camera.latency stands for, and what sim/live_send.py's --stamp-latency-ms takes off the stamps.
+  - glass-to-stamp latency L: exposure midpoint to the stamp the camera module takes after decode. This is what the sim's
+    camera.latency stands for, and what `bouncer send --stamp-latency-ms` takes off the stamps.
 
 So L ~ median(d) - interval/2 - display delay, and min(d) - display delay is a second, best-case reading. The
 spread p90 - p10 should be close to one frame interval; much wider means jitter in the pipeline or the display.
@@ -37,7 +37,8 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+from bouncer import paths
+
 THUMB = (64, 40)       # thumbnail width, height
 
 
@@ -161,7 +162,7 @@ def print_report(rep):
 
 def record(seconds, out, cam_kw=None):
     import cv2
-    from cams import open_pair
+    from bouncer.vision.camera import open_pair
 
     frames = {}
 
@@ -220,18 +221,18 @@ def record(seconds, out, cam_kw=None):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bouncer latency-check", description=__doc__.split("\n")[0])
     ap.add_argument("--seconds", type=float, default=20.0, help="length of the flashing, s")
     ap.add_argument("--display-ms", type=float, default=0.0,
                     help="estimated display delay, subtracted from the latency (default 0: an upper bound)")
     ap.add_argument("--analyze", metavar="RUN", help="analyse a saved runs/<time>-latency folder instead")
     ap.add_argument("--label", default="latency")
-    ap.add_argument("--width", type=int, help="capture width (default cams.WIDTH)")
-    ap.add_argument("--height", type=int, help="capture height (default cams.HEIGHT)")
-    ap.add_argument("--fps", type=int, help="requested frame rate (default cams.FPS)")
-    ap.add_argument("--exposure-ms", type=float, help="fixed exposure, ms (default: cams.EXPOSURE_MS)")
-    a = ap.parse_args()
+    ap.add_argument("--width", type=int, help="capture width (default: the camera module's WIDTH)")
+    ap.add_argument("--height", type=int, help="capture height (default: the camera module's HEIGHT)")
+    ap.add_argument("--fps", type=int, help="requested frame rate (default: the camera module's FPS)")
+    ap.add_argument("--exposure-ms", type=float, help="fixed exposure, ms (default: the camera module's EXPOSURE_MS)")
+    a = ap.parse_args(argv)
     if a.analyze:
         run = Path(a.analyze)
     else:
@@ -239,7 +240,7 @@ def main():
               f"{a.seconds:.0f} s; q aborts.")
         cam_kw = {k: v for k, v in (("width", a.width), ("height", a.height), ("fps", a.fps),
                                     ("exposure_ms", a.exposure_ms)) if v}
-        run = record(a.seconds, ROOT / "runs" / f"{time.strftime('%Y%m%d-%H%M%S')}-{a.label}", cam_kw)
+        run = record(a.seconds, paths.RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{a.label}", cam_kw)
         if run is None:
             return
     rep = analyze(run, a.display_ms / 1000)

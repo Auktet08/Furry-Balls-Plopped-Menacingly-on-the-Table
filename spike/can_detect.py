@@ -39,7 +39,8 @@ import time
 import cv2
 import numpy as np
 
-from cams import F_PX, HEIGHT, WIDTH, open_pair, stats_text
+import _path  # noqa: F401  (the repository root on sys.path, for the bouncer package)
+from bouncer.vision.camera import F_PX, HEIGHT, WIDTH, open_pair, stats_text
 
 CAN_R, CAN_H = 0.033, 0.122  # 330 ml can, m
 _KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))

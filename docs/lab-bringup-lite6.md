@@ -20,7 +20,10 @@ git submodule update --init third_party/mujoco_menagerie
 .venv/bin/python -m pytest                                 # all pass, no hardware needed
 ```
 
-Copy the stereo calibration session (`calib/20261213-161233`, not in git) onto the lab machine for track3d.
+Copy the stereo calibration (`calib/<session>`, not in git) onto the lab machine. The tracker uses the newest
+session that has `calibration.toml` and `world_frame.npz` (or `--session`), and refuses one calibrated at another
+capture mode than the cameras deliver. The cameras capture 800×600 since 2026-12-16 and the earlier sessions were
+calibrated at 1280×800, so calibrate the 800×600 mode first (docs/plans/anipose-setup.md).
 
 ## 1. Network and the read-only check
 

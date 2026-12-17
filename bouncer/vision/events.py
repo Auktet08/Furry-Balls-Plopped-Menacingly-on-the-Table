@@ -1,6 +1,6 @@
 """Per-bounce events from the 3D track (plan R9): impact time, apex height, lateral drift.
 
-    .venv-calib/bin/python spike/events.py runs/<track3d take> [...]     # offline, from a take's track.csv
+    python -m bouncer events runs/<track3d take> [...]     # offline, from a take's track.csv
 
 Feed BounceEvents.add(t, p) with accepted 3D points (desk frame, metres, Z up) in time order. It returns events as
 they become known, one commitment each (no re-planning):
@@ -34,7 +34,6 @@ drag; no Kalman filter, no drag model):
 import argparse
 import json
 import os
-import sys
 
 import numpy as np
 
@@ -232,11 +231,11 @@ def summarize_events(evs):
     }
 
 
-def main():
-    ap = argparse.ArgumentParser()
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="bouncer events", description=__doc__.split("\n\n")[0])
     ap.add_argument("runs", nargs="+", help="track3d take folders (with track.csv)")
     ap.add_argument("-v", action="store_true", help="print every event")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     for run in a.runs:
         evs = run_events(*read_track(run))
         if a.v:
