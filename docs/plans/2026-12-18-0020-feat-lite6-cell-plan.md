@@ -38,6 +38,7 @@ Each item is one branch off `main`, merged before the next item in the same trac
 
 1. **U6, CI checks by path.** Spec: phase 0 plan, U6. Done when a docs-only change skips the pick-demo and
    drop-set jobs and can still merge, and a change in `robot/` runs both. Pushing needs the user's go-ahead.
+   Implemented 2026-12-18 (the phase 0 plan's progress table); the done test waits for the first push.
 2. **U7, lane rules.** Spec: phase 0 plan, U7. Add a `CLAUDE.md` in `bouncer/bounce/`, `bouncer/pickplace/` and
    `bouncer/vision/`. Done when `pytest` and `ruff` pass.
 

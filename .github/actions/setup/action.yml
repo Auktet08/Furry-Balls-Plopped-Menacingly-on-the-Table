@@ -1,0 +1,39 @@
+name: setup
+description: >-
+  The arm models (only the folders the package uses from the menagerie submodule), Python, and the package with its
+  control and dev extras and a headless OpenCV. Every job in ci.yml that runs the package starts with it.
+
+inputs:
+  python-version:
+    description: The Python to set up
+    required: true
+  pins:
+    description: Extra requirement specifiers, space-separated (e.g. mujoco==4.1.0), to hold versions fixed
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # The whole menagerie is ~2 GB: a blobless clone at the pinned commit with just ufactory_lite6/ (the arm) and
+    # ufactory_xarm7/ (its gripper, hand.xml, for pick-and-place) checked out.
+    - name: Lite 6 and gripper models (mujoco_menagerie, sparse)
+      shell: bash
+      run: |
+        sha=$(git ls-tree HEAD third_party/mujoco_menagerie | awk '{print $3}')
+        url=$(git config -f .gitmodules submodule.third_party/mujoco_menagerie.url)
+        rm -rf third_party/mujoco_menagerie
+        git clone --filter=blob:none --no-checkout "$url" third_party/mujoco_menagerie
+        git -C third_party/mujoco_menagerie sparse-checkout set ufactory_lite6 ufactory_xarm7
+        git -C third_party/mujoco_menagerie checkout --quiet "$sha"
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: pyproject.toml
+
+    - name: Install
+      shell: bash
+      env:
+        PINS: ${{ inputs.pins }}
+      run: python -m pip install -e ".[control,dev]" opencv-python-headless $PINS

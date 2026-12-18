@@ -117,11 +117,15 @@ The import-level part is listed in `KNOWN_DEBT` (section 2). The plan that clear
 - `python -m pytest` and `ruff check bouncer tests` (ruff pinned to 0.17.x; `uvx ruff@0.17.7 check bouncer tests`
   if it isn't installed). No reformatter over the tree.
 - A change to the bounce control path (`bounce/control/`, `bounce/sim/`, `robot/`) must leave the 200 standard drops
-  unchanged drop by drop: `python -m bouncer sweep dropset`, then compare `runs.json` with the latest regression
-  folder in `results/`. A change meant to alter behaviour needs a result folder that shows the effect. Ask before
-  skipping it.
+  unchanged drop by drop: `python -m bouncer sweep dropset --baseline results/<the latest regression folder>` (exit
+  status 1 on any difference). A change meant to alter behaviour needs a result folder that shows the effect, and
+  names it as `BASELINE` in `.github/workflows/ci.yml`. Ask before skipping it.
 - A change to pick-and-place: `python -m bouncer pick-demo --check` still ends with the can on its mark and no
-  contacts other than gripper-can and can-plate.
+  contacts other than gripper-can and can-plate (it exits 1 if not; the tolerances are `CHECK_*` in
+  `bouncer/pickplace/demo.py`).
+- CI (`.github/workflows/ci.yml`) runs pytest and ruff on every push, and the drop set and `pick-demo --check` when
+  a file they depend on changes (`.github/changed_jobs.py`; `tests/test_ci_paths.py` checks its patterns against
+  the imports). CI doesn't replace the checks above: run them before committing.
 - Docs follow the code in the same commit: `docs/architecture.md` (layers and contracts), the README's command
   table, `docs/measurements-to-verify.md` for physical values.
 
