@@ -235,7 +235,9 @@ class Arm:
             "wrist": min(wrist - ARM["wrist_min"], ARM["wrist_max"] - wrist),
             "limits": float(np.min(np.minimum(qw - self.qrange[:, 0], self.qrange[:, 1] - qw))),
             "reach": ARM["reach_max"] - float(np.linalg.norm(d.xpos[self.wrist_centre] - d.xpos[self.shoulder])),
-            "inner": min(float(np.hypot(*face[:2])), float(np.hypot(*flange[:2]))) - ARM["inner_r"],
+            # math.hypot, not np.hypot: NumPy's came out one digit different on GitHub's runners than on the lab
+            # machine (2026-12-18); Python computes its own from operations every CPU rounds the same way.
+            "inner": min(math.hypot(*face[:2]), math.hypot(*flange[:2])) - ARM["inner_r"],
         }
         if with_column:
             out["column"] = self.column_clearance()

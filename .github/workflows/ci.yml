@@ -104,8 +104,9 @@ jobs:
       # NumPy and the OpenBLAS it bundles pick their routines by CPU at run time. On a CPU with AVX-512 they take
       # others than on the lab machine (AVX2: NumPy's X86_V3, OpenBLAS's Haswell), and the last digits differ: CI's
       # drops differed from the lab's in every drop, from about 4e-14 relative at the first bounce (2026-12-18).
-      # Holding NumPy alone to X86_V3 didn't change that (run 50250667814); holding OpenBLAS to Haswell as well is
-      # the next experiment (the phase 0 plan, U6).
+      # Holding NumPy alone to X86_V3 didn't change that (run 50250667814). Holding OpenBLAS to Haswell as well left
+      # 19 drops differing, in one margin's last digit (run 50251851783), computed with np.hypot; bouncer/scene.py now
+      # uses math.hypot there (the phase 0 plan, U6).
       NPY_DISABLE_CPU_FEATURES: X86_V4 AVX512_ICL AVX512_SPR
       OPENBLAS_CORETYPE: Haswell
     steps:
