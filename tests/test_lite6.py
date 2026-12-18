@@ -340,10 +340,10 @@ def test_shutdown_never_raises_when_the_connection_is_gone(arm, q_start):
 
 
 # -- the TCP offset ----------------------------------------------------------------------------------------------------
-def test_tcp_offset_puts_the_face_0_19_m_out_along_the_tool_axis(arm, q_start):
+def test_tcp_offset_puts_the_face_beside_the_wrist_past_the_flange(arm, q_start):
     off = tcp_offset_from_model(arm)
-    assert off[2] == pytest.approx(1000 * scene.LAYOUT["face_z"], abs=1e-6)      # 191 mm along flange z
-    assert off[0] == pytest.approx(1000 * scene.PADDLE["blade_t"] / 2, abs=1e-6)  # the rubber, 5 mm out
+    assert off[2] == pytest.approx(1000 * scene.LAYOUT["face_z"], abs=1e-6)      # 77.5 mm along flange z
+    assert off[0] == pytest.approx(1000 * scene.LAYOUT["face_x"], abs=1e-6)      # the rubber, 55.6 mm out
     assert off[1] == pytest.approx(0.0, abs=1e-6)
     R = rpy_to_matrix(*off[3:])
     np.testing.assert_allclose(R[:, 0], [0, 0, 1], atol=1e-9)    # TCP x (handle) along the tool axis

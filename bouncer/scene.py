@@ -6,10 +6,13 @@ standard flat paddle, and a free ball. The arm is not simulated dynamically: the
 speeds every physics step (from the arm-response model), so the model provides kinematics, geometry and the viewer.
 The ball has contacts off, because ball-paddle impacts are resolved by the analytic law in bouncer/bounce/sim/impact.py.
 
-Paddle mount (a design, not built yet; ARM.md section 14): a 12 mm plate on the flange and two 40 mm jaws that hold
-the handle's last 40 mm, ~80 g printed. With the paddle (~170 g) that is ~250 g, centre of mass ~0.12 m from the
-flange; the Lite 6 carries 600 g. The `paddle_face` site sits at the face centre with z out of the face and x along
-the handle, away from the clamp.
+Paddle mount (the user's plan, 2026-12-18, not built; docs/measurements-to-verify.md): a JOOLA Carbon Control whose
+handle lies along the outside of the wrist, on link6's +x side, pointing back towards link5, held with zip ties, with
+the bottom edge of the blade level with the flange face. The blade sticks out past the flange, off the tool axis by
+link6's radius plus half the handle. 180 g (retailer listing), centre of mass 50 mm up the blade from its bottom
+edge (measured by the user); a printed flange mount comes later. The Lite 6 carries 600 g. The `paddle_face` site
+sits at the face centre on the blade's outer side (away from the wrist), with z out of the face and x along the
+handle towards the blade's tip.
 
 The cell (`PhysicsConfig.cell`): the keep-out boxes of workspace_bounds/bounds.yaml drawn see-through in the base
 frame (= the world frame) and the floor moved to the cell's floor. For looking at only.
@@ -49,19 +52,21 @@ ARM = {"elbow_range": (math.radians(-3.5 + 10), math.radians(300 - 10)),   # joi
        "reach_max": 0.42,                                                 # wrist centre from the shoulder, m
        "inner_r": 0.12}                                                   # face and flange from the base axis, m
 
-# A standard flat paddle with a straight handle (typical sizes, not measured): handle 100 x 30 x 24 mm, blade
-# 158 x 152 mm, 10 mm thick with rubber, ~170 g with its centre of mass ~3 cm into the blade from the handle end.
-PADDLE = {"handle_len": 0.100, "handle_w": 0.030, "handle_t": 0.024, "blade_len": 0.158, "blade_r": 0.0775,
-          "blade_t": 0.010, "mass": 0.17}
-# The handle clamp: plate on the flange, two jaws along the handle.
-CLAMP = {"plate": 0.012, "plate_r": 0.0315, "jaw_len": 0.040, "jaw_t": 0.008, "jaw_w": 0.030, "mass": 0.08}
-CLAMP["tip"] = CLAMP["plate"] + CLAMP["jaw_len"]
-# Along the tool axis (z out of the flange), m from the flange: handle butt, middle of the held part, face centre,
-# paddle centre of mass.
-LAYOUT = {"butt": CLAMP["plate"], "grip_z": (CLAMP["plate"] + CLAMP["tip"]) / 2,
-          "face_z": CLAMP["plate"] + PADDLE["handle_len"] + PADDLE["blade_len"] / 2,
-          "com_z": CLAMP["plate"] + PADDLE["handle_len"] + 0.03}
-PAYLOAD = {"mass": CLAMP["mass"] + PADDLE["mass"], "com_z": 0.12}   # what set_tcp_load gets (kg, m along tool z)
+# The JOOLA Carbon Control (retailer listings: 25.5 to 26 cm overall, 15 to 15.5 cm wide, a ~10 cm handle, 180 g;
+# the user: centre of mass 150 mm from the handle's end, 50 mm from the blade's bottom edge). The handle's width and
+# thickness and the blade's thickness are typical sizes, not measured.
+PADDLE = {"handle_len": 0.100, "handle_w": 0.030, "handle_t": 0.024, "blade_len": 0.155, "blade_r": 0.075,
+          "blade_t": 0.010, "mass": 0.18, "com_up_blade": 0.050}
+# The mount, in the flange frame (z out of the flange face, m): the handle lies on link6's outside along +x, from the
+# flange plane back along -z; the blade's bottom edge is at the flange plane. wrist_r is link6's radius in the
+# Menagerie model, not measured. Zip ties and the later printed mount aren't modelled.
+MOUNT = {"wrist_r": 0.0386}
+MOUNT["handle_x"] = MOUNT["wrist_r"] + PADDLE["handle_t"] / 2             # handle and blade mid-plane, off the axis
+LAYOUT = {"face_x": MOUNT["handle_x"] + PADDLE["blade_t"] / 2,             # the outer face
+          "face_z": PADDLE["blade_len"] / 2,                               # face centre past the flange face
+          "com_z": PADDLE["com_up_blade"]}
+PAYLOAD = {"mass": PADDLE["mass"], "com": [MOUNT["handle_x"], 0.0, LAYOUT["com_z"]]}   # for set_tcp_load (kg; m,
+                                                                                       # flange frame)
 COLUMN = {"start": 0.03, "len": 0.35, "r": 0.06}   # space above the face the ball needs: from 3 cm to 38 cm up,
                                                    # 6 cm radius (ball plus its sideways wander)
 
@@ -98,21 +103,16 @@ def build_model(physics, ball=True):
                        quat=_mat2quat(R_local), rgba=list(rgba), mass=0)
 
     cyl, box = mujoco.mjtGeom.mjGEOM_CYLINDER, mujoco.mjtGeom.mjGEOM_BOX
-    C, P, L = CLAMP, PADDLE, LAYOUT
-    tool("clamp_plate", cyl, [C["plate_r"], C["plate"] / 2], [0, 0, C["plate"] / 2], rgba=(0.2, 0.2, 0.2, 1))
-    jaw_x = P["handle_t"] / 2 + C["jaw_t"] / 2
-    for side, sx in (("a", 1), ("b", -1)):
-        tool(f"clamp_jaw_{side}", box, [C["jaw_t"] / 2, C["jaw_w"] / 2, C["jaw_len"] / 2],
-             [sx * jaw_x, 0, C["plate"] + C["jaw_len"] / 2], rgba=(0.15, 0.15, 0.15, 1))
+    P, L, x = PADDLE, LAYOUT, MOUNT["handle_x"]
     tool("paddle_handle", box, [P["handle_t"] / 2, P["handle_w"] / 2, P["handle_len"] / 2],
-         [0, 0, L["butt"] + P["handle_len"] / 2], rgba=(0.75, 0.6, 0.4, 1))
+         [x, 0, -P["handle_len"] / 2], rgba=(0.75, 0.6, 0.4, 1))
     R_blade = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)      # blade cylinder axis along tool x
-    tool("paddle", cyl, [physics.paddle_radius + 0.0025, P["blade_t"] / 2], [0, 0, L["face_z"]], R_blade,
+    tool("paddle", cyl, [physics.paddle_radius + 0.0025, P["blade_t"] / 2], [x, 0, L["face_z"]], R_blade,
          rgba=(0.8, 0.15, 0.15, 1))
-    tool("paddle_rubber", cyl, [physics.paddle_radius, 0.0005], [P["blade_t"] / 2, 0, L["face_z"]], R_blade,
+    tool("paddle_rubber", cyl, [physics.paddle_radius, 0.0005], [L["face_x"], 0, L["face_z"]], R_blade,
          rgba=(0.05, 0.05, 0.05, 1))
-    R_site = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]], float)       # site x = tool z (handle), z = tool x
-    wrist.add_site(name="paddle_face", pos=[P["blade_t"] / 2, 0, L["face_z"]], quat=_mat2quat(R_site))
+    R_site = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]], float)       # site x = tool z (towards the tip), z = tool x
+    wrist.add_site(name="paddle_face", pos=[L["face_x"], 0, L["face_z"]], quat=_mat2quat(R_site))
     column = spec.worldbody.add_body(name="ball_column", mocap=True)
     column.add_geom(name="ball_column", type=mujoco.mjtGeom.mjGEOM_CAPSULE,
                     size=[COLUMN["r"], COLUMN["len"] / 2, 0], rgba=[0, 0, 0, 0], group=5, mass=0)
@@ -160,7 +160,7 @@ class Arm:
         self.column = cid
         self.column_mocap = m.body_mocapid[m.geom_bodyid[cid]]
         names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "" for g in range(m.ngeom)]
-        self.obstacles = [g for g in range(m.ngeom) if m.geom_group[g] == 3 or names[g].startswith("clamp_")]
+        self.obstacles = [g for g in range(m.ngeom) if m.geom_group[g] == 3 or names[g] == "paddle_handle"]
 
     def fk(self, q):
         """Face centre and rotation (columns: face x = handle, y, normal) for joint angles q."""

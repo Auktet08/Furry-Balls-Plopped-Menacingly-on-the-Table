@@ -8,6 +8,7 @@ import pytest
 
 from bouncer import scene
 from bouncer.bounce.config import ControlConfig, PhysicsConfig
+from bouncer.config import Lite6Config
 
 CTRL = ControlConfig()
 FACE = CTRL.face_nominal
@@ -31,16 +32,22 @@ def test_working_pose_is_face_up_at_the_configured_point(arm, working_q):
     np.testing.assert_allclose(R[:, 0], scene.heading_vec(HEADING), atol=1e-4)    # handle points the set way
 
 
-def test_clamp_holds_the_paddle_by_the_handle(arm, working_q):
-    """The face normal is across the tool axis; the face centre sits along the tool axis beyond the clamp's jaws by
-    the rest of the handle and half the blade."""
+def test_paddle_sits_beside_the_wrist_with_its_blade_past_the_flange(arm, working_q):
+    """The face normal is across the tool axis and points away from it; the face centre sits half a blade past the
+    flange face, off the axis by the wrist's radius, half the handle and half the blade."""
     p, R = arm.fk(working_q)
     flange, R_flange = arm.flange_pose(working_q)
-    tool_z = R_flange[:, 2]
-    assert abs(R[:, 2] @ tool_z) < 1e-6
-    along = (p - flange) @ tool_z
-    assert along == pytest.approx(scene.LAYOUT["face_z"], abs=1e-6)
-    assert along - scene.CLAMP["tip"] > 0.12                             # blade well clear of the jaws
+    offset = R_flange.T @ (p - flange)
+    assert abs(R[:, 2] @ R_flange[:, 2]) < 1e-6
+    np.testing.assert_allclose(R_flange.T @ R[:, 2], [1, 0, 0], atol=1e-6)       # out of the face = flange +x
+    np.testing.assert_allclose(offset, [scene.LAYOUT["face_x"], 0, scene.LAYOUT["face_z"]], atol=1e-6)
+    assert scene.LAYOUT["face_x"] > scene.MOUNT["wrist_r"] + scene.PADDLE["handle_t"] / 2
+
+
+def test_arm_payload_default_is_the_model_paddle():
+    cfg = Lite6Config()
+    assert cfg.payload_kg == pytest.approx(scene.PAYLOAD["mass"])
+    np.testing.assert_allclose(cfg.payload_com_mm, np.array(scene.PAYLOAD["com"]) * 1000, atol=0.05)
 
 
 def test_working_pose_keeps_every_margin_over_the_stroke_range(arm, working_q):
@@ -52,7 +59,7 @@ def test_working_pose_keeps_every_margin_over_the_stroke_range(arm, working_q):
 
 def test_column_clearance_goes_negative_inside_the_arm(arm, working_q):
     arm.envelope(working_q)
-    assert arm.column_clearance() > 0.05
+    assert arm.column_clearance() > 0.01         # ~21 mm: the wrist is only 77.5 mm from the face centre
     wrist = arm.d.xpos[arm.wrist_centre].copy()
     assert arm.column_clearance(centre=wrist) < 0
 

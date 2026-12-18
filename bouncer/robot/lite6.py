@@ -310,9 +310,9 @@ def tcp_offset_from_model(arm):
     """[x, y, z (mm), roll, pitch, yaw (rad)] of the model's TCP site in the flange frame, for Tool.tcp_offset and
     set_tcp_offset: the constant transform from the model's `flange` site to its TCP site (for the bounce model, the
     `paddle_face` site: x along the handle, z out of the face), in the RPY convention of rpy_to_matrix. With the
-    default paddle: [5, 0, 191, pi, -pi/2, 0], the face 5 mm out along flange x (half the blade) and 191 mm along the
-    tool axis (scene.LAYOUT face_z). Pitch -90 deg is the RPY gimbal lock: roll and yaw are then not unique, and
-    matrix_to_rpy puts it all in roll."""
+    default paddle: [55.6, 0, 77.5, pi, -pi/2, 0], the face 55.6 mm out along flange x (beside the wrist,
+    scene.LAYOUT face_x) and 77.5 mm along the tool axis (face_z). Pitch -90 deg is the RPY gimbal lock: roll and yaw
+    are then not unique, and matrix_to_rpy puts it all in roll."""
     q0 = np.zeros(6)                      # any joint angles: both sites sit on link6
     p_flange, R_flange = arm.flange_pose(q0)
     p_face, R_face = arm.fk(q0)
