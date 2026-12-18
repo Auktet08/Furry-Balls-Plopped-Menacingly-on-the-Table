@@ -300,8 +300,8 @@ up, on stderr), and a command's own results (status lines, summaries) are printe
 - CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.12 and 3.14 on every push and pull request,
   with only the Lite 6 and xArm 7 (gripper) folders of the menagerie submodule. Two more jobs run only when what
   they check could have changed: `pick-demo --check`, and the 200 drops against the baseline named in the workflow
-  (`BASELINE`, with MuJoCo and NumPy pinned to the versions that made it, and NumPy held to the lab machine's SIMD
-  routines: on a CPU with AVX-512 its routines differ in the last digits, which a drop grows). A first job lists the changed files and
+  (`BASELINE`, with MuJoCo and NumPy pinned to the versions that made it, and NumPy and its OpenBLAS held to the
+  lab machine's AVX2 routines: on a CPU with AVX-512 their routines differ in the last digits, which a drop grows). A first job lists the changed files and
   `.github/changed_jobs.py` picks the jobs: pick-and-place, `robot/`, the shared modules, the cell or the menagerie
   pin for the first; bounce, `robot/`, the shared modules, the cell or the pin for the second; CI or
   `pyproject.toml` for both. `tests/test_ci_paths.py` follows the imports from each job's command (and the files it
