@@ -1,16 +1,58 @@
-# Lint and unit tests on every push and pull request. No hardware: the arm runs against the fake SDK, the cameras
-# against the synthetic stereo rig. The 200-drop regression (python -m bouncer sweep dropset) is not run here: it
-# takes ~1 min on 16 cores and is run by hand for any change to the control path (docs/architecture.md, section 10).
+# Lint and unit tests on every push and pull request, and two simulation checks when what they depend on changes:
+# pick-demo --check (pick-and-place) and the 200 standard drops compared with a baseline (the bounce control path).
+# No hardware: the arm runs against the fake SDK and the simulator, the cameras against the synthetic stereo rig.
+#
+# One workflow, so that a skipped check still reports: GitHub leaves a required check pending when a paths: filter
+# skips its workflow, which blocks the merge, while a job skipped by its if: reports as passed. The "changes" job
+# decides which checks a change needs (.github/changed_jobs.py; tests/test_ci_paths.py keeps it in step with the code).
 name: ci
 
 on:
   push:
   pull_request:
+  workflow_dispatch:       # by hand, from the Actions tab: every job
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pickplace: ${{ steps.jobs.outputs.pickplace }}
+      dropset: ${{ steps.jobs.outputs.dropset }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2   # a pull request's merge commit and its first parent: the base it merges into
+
+      # Pull request: what merging it changes. Push: the pushed commits against what the branch held before; a new
+      # branch against the default branch's tip (changes on that branch since may add jobs, never drop one). By
+      # hand, or when the base can't be fetched: every job. No third-party action: git and the standard library.
+      - name: Checks this change needs
+        id: jobs
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          base=""
+          case "$EVENT" in
+            pull_request)
+              base=$(git rev-parse HEAD^1) ;;
+            push)
+              ref=$BEFORE
+              if [ -z "$ref" ] || [ "$ref" = 0000000000000000000000000000000000000000 ]; then ref=$DEFAULT_BRANCH; fi
+              if git fetch --quiet --depth=1 origin "$ref"; then base=$(git rev-parse FETCH_HEAD); fi ;;
+          esac
+          if [ -n "$base" ]; then
+            git diff --name-only -z --no-renames "$base" HEAD | python3 .github/changed_jobs.py >> "$GITHUB_OUTPUT"
+          else
+            python3 .github/changed_jobs.py --all >> "$GITHUB_OUTPUT"
+          fi
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -20,30 +62,61 @@ jobs:
         python-version: ["3.12", "3.14"]     # the oldest supported and the one the lab venv runs
     steps:
       - uses: actions/checkout@v7
-
-      # Only the models the package uses from the menagerie submodule (the whole repository is ~2 GB): a blobless
-      # clone at the pinned commit with just ufactory_lite6/ (the arm) and ufactory_xarm7/ (its gripper, hand.xml,
-      # for pick-and-place) checked out.
-      - name: Lite 6 and gripper models (mujoco_menagerie, sparse)
-        run: |
-          sha=$(git ls-tree HEAD third_party/mujoco_menagerie | awk '{print $3}')
-          url=$(git config -f .gitmodules submodule.third_party/mujoco_menagerie.url)
-          rm -rf third_party/mujoco_menagerie
-          git clone --filter=blob:none --no-checkout "$url" third_party/mujoco_menagerie
-          git -C third_party/mujoco_menagerie sparse-checkout set ufactory_lite6 ufactory_xarm7
-          git -C third_party/mujoco_menagerie checkout --quiet "$sha"
-
-      - uses: actions/setup-python@v7
+      - uses: ./.github/actions/setup
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: pyproject.toml
-
-      - name: Install
-        run: python -m pip install -e ".[control,dev]" opencv-python-headless
 
       - name: Lint
         run: ruff check bouncer tests
 
       - name: Tests
         run: python -m pytest
+
+  # The checks below run when "changes" says so, and also when "changes" itself failed: a change nobody could
+  # classify runs the check instead of skipping it.
+
+  pick-demo:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.pickplace == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          python-version: "3.14"
+
+      - name: Plan and simulate the pick once (exit status 1 unless the can ends on its mark, nothing else touched)
+        run: python -m bouncer pick-demo --check
+
+  dropset:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.dropset == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40    # ~1 min on the 16 cores the baseline was made on; a hosted runner has 4
+    env:
+      # The baseline is the latest regression folder: a change meant to alter the drops names its new result folder
+      # here, in the same commit. PINS holds the libraries that do the arithmetic at the versions the baseline was
+      # made with (the lab .venv, Python 3.14.4), so a release upstream can't move the drops; changing them makes a
+      # new baseline.
+      BASELINE: results/20261217-185607-u5-interfaces-regression
+      PINS: mujoco==4.1.0 numpy==2.5.5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          python-version: "3.14"
+          pins: ${{ env.PINS }}
+
+      - name: The 200 standard drops, every drop compared with the baseline (exit status 1 on any difference)
+        run: SIM_PROCS=$(nproc) python -m bouncer sweep dropset --label ci-dropset --baseline "$BASELINE"
+
+      # The run's result folder, kept whether it matched or not: if CI's arithmetic turns out to differ from the lab
+      # machine's, this folder becomes CI's own baseline.
+      - name: Keep the result folder
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: dropset-results
+          path: results/*-ci-dropset/
+          retention-days: 30

@@ -298,8 +298,14 @@ up, on stderr), and a command's own results (status lines, summaries) are printe
   more than 5 mm from the mark, 2 mm off standing on the plate or 2 deg from upright (`CHECK_*` in
   `pickplace/demo.py`, simulation tolerances), or if anything else touched.
 - CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.12 and 3.14 on every push and pull request,
-  with only the Lite 6 and xArm 7 (gripper) folders of the menagerie submodule. The 200 drops are not in CI (about a minute on 16 cores):
-  run them by hand for any change to the control path.
+  with only the Lite 6 and xArm 7 (gripper) folders of the menagerie submodule. Two more jobs run only when what
+  they check could have changed: `pick-demo --check`, and the 200 drops against the baseline named in the workflow
+  (`BASELINE`, with MuJoCo and NumPy pinned to the versions that made it). A first job lists the changed files and
+  `.github/changed_jobs.py` picks the jobs: pick-and-place, `robot/`, the shared modules, the cell or the menagerie
+  pin for the first; bounce, `robot/`, the shared modules, the cell or the pin for the second; CI or
+  `pyproject.toml` for both. `tests/test_ci_paths.py` follows the imports from each job's command (and the files it
+  reads through `paths`) and fails if a pattern misses one. All jobs are in one workflow, so a skipped job still
+  reports as passed and can't block a merge. The drop-set job keeps its result folder as a download.
 
 ## 11. Where the old files went
 

@@ -136,10 +136,11 @@ SIM_PROCS=16 .venv/bin/python -m bouncer sweep dropset      # the 200 standard d
 .venv/bin/python -m bouncer pick-demo --check               # the pick ends 0.8 mm from its mark, no stray contacts
 ```
 
-CI (`.github/workflows/ci.yml`) runs the first two on every push. A change to the control path must also leave the
-200 drops unchanged, drop by drop (`sweep dropset --baseline results/<the latest regression folder>`). The layering rules
-(`CLAUDE.md` section 2; the reasons in `docs/architecture.md` section 4) are checked by `tests/test_architecture.py`,
-with the debt not yet cleared listed there (`KNOWN_DEBT`).
+CI (`.github/workflows/ci.yml`) runs the first two on every push, and the last two when a file they depend on
+changes (`.github/changed_jobs.py`). A change to the control path must also leave the 200 drops unchanged, drop by
+drop (`sweep dropset --baseline results/<the latest regression folder>`). The layering rules (`CLAUDE.md` section 2;
+the reasons in `docs/architecture.md` section 4) are checked by `tests/test_architecture.py`, with the debt not yet
+cleared listed there (`KNOWN_DEBT`).
 
 Work in parallel (stereo, pick-and-place and bounce at once, `docs/adr/0002-parallel-lanes.md`) uses one git
 worktree per branch. What git doesn't hold can be shared by all of them, from the main checkout:
