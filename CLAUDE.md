@@ -68,7 +68,7 @@ you fix debt, delete its line. Never add a line to make a test pass; move the co
 | A lab or analysis command any task can use | `tools/` (rule 5) |
 | Needed by both tasks: cameras, calibration, triangulation, camera-to-base transforms, kinematics, the arm driver, the safety guard, cell geometry | `robot/`, `vision/` or a shared module, written for any task: no `PaddlePose`, ball, can or bounce-config assumptions in it |
 | Already in a task and now needed by the other | Move it down a layer first, in its own commit, then use it from both. Never import across tasks |
-| A command | A module with `main(argv=None)` and `argparse.ArgumentParser(prog="bouncer <command>")`, registered in `COMMANDS` in `bouncer/__main__.py`, listed in the README's Commands table (`tests/test_cli.py` checks all three) |
+| A command | A module with `main(argv=None)` and `argparse.ArgumentParser(prog="bouncer <command>")`, registered in `COMMANDS` in `bouncer/__main__.py` and listed in the README's Commands table, both in its lane's group (`tests/test_cli.py` checks all three) |
 | An experiment or one-off demo | `spike/` (it may import the package; nothing imports it) |
 | A setting | A dataclass field with its unit in the name or comment; JSON configs refuse unknown keys. In its task's `config.py` (`bouncer/bounce/config.py`; pick-and-place: in `pickplace/`), or in `bouncer/config.py` only if the arm or cameras need it whatever the task |
 | Cell data | `workspace_bounds/` (`bounds.yaml`, the CAD); generated meshes in `workspace_bounds/meshes/` (not in git) |
@@ -141,3 +141,35 @@ The import-level part is listed in `KNOWN_DEBT` (section 2). The plan that clear
   `third_party/mujoco_menagerie`, so every worktree reads one copy of the calibrations, takes, cell meshes and arm
   models (`bouncer/paths.py`). A Windows interpreter started from WSL also needs
   `WSLENV=BOUNCER_DATA/p:BOUNCER_MENAGERIE/p`.
+
+## 7. Parallel work
+
+Three lanes run at the same time, worked by people and by Claude sessions (`docs/adr/0002-parallel-lanes.md`,
+status "proposed"). Each lane owns one directory, and a `CLAUDE.md` there gives the lane's scope, its check, what it
+must not touch and its open debt. Claude Code reads it when it works on files in that directory.
+
+| Lane | Branches | Owns | Its check |
+|---|---|---|---|
+| Stereo | `stereo/…` | `bouncer/vision/`; the camera commands in `bouncer/tools/` (`cam_check`, `detect_tune`, `latency_check`, `fit_transform`) | `pytest`: the tracker golden test, the synthetic stereo rig, the vision contracts |
+| Pick-and-place | `pickplace/…` | `bouncer/pickplace/` | `python -m bouncer pick-demo --check` |
+| Bounce | `bounce/…` | `bouncer/bounce/` | the 200 standard drops, unchanged drop by drop (section 5) |
+| No lane | `shared/…` | `bouncer/robot/`, the shared modules, the other tools, the dispatcher in `bouncer/__main__.py`, `tests/test_architecture.py`, `.github/` | all three |
+
+- **One branch per piece of work, in its own worktree** (section 6), off `main` and merged back within days. Before
+  merging, bring `main` into the branch (rebase or merge), run the lane's check and section 5's, then fast-forward
+  `main`. If `main` moved meanwhile, do it again. A lane's commits update the docs they affect, root docs included.
+- **Shared PRs.** A change outside the lane's directory (`robot/`, a shared module, another lane's directory, the
+  architecture test) is its own `shared/` branch, in three steps: add the new API beside the old one, move the
+  callers, remove the old one. It passes all three lanes' checks and is merged before the lane builds on it. At
+  most one shared branch per layer is open at a time (look at `git branch -a` first), so two lanes never edit the
+  same files. Code one task has and the other now needs moves down a layer this way (section 3).
+- **Files every lane adds to are grouped by lane**, so lanes add in different places: `COMMANDS` in
+  `bouncer/__main__.py` and the README's command table (a command for any task goes in the "any task" group),
+  `docs/architecture.md` section 12 (one part per lane), `docs/measurements-to-verify.md` (by area). Tests are one
+  file per module in `tests/`. Adding a row in the lane's own group is lane work; changing the dispatcher isn't.
+- **Hardware is booked one lane at a time**: one arm, one cell, two cameras. Lanes work in simulation, against the
+  fake SDK, the synthetic stereo rig and recorded takes. Runs on the real arm stay with the user (section 1).
+- **Calibrations are never overwritten.** Each calibration is a new `calib/<session>/` folder; never edit or delete
+  an existing one. Moving or refocusing a camera makes every lane's calibration stale: tell the user.
+- **Physical values** (section 1) hold up both arm lanes: the base frame's direction and the cell's dimensions are
+  on their critical path, and only the user's measurement settles them.

@@ -105,27 +105,28 @@ and `ufactory_xarm7/` (the gripper's `hand.xml`, for pick-and-place).
 ## Commands
 
 Every command is `python -m bouncer <command>` (or `bouncer <command>` once installed); `--help` lists its options.
+The commands are grouped by lane (`CLAUDE.md` section 7); a new one goes in its lane's group.
 
-| Where | Command | What it does |
+| Lane, and where it runs | Command | What it does |
 |---|---|---|
-| control process (`.venv`) | `live` | The 250 Hz control loop: ball points in over UDP, paddle poses to the Lite 6 or the simulated ghost arm |
-| | `motion-test` | A scripted paddle motion through the same loop, no ball (first motions, lag and acceleration probes) |
-| | `lite6-check` | Read-only checks of the real arm against the model (`--fake` for the test double) |
-| | `fit-lag` | The arm's lag from a cycle log, as config overrides |
-| vision process (`.venv-calib`) | `send` | The vision sender: `send live` runs the tracker and sends its points; `send replay` plays a recorded take |
-| | `track` | The stereo tracker alone: window or `--headless`, takes, `--replay` of a saved take |
-| | `cam-check` | Both cameras side by side: frame rate, order, focus |
-| | `detect-tune` | Tune the ball detector's cutoffs (saved to `config/detect_params.json`) |
-| | `latency-check` | The cameras' glass-to-stamp latency, from screen flashes |
-| | `events` | Per-bounce events (impact, apex, drift) from a take |
-| | `fit-transform` | The tracker-to-base transform from paired points |
-| simulation (`.venv`) | `sim` | One simulated bounce episode (`--view`, video) |
-| | `sweep` | Studies over the standard drops: `sweep dropset` is the regression test for the control path |
-| | `r8-real` | The predictor on recorded real flights against the sim's camera model |
+| bounce: control process (`.venv`) | `live` | The 250 Hz control loop: ball points in over UDP, paddle poses to the Lite 6 or the simulated ghost arm |
+|  | `motion-test` | A scripted paddle motion through the same loop, no ball (first motions, lag and acceleration probes) |
+|  | `fit-lag` | The arm's lag from a cycle log, as config overrides |
+| bounce: vision process (`.venv-calib`) | `send` | The vision sender: `send live` runs the tracker and sends its points; `send replay` plays a recorded take |
+| bounce: simulation (`.venv`) | `sim` | One simulated bounce episode (`--view`, video) |
+|  | `sweep` | Studies over the standard drops: `sweep dropset` is the regression test for the control path |
+|  | `r8-real` | The predictor on recorded real flights against the sim's camera model |
+| stereo (`.venv-calib`) | `track` | The stereo tracker alone: window or `--headless`, takes, `--replay` of a saved take |
+|  | `cam-check` | Both cameras side by side: frame rate, order, focus |
+|  | `detect-tune` | Tune the ball detector's cutoffs (saved to `config/detect_params.json`) |
+|  | `latency-check` | The cameras' glass-to-stamp latency, from screen flashes |
+|  | `events` | Per-bounce events (impact, apex, drift) from a take |
+|  | `fit-transform` | The tracker-to-base transform from paired points |
 | pick-and-place (`.venv`) | `pick-scene` | The pick-and-place scene in the viewer, or `--check` (builds it, works the gripper, prints a few facts) |
-| | `pick-demo` | Plan the pick and place of the can and simulate it (viewer, or `--check` once headless) |
-| the cell | `cell-view` | The cell exactly as the CAD draws it, from the generated meshes (`--render out.png` offscreen) |
-| | `cell-meshes` | Tessellate the cell CAD into `workspace_bounds/meshes/cell/` (needs the `cad` extra) |
+|  | `pick-demo` | Plan the pick and place of the can and simulate it (viewer, or `--check` once headless) |
+| any task: the arm and the cell (`.venv`) | `lite6-check` | Read-only checks of the real arm against the model (`--fake` for the test double) |
+|  | `cell-view` | The cell exactly as the CAD draws it, from the generated meshes (`--render out.png` offscreen) |
+|  | `cell-meshes` | Tessellate the cell CAD into `workspace_bounds/meshes/cell/` (needs the `cad` extra) |
 
 ## Development
 

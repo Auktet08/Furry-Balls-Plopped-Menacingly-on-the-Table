@@ -43,3 +43,12 @@ def test_every_command_answers_help(command, capsys):
 def test_the_readme_lists_every_command():
     readme = (paths.ROOT / "README.md").read_text()
     assert [c for c in COMMANDS if f"`{c}`" not in readme] == []
+
+
+def test_the_readme_table_lists_the_commands_in_their_lane_groups_as_commands_does():
+    """Both lists are grouped by lane (CLAUDE.md section 7), so lanes add their rows in different places."""
+    readme = (paths.ROOT / "README.md").read_text()
+    table = readme.split("## Commands", 1)[1].split("\n## ", 1)[0]
+    rows = [line.strip("|").split("|") for line in table.splitlines() if line.startswith("| ")]
+    listed = [cells[1].strip().strip("`") for cells in rows[1:]]       # rows[0] is the header
+    assert listed == list(COMMANDS)

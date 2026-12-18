@@ -339,3 +339,34 @@ Documents written before this layout (the plans, `docs/history/`, CAMERAS.md's o
 | `bouncer/tools/motion_test.py`, `fit_lag.py`, `r8_real.py` (U3) | `bouncer/bounce/tools/` (same names) |
 | `take_points` in `bouncer/vision/sender.py` (U3) | `bouncer/vision/track_file.py` |
 | The bounce settings in `bouncer/config.py` (U3) | `bouncer/bounce/config.py` (same class names; saved configs unchanged) |
+
+## 12. Lanes
+
+Three lanes develop at the same time on one `main` (`docs/adr/0002-parallel-lanes.md`). How to work in them is
+`CLAUDE.md` section 7, and each lane's directory has a `CLAUDE.md` with its scope, its check and its open debt. This
+section says where each lane sits in the design above. A lane adds to its own part here.
+
+### Stereo: `bouncer/vision/`
+
+The task-neutral tracker both tasks use (section 5): the `Detector` protocol, the event finder its caller passes
+in, `Stereo.locate_static` for a still object, and the tracker-to-base transform. The latency budget (section 3),
+time (section 6) and the threads (section 7) are its constraints. Its evidence is the tracker golden test, the
+synthetic stereo rig and the vision contracts (section 10). It also looks after the camera commands in
+`bouncer/tools/`.
+
+### Pick-and-place: `bouncer/pickplace/`
+
+Simulation only, with its own scene and IK (section 4). It is to move onto `robot/` (point-to-point moves and the
+gripper, added to the `ArmBackend` contract of section 5) and to locate the can with `Stereo.locate_static`. Its
+evidence is `pick-demo --check` (section 10).
+
+### Bounce: `bouncer/bounce/`
+
+The two processes (section 2) and the latency budget they share (section 3), the control loop and the simulator.
+It drives `robot/` through `send_pose_guarded`, the `PaddlePose` adapter it is to remove (section 5). Its evidence is
+the 200 standard drops, unchanged drop by drop (section 10).
+
+### No lane: `robot/`, the shared modules, the tools for any task
+
+Changed only through `shared/` branches that pass all three lanes' checks. The arm's contract is in section 5 and
+the guard in section 8.
