@@ -358,7 +358,7 @@ def report(m, d, pl, info, mon):
           f" at the set-down {info['q_place_deg'].tolist()}")
     off_mm = float(np.linalg.norm(d.xpos[can.id][:2] - target[:2])) * 1000
     height_mm = float(d.xpos[can.id][2] - target[2]) * 1000
-    tilt_deg = math.degrees(math.acos(max(-1.0, min(1.0, up[2]))))
+    tilt_deg = math.degrees(math.acos(float(np.clip(up[2], -1.0, 1.0))))   # NaN stays NaN (fails the check)
     print(f"can: lifted {(mon.can_z_max - start[2]) * 1000:.0f} mm at most; ends {off_mm:.1f} mm"
           f" from the place mark, {height_mm:+.1f} mm in height, tilted {tilt_deg:.1f} deg")
     if mon.events:
