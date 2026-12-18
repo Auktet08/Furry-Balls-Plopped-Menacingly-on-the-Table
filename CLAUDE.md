@@ -121,7 +121,8 @@ The import-level part is listed in `KNOWN_DEBT` (section 2). The plan that clear
   folder in `results/`. A change meant to alter behaviour needs a result folder that shows the effect. Ask before
   skipping it.
 - A change to pick-and-place: `python -m bouncer pick-demo --check` still ends with the can on its mark and no
-  contacts other than gripper-can and can-plate.
+  contacts other than gripper-can and can-plate (it exits 1 if not; the tolerances are `CHECK_*` in
+  `bouncer/pickplace/demo.py`).
 - Docs follow the code in the same commit: `docs/architecture.md` (layers and contracts), the README's command
   table, `docs/measurements-to-verify.md` for physical values.
 

@@ -294,7 +294,9 @@ up, on stderr), and a command's own results (status lines, summaries) are printe
   control path: a structural change must leave every drop's outcome unchanged.
 - Hardware steps, in order, are `docs/lab-bringup-lite6.md`.
 - `python -m bouncer pick-demo --check` plans and simulates the pick-and-place once (~6 s); the can should end on
-  its mark (0.8 mm off on 2026-12-17) with no contacts but gripper-can and can-plate.
+  its mark (0.8 mm off on 2026-12-17) with no contacts but gripper-can and can-plate. It exits 1 if the can ends
+  more than 5 mm from the mark, 2 mm off standing on the plate or 2 deg from upright (`CHECK_*` in
+  `pickplace/demo.py`, simulation tolerances), or if anything else touched.
 - CI (`.github/workflows/ci.yml`) runs ruff and pytest on Python 3.12 and 3.14 on every push and pull request,
   with only the Lite 6 and xArm 7 (gripper) folders of the menagerie submodule. The 200 drops are not in CI (about a minute on 16 cores):
   run them by hand for any change to the control path.

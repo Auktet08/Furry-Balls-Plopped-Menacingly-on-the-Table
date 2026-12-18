@@ -14,7 +14,8 @@ Planning and simulation only: nothing here talks to the real arm, and the cell i
 (docs/measurements-to-verify.md).
 
 Run:  python -m bouncer pick-demo           (viewer; the demo repeats until the window is closed)
-      python -m bouncer pick-demo --check   (headless: plans, simulates once, prints what happened)
+      python -m bouncer pick-demo --check   (headless: plans, simulates once, prints what happened; exit status 1
+                                             unless the can ends on its mark with no other contact, CHECK_* below)
 """
 
 import argparse
@@ -37,6 +38,12 @@ LINE_SPEED = 0.10    # m/s tool-centre speed on straight-line moves
 JOINT_SPEED = 0.8    # rad/s for the fastest joint on joint-space moves
 MAX_TILT_DEG = 30    # the tool may lean this far from straight down
 GRIP_CLOSE_S, GRIP_OPEN_S, SETTLE_S = 1.0, 0.6, 0.4
+
+# What --check calls "the can ends on its mark" (CLAUDE.md section 5): tolerances on the simulated run, so a change
+# that breaks the pick fails the check while the small drift of a retuned plan doesn't. Not measured values.
+CHECK_OFF_MM = 5.0       # can centre from the place mark, horizontally
+CHECK_HEIGHT_MM = 2.0    # can centre above or below standing on the plate
+CHECK_TILT_DEG = 2.0     # can axis from upright
 
 
 def _is_arm(name):
@@ -324,7 +331,23 @@ def run(m, d, pl, viewer=None):
     return mon
 
 
+def check_failures(off_mm, height_mm, tilt_deg, events):
+    """Why the run fails --check, [] if it passes: the can off its mark (CHECK_*), or any contact other than
+    gripper-can and can-plate (events, as Monitor.events)."""
+    failures = []
+    if not off_mm <= CHECK_OFF_MM:
+        failures.append(f"the can ends {off_mm:.1f} mm from the place mark (at most {CHECK_OFF_MM} mm)")
+    if not abs(height_mm) <= CHECK_HEIGHT_MM:
+        failures.append(f"the can ends {height_mm:+.1f} mm off standing on the plate (at most {CHECK_HEIGHT_MM} mm)")
+    if not tilt_deg <= CHECK_TILT_DEG:
+        failures.append(f"the can ends tilted {tilt_deg:.1f} deg (at most {CHECK_TILT_DEG} deg)")
+    if events:
+        failures.append(f"{len(events)} contacts other than gripper-can and can-plate")
+    return failures
+
+
 def report(m, d, pl, info, mon):
+    """Print what happened; -> exit status: 0 if the run passes --check, 1 if not."""
     can = d.body("can")
     start = sc.cell_to_world(*sc.CAN["cell_xy"], sc.PLATE[1][2] + sc.CAN["h"] / 2)
     target = sc.cell_to_world(*sc.PLACE_CELL_XY, sc.PLATE[1][2] + sc.CAN["h"] / 2)
@@ -333,16 +356,20 @@ def report(m, d, pl, info, mon):
           f" {info['tilt_place']} deg at the place mark")
     print(f"  carry as a {info['carry']}; joints at the grasp (deg) {info['q_pick_deg'].tolist()},"
           f" at the set-down {info['q_place_deg'].tolist()}")
-    off = np.linalg.norm(d.xpos[can.id][:2] - target[:2])
-    print(f"can: lifted {(mon.can_z_max - start[2]) * 1000:.0f} mm at most; ends {off * 1000:.1f} mm"
-          f" from the place mark, {(d.xpos[can.id][2] - target[2]) * 1000:+.1f} mm in height,"
-          f" tilted {math.degrees(math.acos(min(1.0, up[2]))):.1f} deg")
+    off_mm = float(np.linalg.norm(d.xpos[can.id][:2] - target[:2])) * 1000
+    height_mm = float(d.xpos[can.id][2] - target[2]) * 1000
+    tilt_deg = math.degrees(math.acos(max(-1.0, min(1.0, up[2]))))
+    print(f"can: lifted {(mon.can_z_max - start[2]) * 1000:.0f} mm at most; ends {off_mm:.1f} mm"
+          f" from the place mark, {height_mm:+.1f} mm in height, tilted {tilt_deg:.1f} deg")
     if mon.events:
         print("contacts other than gripper-can and can-plate:")
         for (label, a, b), depth in sorted(mon.events.items()):
             print(f"  during '{label}': {a} / {b}, up to {depth * 1000:.1f} mm deep")
     else:
         print("contacts other than gripper-can and can-plate: none")
+    failures = check_failures(off_mm, height_mm, tilt_deg, mon.events)
+    print("check: " + ("; ".join(failures) if failures else "passed"))
+    return 1 if failures else 0
 
 
 def main(argv=None):
