@@ -25,9 +25,13 @@ sections 6 and 7).
   that folder is `results/20261218-020410-paddle-mount-carbon-control` (137/200).
 - A change meant to alter the drops brings a result folder that shows the effect. That folder becomes the next
   baseline; name it in the commit message.
-- CI runs the drop set when bounce, `robot/`, the shared modules, the cell or the menagerie pin change. On GitHub's
-  runners the drops don't match the lab machine's to the last digit (2026-12-18), so the local run is the one that
-  counts.
+- CI runs the drop set when bounce, `robot/`, the shared modules, the cell or the menagerie pin change, against the
+  `BASELINE` named in `.github/workflows/ci.yml`, with NumPy and its OpenBLAS held to the lab machine's AVX2
+  routines. Since then CI's drops have matched the lab's to the last digit (2026-12-18, on an AMD EPYC runner; an
+  Intel Xeon runner not yet seen since the last fix). Run the drops locally before committing all the same.
+- Values that feed the drops should come out the same on any CPU: NumPy's `hypot` didn't (`bouncer/scene.py` uses
+  `math.hypot`). If CI's drops differ from the lab's while the local run is identical, look for such a function
+  first.
 
 ## What it must not touch
 
