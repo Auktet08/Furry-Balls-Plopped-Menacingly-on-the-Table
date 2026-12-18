@@ -11,6 +11,9 @@ execution: code
 
 # MuJoCo Bounce Simulation (R11-R16) - Plan
 
+> **Superseded (2026-12-18).** Written for the UR arms; the cell uses a UFACTORY Lite 6. The current plan is
+> `docs/plans/2026-12-18-0020-feat-lite6-cell-plan.md`. Kept as history: its camera and tracking findings still hold.
+
 ## Goal Capsule
 
 - **Objective:** On the lab weekend, the UR10e's bounce controller needs no tuning on the arm: Saturday's measured arm lag and paddle restitution select a stored parameter set that has already kept hand-dropped balls bouncing for 10 s in a simulation built to match the real arm, cameras and ball.

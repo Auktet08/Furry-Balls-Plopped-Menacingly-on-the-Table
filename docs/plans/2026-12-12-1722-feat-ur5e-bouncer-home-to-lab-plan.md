@@ -10,6 +10,9 @@ execution: code
 
 # UR10e Ping-Pong Bouncer, Home to Lab - Plan
 
+> **Superseded (2026-12-18).** Written for the UR arms; the cell uses a UFACTORY Lite 6. The current plan is
+> `docs/plans/2026-12-18-0020-feat-lite6-cell-plan.md`. Kept as history: its camera and tracking findings still hold.
+
 ## Goal Capsule
 
 - **Objective:** During one lab weekend, the shared UR10e keeps a hand-dropped ping-pong ball bouncing on its paddle for at least 10 seconds with no human contact. Two world-fixed Arducam B0332 cameras guide it, and the run is logged and filmed.
