@@ -112,6 +112,13 @@ class ControlConfig:
     handle_heading_deg: float = 45.0  # yaw: the handle's direction (face centre away from the clamp), from base +x
     g: float = G
     ball_radius: float = 0.020
+    ball_drag: float = 0.131          # kd in a = -kd |v| v, 1/m: the drag the ball model assumes (the predictor's
+                                      # fits, the mirror's flights and predicted rebounds, the launch speed the tilt
+                                      # aims for); 0 = gravity alone (the fixed-g fits). 0.131 is the sim's ball
+                                      # (Cd 0.47, 40 mm, 2.7 g); the real ball's drag is unmeasured
+                                      # (docs/measurements-to-verify.md, "Ball drag"). In simulation: standard
+                                      # drops 137 -> 147, and 89 -> 111 at the measured 55 ms camera latency
+                                      # (docs/control-and-simulation.md, "Simulation levels")
     loop: LoopConfig = field(default_factory=LoopConfig)
     predictor: PredictorConfig = field(default_factory=PredictorConfig)
     mirror: MirrorConfig = field(default_factory=MirrorConfig)
@@ -222,8 +229,11 @@ def add_config_args(ap):
     ap.add_argument("--seed", type=int)
 
 
-def config_from_args(a):
+def config_from_args(a, presets=()):
+    """The RunConfig the arguments describe: --config (or the defaults), --seed, then presets (overrides in the --set
+    syntax, such as a simulation level's), then --set, which has the last word."""
     cfg = RunConfig.load(a.config) if a.config else RunConfig()
     if a.seed is not None:
         cfg.seed = a.seed
+    apply_overrides(cfg, presets)
     return apply_overrides(cfg, a.set)

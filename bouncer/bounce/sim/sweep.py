@@ -10,6 +10,8 @@ pass rates compare directly.
     .venv/bin/python -m bouncer sweep tilt [--n 200]     # how level the face must be after mounting
     .venv/bin/python -m bouncer sweep slip [--n 50]      # grip slip: the face tips a little further every bounce
     .venv/bin/python -m bouncer sweep sensitivity [--n 200]   # which randomized factor shows up in failures
+    .venv/bin/python -m bouncer sweep levels [--n 200]   # the simulation's levels, from perfect ball data on an ideal
+                                                     # arm to the lab's camera latency (bouncer/bounce/sim/levels.py)
 
 Each study writes a new folder under results/ with its base config, per-run summaries and a summary table.
 Runs go out over a process pool (14 processes by default; SIM_PROCS=n sets it).
@@ -33,6 +35,7 @@ from pathlib import Path
 import numpy as np
 
 from bouncer.bounce.config import RunConfig, add_config_args, config_from_args
+from bouncer.bounce.sim.levels import DESCRIPTIONS, LEVELS
 from bouncer.config import apply_overrides
 from bouncer.results import new_result_dir, write_json
 from bouncer.scene import SPEED_PROBE
@@ -277,10 +280,18 @@ def study_sensitivity(base, n, seed, label):
     return _finish(label, base, summary), summary
 
 
+def study_levels(base, n, seed, label):
+    """Every simulation level on the same drops (bouncer/bounce/sim/levels.py): each level's overrides go onto each
+    drop after its draw."""
+    variants = {f"{name} {DESCRIPTIONS[name]}": LEVELS[name] for name in LEVELS}
+    return study_compare(base, n, seed, label, variants)
+
+
 def print_rows(rows):
+    width = max([28] + [len(r["variant"]) for r in rows])
     for r in rows:
         ratio = r['impact_speed_ratio_median']
-        print(f"  {r['variant']:28s} pass {r['pass']:3d}/{r['n']}  ({100 * r['pass_rate']:5.1f}%)  "
+        print(f"  {r['variant']:{width}s} pass {r['pass']:3d}/{r['n']}  ({100 * r['pass_rate']:5.1f}%)  "
               f"survival median {r['survival_s_median']:5.2f} s  speed ratio "
               f"{ratio if ratio is None else round(ratio, 2)}"
               f"  failures {r['failures']}")
@@ -289,7 +300,7 @@ def print_rows(rows):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="bouncer sweep", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("study", choices=("dropset", "compare", "lagerr", "tilt", "slip", "sensitivity"))
+    ap.add_argument("study", choices=("dropset", "compare", "lagerr", "tilt", "slip", "sensitivity", "levels"))
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--drop-seed", type=int, default=0, help="seed of the drop set (0: the standard set)")
     ap.add_argument("--variant", nargs=2, action="append", metavar=("NAME", "OVERRIDES"), default=[],
@@ -321,8 +332,8 @@ def main(argv=None):
         variants = {name: shlex.split(sets) for name, sets in a.variant}
         out, summary = study_compare(base, n, seed, a.label or f"compare-n{n}", variants)
         print_rows(summary["rows"])
-    elif a.study in ("lagerr", "tilt", "slip"):
-        study = {"lagerr": study_lagerr, "tilt": study_tilt, "slip": study_slip}[a.study]
+    elif a.study in ("lagerr", "tilt", "slip", "levels"):
+        study = {"lagerr": study_lagerr, "tilt": study_tilt, "slip": study_slip, "levels": study_levels}[a.study]
         out, summary = study(base, n, seed, a.label or f"{a.study}-n{n}")
         print_rows(summary["rows"])
     else:

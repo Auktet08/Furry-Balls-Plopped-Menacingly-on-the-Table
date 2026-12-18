@@ -88,7 +88,7 @@ loop's fake plug-ins).
 | `scene.py` | The MuJoCo model (Menagerie Lite 6 + clamp + paddle), `Arm` (FK, IK, Jacobian, envelope), working pose |
 | `bounce/ball_link.py` | The UDP link: packet format v2, `BallSender`, `UdpBallSource` (clock mapping, loss and staleness counting) |
 | `paths.py`, `results.py` | Where things live (results/, runs/, calib/, config/, the Menagerie); result folders and their JSON |
-| `bounce/control/ballistics.py` | `Arc` (fixed-g flight) and `fit_arc`; drag; the steady bounce that gives alpha_0 |
+| `bounce/control/ballistics.py` | The ball model: `Arc` and `fit_arc` (gravity alone), `DragArc` and `fit_drag_arc` (gravity and quadratic drag in closed form, the default: `ControlConfig.ball_drag`); the steady bounce that gives alpha_0 |
 | `bounce/control/predictor.py` | `BallPredictor`: release detection, arc fits, rebound and break detection, `eval_lookahead`, `predict_flight` |
 | `bounce/control/mirror.py` | `MirrorLaw`: the vertical mirror law with energy gain, refit blend, predicted-rebound bridge, cubic turn at a contact, first-fall ease from where the paddle waits |
 | `bounce/control/lateral.py` | `LateralTiltController`: follow box, level first bounces, reflection tilt, drift integral, slews, freeze |
@@ -116,12 +116,13 @@ loop's fake plug-ins).
 | `bounce/sim/impact.py` | Ball-paddle impact law (normal and tangential restitution, moving tilted face) |
 | `bounce/sim/world.py` | `SimWorld`, `SimClock`, `run_episode`, the episode summary |
 | `bounce/sim/run.py` | `bouncer sim`: one simulated episode (summary, cycle log, optional video or viewer) |
-| `bounce/sim/sweep.py` | `bouncer sweep`: the standard drop set and the studies built on it (`compare` for side-by-side variants) |
+| `bounce/sim/sweep.py` | `bouncer sweep`: the standard drop set and the studies built on it (`compare` for side-by-side variants, `levels`) |
+| `bounce/sim/levels.py` | The simulation's levels, L0 (perfect ball data, ideal arm) to L4 (the lab's measured camera latency): `sweep levels`, `sim --level` |
 | `tools/fit_transform.py` | Kabsch fit of the tracker-to-base transform from matched points (lab procedure in its docstring) |
 | `bounce/tools/fit_lag.py` | Fit the arm's dead time and servo filter from a live run's cycle log |
 | `tools/lite6_check.py` | Read-only checks of the real arm: identity, errors, TCP and FK against the model, RPY convention, start-move path |
 | `bounce/tools/motion_test.py` | Scripted paddle motion without a ball, logged: eased sines inside the datasheet limits for first motions and `fit-lag`, and `--probe` strokes (~22 and ~27 rad/s² on joint 2) that measure how much joint acceleration the arm follows |
-| `bounce/tools/r8_real.py` | The predictor's fixed-g fit on recorded real flights vs the sim camera (needs `runs/`) |
+| `bounce/tools/r8_real.py` | The predictor's fit (fixed g, or with drag: `--pred-drag`) on recorded real flights vs the sim camera (needs `runs/`) |
 | `tools/cam_check.py`, `detect_tune.py`, `latency_check.py` | Camera tools: both views and frame rates, detector tuning, glass-to-stamp latency |
 
 ## 3. How to run
@@ -137,6 +138,8 @@ of them lists its options.
 .venv/bin/python -m bouncer sim --set control.mirror.tau_lag=0.05 --view
 .venv/bin/python -m bouncer sweep dropset                           # the standard 200 drops (~1 min on 14 cores)
 .venv/bin/python -m bouncer sweep compare --variant base "" --variant lag50 "control.mirror.tau_lag=0.05"
+.venv/bin/python -m bouncer sweep levels                            # L0-L4: perfect ball data up to the lab's latency
+.venv/bin/python -m bouncer sim --level L1 --view                   # one episode, perfect ball data, the Lite 6
 
 # live, ghost arm (real or replayed ball, simulated arm)
 .venv/bin/python -m bouncer live --backend sim --view
@@ -174,6 +177,8 @@ unless a row says otherwise. Differences of a few drops are within the set's noi
 | Branch 2, guard and arm at 25 | 190/200 (95%) | walk-off 6 | `20261216-052316-first-fall-apex-pose` |
 | Before the refactor, its arm at 25 / 30 | 192 / 196 (96 / 98%) | off-band 5, walk-off 3 / walk-off 2 | `20261216-050825-old-250hz-a25`, `-051108-old-250hz-a30` |
 | Branch 2, guard and arm at 30 | 196/200 (98%) | walk-off 2, off-band 2 | `20261216-053539-final-limits` |
+| Main with the JOOLA mount (handle along the wrist, 2026-12-18) | 137/200 (68.5%) | walk-off 45, off-band 12, runaway 4 | `20261218-020410-paddle-mount-carbon-control` |
+| **+ the ball model with drag (`control.ball_drag` 0.131): the defaults** | **147/200 (73.5%)** | walk-off 44, off-band 6, runaway 3 | `20261218-032655-ball-drag-regression` |
 
 The old code had no joint clamp in its guard: only the simulated arm's own clamp limited it. Branch 2 with no
 guard clamp either: 146 with the arm at 20, 188 at 25 (`like-for-like-old`). With an arm that can do 25 rad/s² or
@@ -181,6 +186,70 @@ more the two codes are level (188 or 190 against 192, a few drops apart). At the
 by 15: the guard's clamp costs 5 of them (141 against 146), and the other 10 (146 against 156, mostly walk-offs in
 both) are not traced yet. Most walk-offs at 20 come from the simulated arm's jitter ("Joint acceleration" below),
 so the lab probe decides how much of this gap is real.
+
+### Simulation levels: from perfect ball data to the lab
+
+`bouncer sweep levels` runs the standard drops at five levels (`bouncer/bounce/sim/levels.py`). Each level's
+overrides go onto every drop after its draw, so every level runs the same 200 drops; the mount tilt, restitution,
+drag and the arm's dead-time share stay drawn per drop. JOOLA mount, guard and simulated arm at 20 rad/s²:
+
+| Level | Ball data | Arm | Fixed-g ball model | With drag (the default) |
+|---|---|---|---|---|
+| L0 | perfect: the true centre every frame at 120 Hz, at once, never hidden, no calibration error | ideal: follows the guard's targets at once; the mirror's lag 0 | 200 | 200 |
+| L1 | perfect | the simulated Lite 6 (40 ms lag, ±2 ms jitter, 20 rad/s² clamp) | 192 (walk-off 8) | 190 (walk-off 10) |
+| L2 | + camera timing: 10-40 ms latency, ±1 ms stamp jitter, 4% missing, alias stretches, 168 ms hidden around each contact | Lite 6 | 145 (walk-off 44, off-band 6) | 159 (walk-off 32, off-band 4) |
+| L3 | + 1.1 mm noise and the 5 mm / 0.5° calibration error: **the standard drops** | Lite 6 | 137 (walk-off 45, off-band 12) | 147 (walk-off 44, off-band 6) |
+| L4 | + the measured camera latency, 55 ms (CAMERAS.md section 4: ~40 ms glass to stamp, 12-16 ms pairing) | Lite 6 | 89 (walk-off 67, off-band 33) | 111 (walk-off 66, off-band 15) |
+
+Folders: `20261218-030608-levels` (fixed g, the defaults before the drag model) and `20261218-031550-levels-ball-drag`.
+
+**With perfect ball data the control law holds every drop on an ideal arm, and the simulated Lite 6 loses 8-10.**
+Everything below L1 is what the cameras cost. Which part of the timing (fixed-g model; `20261218-023320-explore-timing-parts`,
+each part alone on top of L1, then noise and calibration error apart on top of L2):
+
+| Added | Pass | | Added to L2 | Pass |
+|---|---|---|---|---|
+| latency 10-40 ms | 181 | | noise 1.1 mm | 134 |
+| the ball hidden 84 ms either side of a contact | 169 | | calibration error 5 mm / 0.5° | 147 |
+| stamp aliases | 192 | | | |
+| stamp jitter ±1 ms | 193 | | | |
+| 4% missing frames | 194 | | | |
+
+The losses come from the ball being hidden near the paddle and seen late, together (L2: 145, more than the parts
+alone), and noise costs a little once each flight is seen briefly. Aliases, jitter, missing frames and the
+calibration error cost nothing measurable.
+
+### The ball filter: what it needs
+
+The predictor's fit is the ball filter: with the ballistic model fixed, a least-squares fit of the whole flight is
+the estimate a Kalman filter without process noise converges to. It would differ only by modelling what the fit
+leaves out. Three candidates, decided on the levels:
+
+- **Drag: needed, and now the default.** Turning the ball's drag off in the world (an upper bound on what a perfect
+  model could win) gains only 3 at L1, but 20-50 once the ball is hidden near contacts and late (L1 + hidden
+  169 -> 189, L2 145 -> 169, L3 137 -> 165, L4 89 -> 139; `20261218-023844-explore-drag-under-timing`). Part of that
+  is physical: a ball without drag needs ~20% less paddle speed, which matters while the joint-acceleration clamp
+  binds. With guard and arm at 30 rad/s² the standard drops don't care (196 with and without drag), but at 55 ms
+  latency drag still costs 28 (163 -> 191; apex off-band 24 -> 1), so the fixed-g model's error is real there
+  (`20261218-025057-explore-drag-vs-accel`). An effective g instead (9.7, 9.5) loses 5-9 on the standard drops
+  and wins 5 at L4 (`20261218-024346-explore-effective-g`). So the ball model now includes drag (`ControlConfig.ball_drag`, kd 0.131
+  /m: the sim's ball, Cd 0.47): the predictor fits `DragArc`s (closed form about the apex, `ballistics.py`), and
+  the mirror's flights, its predicted rebound across the hidden window and the tilt's launch speed use the same
+  model. Result in the table above: +14 at L2, +10 on the standard drops, +22 at L4; at 30 rad/s² 196 -> 196 and,
+  at L4, 163 -> 179 with apex off-band 24 -> 10 (`20261218-032340-ball-drag-accel30`). On a 25 cm bounce seen as
+  the camera sees it, the fixed-g fit puts the contact ~1 ms early and 45 mm/s too fast; the drag fit within 0.1 ms
+  (`tests/test_ballistics.py`). On the real ball it is unchecked: the sources disagree on how much drag it has
+  (`docs/measurements-to-verify.md`, "Ball drag"). On the first 800x600 takes run `bouncer r8-real --pred-drag
+  0.131` against `--pred-drag 0`; `--set control.ball_drag=0` gives back the gravity-only model, drop for drop.
+- **Smoothing (noise): not needed.** Noise costs ~10 drops at L2 (145 -> 134), and the fit already uses every point
+  of the flight; a Kalman filter on the same model would give the same estimate.
+- **An outlier gate: not decided.** One point 5 cm off the arc ends the flight (`break_distance`), so a single bad
+  point can lose a rally. The tracker's reprojection check and the sender's bounce volume remove most bad points
+  first, and the simulated camera makes none. Count the points off their flight's arc on the first 800x600 takes.
+
+What remains after the drag model is mostly the camera's latency (L3 -> L4: 147 -> 111) and the arm's acceleration
+(L1: 190 at 20 rad/s²; "Joint acceleration" below). The pairing wait and frame-clock stamps (CAMERAS.md, section
+4; docs/architecture.md, section 3) are the latency levers.
 
 ### The ladder (branch 2, cumulative, same drops)
 
@@ -244,7 +313,8 @@ apex-pose first fall). On a 2 cm, 3 Hz stroke (27 rad/s² asked) the worst joint
 
 ### Joint acceleration: the setting that matters most
 
-Guard and simulated arm at the same limit (branch 2 defaults otherwise):
+Guard and simulated arm at the same limit (branch 2 defaults otherwise; for today's defaults, the JOOLA mount and the
+ball model with drag, see the end of this section):
 
 | limit, rad/s² | 20 | 22 | 25 | 30 |
 |---|---|---|---|---|
@@ -276,3 +346,70 @@ The lag matters less: a real lag of 50 ms against the 40 the controller assumes 
 
 The remaining failures at 20/20 are mostly walk-off (50); without the arm's jitter they fall to 7, so most of them
 are the arm-model effect above. At 25/25: walk-off 6, off-band 2, period doubling 2.
+
+Today's defaults (the JOOLA mount and the ball model with drag, 2026-12-18; `20261218-033504-ball-drag-joint-accel`):
+
+| limit, rad/s² | 20 | 22 | 25 | 30 | guard 20, the arm following it |
+|---|---|---|---|---|---|
+| pass of 200 | 147 | 176 | 191 | 196 | 183 |
+
+## 5. Bounds: what the controller works inside
+
+Every limit between the ball and the arm, with what it protects and where its value comes from. None is checked on
+the real arm yet (`docs/measurements-to-verify.md`); "sim" means a simulation study chose it. Positions are in the
+Lite 6 base frame, whose direction in the cell is still in conflict (+x or +y into the case; that file, "Frames").
+
+### Safety: what the guard enforces on every tick, in both backends
+
+`bouncer/robot/guard.py` with `GuardConfig` (`bouncer/config.py`) and the paddle's limits (`bouncer/bounce/paddle.py`).
+A pose outside the box or the tilt is clamped back; a pose the IK can't reach or that fails a margin is replaced by
+"stay where you are", and the joint clamps bring the arm to a smooth stop.
+
+| Bound | Value | Protects | Source |
+|---|---|---|---|
+| Face-centre box | ±0.10 m in x and y around the nominal point (0, 0.40, 0.25) m; 0.15 m below to 0.10 m above it | the cell and the arm: the face can't wander off whatever the controllers ask | chosen; the mirror's stroke is ~2.5 cm and the follow box 5.5 cm, so it never binds on the standard drops (0 runs) |
+| Face tilt | 10° from +z | the ball's launch direction; a backstop behind the lateral controller's 6° | chosen |
+| Joint speed | 180°/s per joint | the arm | Lite 6 datasheet |
+| Joint acceleration | 20 rad/s² (`braking_acc`: never closes faster than it can stop) | the arm | Lite 6 datasheet (1145°/s²). Binds on joint 2 in almost every run (198/200); raise only to what `motion-test --probe` shows the arm follows (section 4, "Joint acceleration") |
+| Wrist singularity | joint 5 at least 8° from 0 | the arm: joint speeds blow up near it | chosen |
+| Joint limits | every joint at least 2° inside its range | the arm | chosen |
+| Reach | wrist centre within 0.42 m of the shoulder (`reach_margin` 0) | the arm: keeps the elbow bent | UFACTORY's 440 mm reach less 2 cm (`scene.ARM`) |
+| IK | 10 damped-least-squares iterations per tick, 0.1 mm / 0.1 mrad to count as solved | the arm: an unsolved pose is never streamed | chosen |
+
+Around the guard, in the control and vision processes:
+
+| Bound | Value | Protects | Where |
+|---|---|---|---|
+| Lost ball | no point for 250 ms: the episode ends, the paddle eases back to its park pose at 0.10 m/s and 10°/s | the arm: no chasing a ball that's gone | `LoopConfig.stale_track_s`, `park_speed`, `park_tilt_speed_deg` |
+| Old points | a point older than 0.5 s on arrival is dropped | the predictor: stamps from a stalled sender | `bounce/ball_link.py` `MAX_AGE_S` |
+| Bounce volume | ±0.30 m sideways, 0.15 m below to 1.0 m above the nominal face | the predictor: hands, sleeves, reflections and the ball being carried never reach it | `bounce/sender.py` `BounceVolume` |
+| Release test | the ball 1 cm below its top, the fall fitting a free arc within 4 mm rms | the arm: a hand lowering the ball isn't taken for a drop | `PredictorConfig.release_drop`, `release_fit_rms_max` |
+| Break | a point 5 cm off the current arc ends the flight (caught or knocked) | the arm: no mirror motion for a ball that isn't flying | `PredictorConfig.break_distance` |
+| SDK errors | streaming stops after 5 non-zero SDK codes in a row | the arm | `Lite6Config.max_consecutive_errors` |
+| Start move | Mode 0 at 15°/s, every joint within 0.5° of the start pose before streaming | the arm and the cell | `Lite6Config`; `lite6-check` previews the path against the cell's keep-out boxes first |
+
+Not enforced while bouncing: the cell's keep-out boxes and floor (`workspace_bounds/bounds.yaml`, 5 cm margin) are
+checked only on the start move's path by `lite6-check`. While bouncing, the face box above is what keeps the arm
+near its working pose, which the envelope rules below place clear of the cell. The tool's keep-in box in
+`bounds.yaml` isn't filled in yet.
+
+### Performance: the controllers' own limits (sim-tuned, inside the safety bounds)
+
+| Bound | Value | Why | Source |
+|---|---|---|---|
+| Working pose | face centre (0, 0.40, 0.25) m, handle at 45° | good joint margins and the least joint acceleration per unit of paddle acceleration | sim pose search (`scene.search_working_pose`), done before the JOOLA mount: recheck |
+| Envelope rules for choosing it | elbow 10° inside its limits; joint 5 at least 20° from 0 and 10° inside ±124°; wrist centre within 0.42 m of the shoulder; face and flange outside 0.12 m of the base axis | margins the bounce stroke can't eat | `scene.ARM`; the standard drops report the worst margins (`min_margin`) |
+| Target apex | 0.25 m above the contact height; a run passes with every apex of its last 3 s in 0.20-0.30 m | the cameras' view and the arm's stroke | chosen |
+| Mirror gain | alpha_0 0.099 (the steady bounce for e_n 0.85, with drag), energy gain 0.6 per metre of apex error, alpha at most 0.30 | the stroke stays ~2.5 cm | `MirrorConfig`; e_n is a placeholder until measured |
+| Assumed arm lag | 40 ms | the look-ahead | `MirrorConfig.tau_lag`; fit it with `fit-lag` |
+| Shaper, vertical | 5 m/s² | the turn at a contact needs it (4 loses 7 drops to dead balls) | sim, with the earlier clamp mount (section 4, "The ladder") |
+| Shaper, sideways | 0.5 m/s² per axis | sideways acceleration adds to the joints' load (1, 2, 5 m/s²: 82, 59, 2 against 106) | sim |
+| Shaper, speed | 0.5 m/s per axis | the Lite 6's TCP speed limit | datasheet |
+| Shaper, tilt | 1 rad/s² on each component of the face normal | | chosen |
+| Follow box | the face centre follows the predicted impact point within 5.5 cm, at 0.25 m/s | | sim |
+| Face tilt | ±6° per axis, 20°/s, frozen 70 ms before each predicted impact; first bounce level | the ball's sideways speed; never competing with the stroke at contact | sim (the ladder) |
+| Drift integral | 0.3 rad of tilt per metre of impact drift per bounce | cancels a constant mount or table tilt | sim (10 drops more than the design notes' 0.15) |
+
+Reported, not enforced: the TCP speed against 0.25 m/s (`scene.SPEED_PROBE`, a limit the lab may set; almost every
+run passes it), and the clearance between the paddle and a 6 cm column above the face that the ball needs (21 mm
+at the working pose with the JOOLA mount).

@@ -32,6 +32,7 @@ import math
 
 import numpy as np
 
+from bouncer.bounce.control.ballistics import launch_speed
 from bouncer.bounce.control.cycle_log import NullLogger
 from bouncer.bounce.control.lateral import LateralTiltController
 from bouncer.bounce.control.mirror import MirrorLaw
@@ -51,7 +52,7 @@ class ControlLoop:
         self.logger = logger if logger is not None else NullLogger()
         self.dt = cfg.dt
 
-        self.predictor = BallPredictor(cfg.predictor, cfg.contact_height, cfg.g)
+        self.predictor = BallPredictor(cfg.predictor, cfg.contact_height, cfg.g, cfg.ball_drag)
         self.mirror = MirrorLaw(cfg.mirror, cfg.face_nominal[2])
         self.lateral = LateralTiltController(cfg.lateral, cfg.face_nominal[:2])
 
@@ -60,7 +61,8 @@ class ControlLoop:
         # park pose, at the mirror's start height (the nominal height, or below it: MirrorConfig.first_fall_from).
         self.start_pose = make_pose(*cfg.face_nominal, 0.0, 0.0, self.yaw)
         self.park_pose = self.start_pose.with_position([*cfg.face_nominal[:2], self.mirror.z_start])
-        self.launch_speed = math.sqrt(2 * cfg.g * cfg.mirror.h_target)   # v_out for the reflection-law tilt
+        # v_out for the reflection-law tilt: the launch speed that reaches the target apex under the ball model
+        self.launch_speed = launch_speed(cfg.mirror.h_target, cfg.g, cfg.ball_drag)
 
         self.episode_active = False
         self.t_last_point = -math.inf

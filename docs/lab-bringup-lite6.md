@@ -60,12 +60,12 @@ calibrated at 1280×800, so calibrate the 800×600 mode first (docs/plans/anipos
 .venv/bin/python -m bouncer live --backend lite6 --ip <ip> --seconds 10
 ```
 
-It asks before moving. connect() clears warnings (not errors), enables the arm, sets the payload (0.25 kg) and the
+It asks before moving. connect() clears warnings (not errors), enables the arm, sets the payload (0.18 kg, the JOOLA racket) and the
 paddle-face TCP, moves to the start pose (the nominal face pose, [0, 400, 250] mm) at 15°/s in Mode 0, checks it
 arrived, switches to Mode 1 and streams. With no ball points the loop eases the paddle 2.5 cm straight down to the
 park pose, where it waits for a drop (the mirror's own pose for a ball at the target apex), and holds it. Check:
 - in Studio: TCP about [0, 400, 225] mm after the first half second, roll and pitch about 0, yaw about 45°;
-  payload 0.25 kg;
+  payload 0.18 kg;
 - the summary line: tick lateness p99 well under 4 ms, 0 skipped ticks;
 - the arm stops (state 4) at the end. Ctrl+C at any time stops it too.
 
@@ -92,16 +92,17 @@ a `-lite6` run folder. In sim, a real lag of 50 ms against the 40 the controller
 ### How much joint acceleration does the arm follow? (sets `control.guard.qdd_max`)
 
 This is the setting that matters most in sim. Bouncing asks up to ~24 rad/s² of joint 2, and the pass rate climbs
-with the limit (guard and simulated arm at the same value; docs/control-and-simulation.md, "Joint acceleration"):
+with the limit (guard and simulated arm at the same value, today's defaults; docs/control-and-simulation.md, "Joint
+acceleration"):
 
 | limit, rad/s² | 20 | 22 | 25 | 30 |
 |---|---|---|---|---|
-| pass of 200 | 141 | 169 | 190 | 196 |
+| pass of 200 | 147 | 176 | 191 | 196 |
 
 The datasheet says 20 (1145°/s²). How the controller treats more in Mode 1 (follows, clamps, or trips with a C-code)
 is not documented, and the sim's worst case is a hard clamp at exactly the guard's limit: then 2 ms of timing
 jitter makes the arm overshoot and swing (in the probe below, 16° of tracking error where the lag explains 4°). An
-arm that follows what the guard sends does far better at the same limit (guard 20: 183/200 against 141).
+arm that follows what the guard sends does far better at the same limit (guard 20: 183/200 against 147).
 
 ```bash
 .venv/bin/python -m bouncer motion-test --backend lite6 --ip <ip> --probe                              # guard 20
@@ -118,11 +119,11 @@ are.
 
 Decide:
 - **clean at 25** (in all three runs: errors near the lag share, no C-codes, the hold after is still): bounce with
-  `--set control.guard.qdd_max=25` (sim: 190/200; no margin below what the arm follows is needed, 22 and 23 in front
+  `--set control.guard.qdd_max=25` (sim: 191/200; no margin below what the arm follows is needed, 22 and 23 in front
   of an arm that does 25 pass 187);
 - **clean at 20, not at 25**: probe 22 the same way; bounce with the highest clean value, never above it;
 - **not clean even at 20** (the error several times the lag share in the 2.75 and 3 Hz segments): the arm clamps at
-  or below the datasheet value. This is the case the sim's defaults model (141/200). Keep 20: a lower guard does
+  or below the datasheet value. This is the case the sim's defaults model (147/200). Keep 20: a lower guard does
   not help in sim (18: 124/200). Note the C-codes or the error ratio for the record.
 
 Put the chosen value into the saved config with the fitted lag.

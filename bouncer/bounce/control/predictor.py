@@ -1,5 +1,7 @@
-"""Ball predictor and event extractor: fixed-g arc fits of the current flight, and the discrete events the
-controllers act on (a new bounce, the flight's apex and impact).
+"""Ball predictor and event extractor: arc fits of the current flight (gravity alone, or with drag when
+ControlConfig.ball_drag is set), and the discrete events the controllers act on (a new bounce, the flight's apex and
+impact). The fit is the ball filter: with the ballistic model fixed, a least-squares fit of the whole flight is the
+estimate a Kalman filter without process noise converges to.
 
 Owns (single writer):  arc_points, arc, bounce_idx, and the release detector's state.
 Read by:               MirrorLaw (look-ahead height), LateralTiltController (impact point, incoming velocity),
@@ -26,7 +28,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from bouncer.bounce.control.ballistics import fit_arc, fit_rms
+from bouncer.bounce.control.ballistics import fit_arc, fit_drag_arc, fit_rms
 
 HELD_WINDOW_S = 1.0          # s of points kept while waiting for a release (the hand's recent motion)
 RELEASE_TIME_SLACK_S = 0.010  # s; how much later than the ball's last moment near the top the fitted arc may peak
@@ -46,12 +48,15 @@ class FlightPrediction:
 
 
 class BallPredictor:
-    def __init__(self, cfg, contact_height, g):
+    def __init__(self, cfg, contact_height, g, drag=0.0):
         """cfg: PredictorConfig; contact_height: ball-centre z at contact with the nominal face (m); g: gravity the
-        fits assume."""
+        fits assume; drag: the drag they assume, kd in a = -kd |v| v (1/m; ControlConfig.ball_drag). 0: fixed-g
+        arcs (fit_arc), else arcs with drag (fit_drag_arc). The release test always fits a fixed-g arc: a short
+        fall from rest is too slow for drag to show."""
         self.cfg = cfg
         self.contact_height = contact_height
         self.g = g
+        self.drag = drag
         self.releases = 0             # releases detected so far: the loop starts a fresh rally when this changes
                                       # (a re-drop after a catch included; reset() never lowers it)
         self.reset()
@@ -60,7 +65,7 @@ class BallPredictor:
         """Forget the ball (the control loop calls this when the track goes stale; ingest_point when the ball breaks
         from its arc: caught or knocked)."""
         self.arc_points = []          # [(t_cap, p_base)] of the current flight only
-        self.arc = None               # the current flight's fitted Arc (fit_params in the design notes)
+        self.arc = None               # the current flight's fitted Arc or DragArc (fit_params in the design notes)
         self.prediction = None        # FlightPrediction of self.arc, worked out once per refit
         self.bounce_idx = 0           # 0: the first fall after a release; +1 at every detected rebound
         self.in_flight = False        # False: waiting for a release
@@ -165,7 +170,7 @@ class BallPredictor:
         """Fit the current flight's points and work out its FlightPrediction."""
         times = [t for t, _ in self.arc_points]
         points = [p for _, p in self.arc_points]
-        arc = fit_arc(times, points, self.g)
+        arc = fit_drag_arc(times, points, self.g, self.drag) if self.drag > 0 else fit_arc(times, points, self.g)
         t_impact = arc.descending_crossing(self.contact_height)
         self.arc = arc
         self.prediction = FlightPrediction(

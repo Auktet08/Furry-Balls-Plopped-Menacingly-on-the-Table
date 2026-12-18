@@ -49,6 +49,14 @@ own alpha at the command's contact, so the paddle neither jumps at the first fit
 import math
 from dataclasses import dataclass
 
+from bouncer.bounce.control.ballistics import (
+    apex_from_state,
+    drop_below_apex,
+    fall_speed,
+    launch_apex,
+    time_from_apex,
+    time_to_apex,
+)
 from bouncer.config import check_choice
 from bouncer.geometry import clip, smoothstep
 
@@ -59,43 +67,68 @@ SAME_CONTACT_S = 0.05   # s; a new flight launched this close to the old one's p
 
 @dataclass(frozen=True)
 class VerticalFlight:
-    """One flight's vertical motion as the mirror sees it: b(t) = b0 + v0 (t - t0) - g/2 (t - t0)^2, the ball's height
-    above the contact height, and the alpha the mirror uses during it."""
+    """One flight's vertical motion as the mirror sees it: b(t), the ball's height above the contact height, and the
+    alpha the mirror uses during it. b0 and v0 are the height and vertical speed at t0. With kd 0 the flight is the
+    parabola b0 + v0 (t - t0) - g/2 (t - t0)^2; with kd > 0 it has quadratic drag (ballistics.py, "Flight with
+    drag"), the ball model of a DragArc."""
     t0: float
     b0: float
     v0: float
     g: float
     alpha: float
+    kd: float = 0.0                   # drag, 1/m (a = -kd |v| v); 0: gravity alone
 
     @classmethod
     def from_arc(cls, arc, contact_height, alpha):
+        if arc.kd > 0:
+            return cls(arc.t_a, arc.z_a - contact_height, 0.0, arc.g, alpha, arc.kd)
         return cls(arc.t0, float(arc.p0[2]) - contact_height, float(arc.v0[2]), arc.g, alpha)
+
+    def _apex(self):
+        """With drag: (apex time, apex height above the contact height)."""
+        s, d = apex_from_state(self.v0, self.g, self.kd)
+        return self.t0 - s, self.b0 + d
 
     @property
     def apex_height(self):
+        if self.kd > 0:
+            return self._apex()[1]
         return self.b0 + self.v0 * self.v0 / (2 * self.g)
 
     def b(self, t):
+        if self.kd > 0:
+            t_a, h = self._apex()
+            return h - drop_below_apex(t - t_a, self.g, self.kd)[0]
         s = t - self.t0
         return self.b0 + self.v0 * s - 0.5 * self.g * s * s
 
     def db(self, t):
+        if self.kd > 0:
+            return drop_below_apex(t - self._apex()[0], self.g, self.kd)[1]
         return self.v0 - self.g * (t - self.t0)
 
     @property
     def t_hit(self):
         """The later time b comes down to 0 (the contact), or None if the flight never reaches the contact height."""
+        if self.kd > 0:
+            t_a, h = self._apex()
+            return None if h < 0 else t_a + time_from_apex(h, self.g, self.kd)
         h = self.apex_height
         return None if h < 0 else self.t0 + (self.v0 + math.sqrt(2 * self.g * h)) / self.g
 
     @property
     def t_launch(self):
         """The earlier time b is 0 (the contact this flight started from, if it started at the contact height)."""
+        if self.kd > 0:
+            t_a, h = self._apex()
+            return None if h < 0 else t_a - time_to_apex(h, self.g, self.kd)
         h = self.apex_height
         return None if h < 0 else self.t0 + (self.v0 - math.sqrt(2 * self.g * h)) / self.g
 
     @property
     def speed_at_contact(self):
+        if self.kd > 0:
+            return fall_speed(max(self.apex_height, 0.0), self.g, self.kd)
         return math.sqrt(2 * self.g * max(self.apex_height, 0.0))
 
 
@@ -218,7 +251,7 @@ class MirrorLaw:
         v_out = (e + (1 + e) * f.alpha) * f.speed_at_contact
         if v_out < REST_SPEED:
             return None
-        return VerticalFlight(f.t_hit, 0.0, v_out, f.g, self.alpha_for(v_out * v_out / (2 * f.g)))
+        return VerticalFlight(f.t_hit, 0.0, v_out, f.g, self.alpha_for(launch_apex(v_out, f.g, f.kd)), f.kd)
 
     def _turn(self, previous, f, tau):
         """Turn "cubic": the paddle's offset from z_nom at look-ahead time tau during flight f, which launched from

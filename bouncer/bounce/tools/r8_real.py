@@ -1,6 +1,7 @@
 """The mirror law's predictor on recorded real flights, against the sim's camera model on twin flights.
 
     .venv/bin/python -m bouncer r8-real [--takes runs/<take> ...] [--cuts 0.060 0.084 0.120] [--label r8-real-vs-sim]
+    .venv/bin/python -m bouncer r8-real --pred-drag 0.131      # the predictor's fit with drag (ControlConfig.ball_drag)
 
 The mirror runs on the current flight's fixed-g parabola (bouncer/bounce/control/mirror.py), so what decides its timing
 is how well that fit, made from the frames seen up to a cut-off before the contact, predicts when the ball comes down to
@@ -21,9 +22,10 @@ For every flight of a recorded take (bouncer/vision/events.py run afresh on its 
     launch. Truth: the sim ball's own crossing of the same height.
 Prediction for each cut-off d: the fixed-g arc (bouncer.bounce.control.ballistics.fit_arc, as BallPredictor fits it; g =
 --pred-g, the mirror's 9.81 by default) of the frames stamped up to (truth - d), where it comes down to the contact
-height, once at least PredictorConfig.min_points frames are in. Errors: time (predicted minus true, ms; positive = the
-fit says later) and horizontal position (mm). (The 2026-12-14 results in results/ used 6 frames minimum, the old
-controller's ARC_MIN; the predictor now needs 4.)
+height, once at least PredictorConfig.min_points frames are in. With --pred-drag KD the fit is the drag arc
+(ballistics.fit_drag_arc, as BallPredictor fits it when ControlConfig.ball_drag is set). Errors: time (predicted
+minus true, ms; positive = the fit says later) and horizontal position (mm). (The 2026-12-14 results in results/ used
+6 frames minimum, the old controller's ARC_MIN; the predictor now needs 4.)
 
 Reading the time error against the mirror's lag-error study (docs/control-and-simulation.md, "Third pass", section 3): a
 prediction late by x acts like an assumed lag x too short. The nominal drop set stays within 5 points for an
@@ -40,7 +42,7 @@ import numpy as np
 
 from bouncer import paths
 from bouncer.bounce.config import CameraConfig, PhysicsConfig, PredictorConfig
-from bouncer.bounce.control.ballistics import fit_arc
+from bouncer.bounce.control.ballistics import fit_arc, fit_drag_arc
 from bouncer.bounce.sim.camera import SimCamera
 from bouncer.bounce.sim.world import fly
 from bouncer.results import new_result_dir, write_json
@@ -83,12 +85,12 @@ def at_height(T, P, z_hit, g_free):
     return t0 + s, np.array([cx[0] + cx[1] * s, cy[0] + cy[1] * s])
 
 
-def predict(T, P, z_hit, t_cut, g=G):
-    """The mirror's prediction from the frames stamped up to t_cut: (t, xy) or None."""
+def predict(T, P, z_hit, t_cut, g=G, kd=0.0):
+    """The mirror's prediction from the frames stamped up to t_cut: (t, xy) or None. kd > 0: the fit with drag."""
     m = T <= t_cut
     if m.sum() < ARC_MIN:
         return None
-    arc = fit_arc(T[m], P[m], g)
+    arc = fit_drag_arc(T[m], P[m], g, kd) if kd > 0 else fit_arc(T[m], P[m], g)
     t_hit = arc.descending_crossing(z_hit)
     if t_hit is None or t_hit < T[m][-1]:           # no crossing still ahead of the last frame
         return None
@@ -146,10 +148,10 @@ def twin(fl, physics, rng):
     return np.array([pt.t_cap for pt in frames]), np.array([pt.p for pt in frames]), t_true, xy_true
 
 
-def errors(T, P, z_hit, t_true, xy_true, cuts, g=G):
+def errors(T, P, z_hit, t_true, xy_true, cuts, g=G, kd=0.0):
     out = {}
     for d in cuts:
-        r = predict(T, P, z_hit, t_true - d, g)
+        r = predict(T, P, z_hit, t_true - d, g, kd)
         out[f"{d:.3f}"] = None if r is None else (1000 * (r[0] - t_true), 1000 * float(np.linalg.norm(r[1] - xy_true)))
     return out
 
@@ -169,7 +171,7 @@ def stats(errs):
             "pos_within_share": float(np.mean(ex <= POS_MM))}
 
 
-def study(takes, cuts, seed=0, pred_g=G):
+def study(takes, cuts, seed=0, pred_g=G, pred_drag=0.0):
     rng = np.random.default_rng(seed)
     physics = PhysicsConfig()
     per_take, flights = {}, []
@@ -182,11 +184,11 @@ def study(takes, cuts, seed=0, pred_g=G):
             rows.append({"take": take.name, "t_release": fl["t_rel"], "g_fit": fl["g_fit"],
                          "flight_ms": 1000 * (fl["t_true"] - fl["t_rel"]),
                          "apex_m": float(fl["v_rel"][2] ** 2 / (2 * G) + fl["p_rel"][2] - fl["z_hit"]),
-                         "real": errors(T, P, fl["z_hit"], fl["t_true"], fl["xy_true"], cuts, pred_g),
+                         "real": errors(T, P, fl["z_hit"], fl["t_true"], fl["xy_true"], cuts, pred_g, pred_drag),
                          "real_hidden": errors(T[vis], P[vis], fl["z_hit"], fl["t_true"], fl["xy_true"], cuts,
-                                               pred_g),
+                                               pred_g, pred_drag),
                          "twin": None if tw is None else errors(tw[0], tw[1], fl["z_hit"], tw[2], tw[3], cuts,
-                                                                pred_g)})
+                                                                pred_g, pred_drag)})
         flights += rows
         per_take[take.name] = table(rows, cuts)
     return per_take, table(flights, cuts), flights
@@ -211,14 +213,17 @@ def main(argv=None):
     ap.add_argument("--cuts", nargs="+", type=float, default=list(CUTS))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--pred-g", type=float, default=G, help="gravity the predictor assumes (the mirror: 9.81)")
+    ap.add_argument("--pred-drag", type=float, default=0.0, metavar="KD",
+                    help="drag the predictor's fit assumes, 1/m (ControlConfig.ball_drag; the sim's ball: 0.131); "
+                         "0: the fixed-g fit")
     ap.add_argument("--label", default="r8-real-vs-sim")
     a = ap.parse_args(argv)
     takes = [Path(t).resolve() for t in a.takes] if a.takes else tracked_takes()
     t0 = time.perf_counter()
-    per_take, pooled, flights = study(takes, a.cuts, a.seed, a.pred_g)
+    per_take, pooled, flights = study(takes, a.cuts, a.seed, a.pred_g, a.pred_drag)
     out = new_result_dir(a.label)
     write_json(out / "summary.json", {"takes": [t.name for t in takes], "cuts_s": a.cuts, "seed": a.seed,
-                                      "pred_g": a.pred_g,
+                                      "pred_g": a.pred_g, "pred_drag": a.pred_drag,
                                       "window_ms": WINDOW_MS, "pos_mm": POS_MM, "hide_after_s": HIDE_AFTER,
                                       "pooled": pooled, "per_take": per_take,
                                       "wall_s": time.perf_counter() - t0})

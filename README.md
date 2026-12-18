@@ -114,7 +114,7 @@ The commands are grouped by lane (`CLAUDE.md` section 7); a new one goes in its 
 |  | `fit-lag` | The arm's lag from a cycle log, as config overrides |
 | bounce: vision process (`.venv-calib`) | `send` | The vision sender: `send live` runs the tracker and sends its points; `send replay` plays a recorded take |
 | bounce: simulation (`.venv`) | `sim` | One simulated bounce episode (`--view`, video) |
-|  | `sweep` | Studies over the standard drops: `sweep dropset` is the regression test for the control path |
+|  | `sweep` | Studies over the standard drops: `sweep dropset` is the regression test for the control path; `sweep levels` runs them from perfect ball data on an ideal arm up to the lab's camera latency |
 |  | `r8-real` | The predictor on recorded real flights against the sim's camera model |
 | stereo (`.venv-calib`) | `track` | The stereo tracker alone: window or `--headless`, takes, `--replay` of a saved take |
 |  | `cam-check` | Both cameras side by side: frame rate, order, focus |
@@ -133,7 +133,7 @@ The commands are grouped by lane (`CLAUDE.md` section 7); a new one goes in its 
 ```bash
 .venv/bin/python -m pytest                                  # unit tests, the layering rules, the tracker golden test
 .venv/bin/ruff check bouncer tests                          # lint (pyproject.toml); no reformatter
-SIM_PROCS=16 .venv/bin/python -m bouncer sweep dropset      # the 200 standard drops: 141/200 at the defaults
+SIM_PROCS=16 .venv/bin/python -m bouncer sweep dropset      # the 200 standard drops: 147/200 at the defaults
 .venv/bin/python -m bouncer pick-demo --check               # the pick ends 0.8 mm from its mark, no stray contacts
 ```
 

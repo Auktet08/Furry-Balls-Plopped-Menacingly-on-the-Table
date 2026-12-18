@@ -3,9 +3,11 @@
     .venv/bin/python -m bouncer sim [--set control.mirror.tau_lag=0.05 ...]   # writes results/<stamp>-<label>/
     .venv/bin/python -m bouncer sim --video                                     # also renders video.mp4 there
     .venv/bin/python -m bouncer sim --view                                      # then plays it in the MuJoCo viewer
+    .venv/bin/python -m bouncer sim --level L1 --view                           # perfect ball data, the Lite 6
 
 --config loads a full config.json (e.g. from an earlier result folder); --set then overrides single fields by their
-dotted path in RunConfig (values are JSON: numbers, true/false, null, [lists]). A result folder holds config.json,
+dotted path in RunConfig (values are JSON: numbers, true/false, null, [lists]). --level applies one of the
+simulation's levels (bouncer/bounce/sim/levels.py) before --set. A result folder holds config.json,
 summary.json, bounces.json and cycles.npz (the control loop's per-tick log, bouncer/bounce/control/cycle_log.py).
 """
 
@@ -16,6 +18,7 @@ import time
 import numpy as np
 
 from bouncer.bounce.config import add_config_args, config_from_args
+from bouncer.bounce.sim.levels import DESCRIPTIONS, LEVELS
 from bouncer.results import new_result_dir, write_json
 
 
@@ -97,9 +100,12 @@ def main(argv=None):
     ap.add_argument("--label", default="run")
     ap.add_argument("--video", action="store_true", help="also render video.mp4 (offscreen) into the result folder")
     ap.add_argument("--view", action="store_true", help="after the run, play it back in the MuJoCo viewer")
+    ap.add_argument("--level", choices=list(LEVELS),
+                    help="a simulation level, applied before --set: "
+                         + "; ".join(f"{k} {v}" for k, v in DESCRIPTIONS.items()))
     add_config_args(ap)
     a = ap.parse_args(argv)
-    cfg = config_from_args(a)
+    cfg = config_from_args(a, LEVELS[a.level] if a.level else ())
     out, s, trace = headless(cfg, a.label, video=a.video)
     print(json.dumps({k: s[k] for k in ("pass", "failure", "survival_s", "bounces", "apex_last3s",
                                          "impact_speed_ratio_median", "guard_ticks")}, indent=1))

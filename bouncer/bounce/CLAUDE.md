@@ -22,7 +22,7 @@ sections 6 and 7).
 - `python -m pytest` and `ruff check bouncer tests`.
 - The 200 standard drops, unchanged drop by drop:
   `SIM_PROCS=16 python -m bouncer sweep dropset --baseline results/<the latest regression folder>`. On 2026-12-18
-  that folder is `results/20261218-020410-paddle-mount-carbon-control` (137/200).
+  that folder is `results/20261218-032655-ball-drag-regression` (147/200).
 - A change meant to alter the drops brings a result folder that shows the effect. That folder becomes the next
   baseline; name it in the commit message.
 - CI runs the drop set when bounce, `robot/`, the shared modules, the cell or the menagerie pin change, against the
@@ -55,6 +55,10 @@ sections 6 and 7).
   the replay's events). The stereo lane moves them here, as a shared branch.
 - `tools/lite6_check.py` reads `RunConfig`, and `tools/fit_transform.py` uses the paddle face as its target.
 - The simulated camera's latency default is 25 ms, against ~40 ms measured plus pairing. Changing it changes the
-  drops, so it needs a result folder.
+  drops, so it needs a result folder. `bouncer sweep levels` already runs them at 55 ms (level L4): 111/200.
+- The real ball's drag is unmeasured, and the controller's ball model assumes the sim's (`ControlConfig.ball_drag`,
+  kd 0.131 /m). Check it on the first 3D takes with `bouncer r8-real --pred-drag` (`docs/measurements-to-verify.md`).
+- No outlier gate on ball points: one point 5 cm off the arc ends a flight. Decide it on the first 3D takes
+  (`docs/plans/2026-12-18-0215-feat-bounce-sim-levels-plan.md`, U2).
 - The paddle mount (2026-12-18): in the model the handle runs into link5's housing at every joint 6 angle. The row
   is in `docs/measurements-to-verify.md`.

@@ -99,7 +99,7 @@ jobs:
       # here, in the same commit. PINS holds the libraries that do the arithmetic at the versions the baseline was
       # made with (the lab .venv, Python 3.14.4), so a release upstream can't move the drops; changing them makes a
       # new baseline.
-      BASELINE: results/20261218-020410-paddle-mount-carbon-control
+      BASELINE: results/20261218-032655-ball-drag-regression
       PINS: mujoco==4.1.0 numpy==2.5.5
       # NumPy and the OpenBLAS it bundles pick their routines by CPU at run time. On a CPU with AVX-512 they take
       # others than on the lab machine (AVX2: NumPy's X86_V3, OpenBLAS's Haswell), and the last digits differ: CI's
